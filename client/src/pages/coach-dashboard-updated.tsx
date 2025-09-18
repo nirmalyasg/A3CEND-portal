@@ -2475,14 +2475,14 @@ export function InviteLearner({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {/* <Button className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5">
+        {/* <Button className="bg-white border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/5">
           <Mail className="h-4 w-4" />
 Invite Learner
         </Button> */}
-        <Card className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5">
+        <Card className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5">
           <CardContent className="p-4 flex items-center">
-            <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
-              <Mail className="h-6 w-6 text-[#04aac4]" />
+            <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
+              <Mail className="h-6 w-6 text-[#fa6793]" />
             </div>
             <div>
               <h3 className="font-medium mb-1">Invite Learner</h3>
@@ -2635,14 +2635,14 @@ export function RecommendationInvite({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {/* <Button className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5">
+        {/* <Button className="bg-white border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/5">
           <Mail className="h-4 w-4" />
 Invite Learner
         </Button> */}
-        <Card className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5">
+        <Card className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5">
           <CardContent className="p-4 flex items-center">
-            <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
-              <ThumbsUp className="h-6 w-6 text-[#04aac4]" />
+            <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
+              <ThumbsUp className="h-6 w-6 text-[#fa6793]" />
             </div>
             <div>
               <h3 className="font-medium mb-1">Ask For Recommendation</h3>
@@ -2879,7 +2879,7 @@ const DashboardTab: React.FC<{
               </AvatarFallback>
             </Avatar>
             <div>
-              <h2 className="text-2xl font-bold text-[#028096]">
+              <h2 className="text-2xl font-bold text-[#fa6793]">
                 Welcome, {coachProfile?.name}
               </h2>
               <p className="text-muted-foreground">
@@ -2888,7 +2888,7 @@ const DashboardTab: React.FC<{
               <div className="flex items-center mt-2 gap-2">
                 <Badge
                   variant="outline"
-                  className="bg-[#fa6793]/10 text-[#fa6793] border-[#fa6793]/30"
+                  className="bg-[#04aac4]/10 text-[#04aac4] border-[#04aac4]/30"
                 >
                   <Clock className="h-3 w-3 mr-1" /> Coach
                 </Badge>
@@ -2896,7 +2896,7 @@ const DashboardTab: React.FC<{
                   coachProfile.expertiseAreas.length > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-[#04aac4]/10 text-[#04aac4] border-[#04aac4]/30"
+                      className="bg-[#fa6793]/10 text-[#fa6793] border-[#fa6793]/30"
                     >
                       {coachProfile.expertiseAreas[0]}
                     </Badge>
@@ -2906,7 +2906,7 @@ const DashboardTab: React.FC<{
             <div className="ml-auto mt-4 md:mt-0 hidden md:block">
               {/* <Button
                 variant="outline"
-                className="bg-white border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5"
+                className="bg-white border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/5"
                 onClick={() => setActiveTab("availability")}
               >
                 <Clock className="h-4 w-4 mr-2" />
@@ -2920,7 +2920,7 @@ const DashboardTab: React.FC<{
       <Card className="border shadow-sm">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center">
-            <Zap className="h-5 w-5 mr-2 text-[#fa6793]" />
+            <Zap className="h-5 w-5 mr-2 text-[#04aac4]" />
             Quick Actions
           </CardTitle>
         </CardHeader>
@@ -2931,12 +2931,12 @@ const DashboardTab: React.FC<{
             <RecommendationInvite coachProfile={coachProfile} />
 
             <Card
-              className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
+              className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
               onClick={() => setActiveTab("availability")}
             >
               <CardContent className="p-4 flex items-center">
-                <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
-                  <CalendarClock className="h-6 w-6 text-[#fa6793]" />
+                <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
+                  <CalendarClock className="h-6 w-6 text-[#04aac4]" />
                 </div>
                 <div>
                   <h3 className="font-medium mb-1">Manage Availability</h3>
@@ -2948,12 +2948,12 @@ const DashboardTab: React.FC<{
             </Card>
 
             <Card
-              className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
+              className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
               onClick={() => setActiveTab("sessions")}
             >
               <CardContent className="p-4 flex items-center">
-                <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
-                  <CalendarIcon className="h-6 w-6 text-[#04aac4]" />
+                <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
+                  <CalendarIcon className="h-6 w-6 text-[#fa6793]" />
                 </div>
                 <div>
                   <h3 className="font-medium mb-1">View Sessions</h3>
@@ -2965,12 +2965,12 @@ const DashboardTab: React.FC<{
             </Card>
 
             <Card
-              className="border-[#028096]/10 hover:border-[#028096]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#028096]/5"
+              className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
               onClick={() => setActiveTab("notes")}
             >
               <CardContent className="p-4 flex items-center">
-                <div className="h-12 w-12 rounded-full bg-[#028096]/10 flex items-center justify-center mr-4">
-                  <FileText className="h-6 w-6 text-[#028096]" />
+                <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
+                  <FileText className="h-6 w-6 text-[#fa6793]" />
                 </div>
                 <div>
                   <h3 className="font-medium mb-1">Notes & Actions</h3>
@@ -2989,18 +2989,18 @@ const DashboardTab: React.FC<{
           <Card className="border shadow-sm">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center">
-                <BarChart2 className="h-5 w-5 mr-2 text-[#fa6793]" />
+                <BarChart2 className="h-5 w-5 mr-2 text-[#04aac4]" />
                 Coaching Stats
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-2">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-[#fa6793]/10 p-4 rounded-lg border border-[#fa6793]/20 hover:shadow-sm transition-shadow">
-                  <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
+                <div className="bg-[#04aac4]/10 p-4 rounded-lg border border-[#04aac4]/20 hover:shadow-sm transition-shadow">
+                  <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
                     <CalendarDays className="h-4 w-4 mr-2" />
                     Total Sessions
                   </h3>
-                  <p className="text-3xl font-bold text-[#fa6793] mt-2">
+                  <p className="text-3xl font-bold text-[#04aac4] mt-2">
                     {/* {coachSessionsStats?.totalSessions || 0} */}
                     {coachSessions?.length || 0}
                   </p>
@@ -3008,12 +3008,12 @@ const DashboardTab: React.FC<{
                     All time sessions
                   </p>
                 </div>
-                <div className="bg-[#04aac4]/10 p-4 rounded-lg border border-[#04aac4]/20 hover:shadow-sm transition-shadow">
-                  <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
+                <div className="bg-[#fa6793]/10 p-4 rounded-lg border border-[#fa6793]/20 hover:shadow-sm transition-shadow">
+                  <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
                     <CalendarClock className="h-4 w-4 mr-2" />
                     Upcoming Sessions
                   </h3>
-                  <p className="text-3xl font-bold text-[#04aac4] mt-2">
+                  <p className="text-3xl font-bold text-[#fa6793] mt-2">
                     {/* {coachSessionsStats?.upcomingSessions || 0} */}
                     {coachSessions?.filter(
                       (s) =>
@@ -3026,7 +3026,7 @@ const DashboardTab: React.FC<{
                   </p>
                 </div>
                 <div className="bg-[#ff97a6]/15 p-4 rounded-lg border border-[#ff97a6]/30 hover:shadow-sm transition-shadow">
-                  <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
+                  <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
                     <Star className="h-4 w-4 mr-2" />
                     Average Rating
                   </h3>
@@ -3043,12 +3043,12 @@ const DashboardTab: React.FC<{
                       </>
                     ) : (
                       <>
-                        <span className="text-3xl font-bold text-[#fa6793] mr-1">
+                        <span className="text-3xl font-bold text-[#04aac4] mr-1">
                           {data?.data?.rating}
                         </span>
                         <div className="flex">
                           {/* {[1, 2, 3, 4, 5].map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-[#fa6793] text-[#fa6793]" />
+                    <Star key={i} className="h-4 w-4 fill-[#04aac4] text-[#04aac4]" />
                   ))} */}
                           <StarRating rating={data?.data?.rating || 4.6} />
                         </div>
@@ -3077,7 +3077,7 @@ const DashboardTab: React.FC<{
         <Card className="border shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center">
-              <Calendar className="h-5 w-5 mr-2 text-[#fa6793]" />
+              <Calendar className="h-5 w-5 mr-2 text-[#04aac4]" />
               Upcoming Sessions
             </CardTitle>
             <CardDescription>Your next coaching sessions</CardDescription>
@@ -3122,8 +3122,8 @@ const DashboardTab: React.FC<{
                     className="flex flex-col gap-3 py-3 border-b last:border-0"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="bg-[#fa6793]/10 p-2 rounded-full">
-                        <CalendarIcon className="h-5 w-5 text-[#fa6793]" />
+                      <div className="bg-[#04aac4]/10 p-2 rounded-full">
+                        <CalendarIcon className="h-5 w-5 text-[#04aac4]" />
                       </div>
                       <div className="flex-1">
                         <h4 className="font-medium">{session.topic}</h4>
@@ -3141,7 +3141,7 @@ const DashboardTab: React.FC<{
                       <Button
                         variant="outline"
                         size="sm"
-                        className="border-[#fa6793]/30 text-[#fa6793] hover:bg-[#fa6793]/5"
+                        className="border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/5"
                         asChild
                       >
                         <Link to={`/coaching/sessions/${session.id}`}>
@@ -3154,7 +3154,7 @@ const DashboardTab: React.FC<{
                     {effectiveMeetingUrl && canJoinMeeting && (
                       <div className="mt-1 ml-10">
                         <Button
-                          className="bg-[#028096] hover:bg-[#04aac4]"
+                          className="bg-[#fa6793] hover:bg-[#fa6793]"
                           size="sm"
                           asChild
                         >
@@ -3194,7 +3194,7 @@ const DashboardTab: React.FC<{
                 <div className="flex justify-center mt-4">
                   <Button
                     variant="link"
-                    className="text-[#fa6793] hover:text-[#fa6793]/80"
+                    className="text-[#04aac4] hover:text-[#04aac4]/80"
                     onClick={() => setActiveTab("sessions")}
                   >
                     View All

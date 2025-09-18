@@ -862,7 +862,7 @@ export default function CoachingProfilePage({
             <div className="flex flex-col md:flex-row items-center gap-8">
               <div className="flex flex-col items-center text-center md:basis-1/3">
                 <div className="relative">
-                  <Avatar className="h-28 w-28 border-3 border-[#04aac4] mb-3">
+                  <Avatar className="h-28 w-28 border-3 border-[#fa6793] mb-3">
                     {coach.profileImage && coach.profileImage.trim() !== "" && (
                       <AvatarImage
                         src={coach.profileImage}
@@ -874,7 +874,7 @@ export default function CoachingProfilePage({
                         }}
                       />
                     )}
-                    <AvatarFallback className="bg-[#04aac4] text-white text-xl">
+                    <AvatarFallback className="bg-[#fa6793] text-white text-xl">
                       {coach.name
                         ? coach.name
                             .split(" ")
@@ -911,7 +911,7 @@ export default function CoachingProfilePage({
                     {coach?.name || "No name provided"}
                   </h1>
                   <div className="flex items-center gap-2 mt-1 justify-center">
-                    <Badge variant="secondary" className="text-[#04aac4]">
+                    <Badge variant="secondary" className="text-[#fa6793]">
                       Coach
                     </Badge>
                     {coach.isActive ? (
@@ -935,7 +935,7 @@ export default function CoachingProfilePage({
                   {user?.userType !== "coach" && user?.id !== coach.userId && (
                     <div className="mt-4">
                       <Button
-                        className="w-full bg-[#fa6793] hover:bg-[#fa6793]/90 text-white"
+                        className="w-full bg-[#04aac4] hover:bg-[#04aac4]/90 text-white"
                         disabled={!canScheduleSessions}
                         onClick={() => navigate("/coaching/sessions")}
                       >
@@ -965,19 +965,19 @@ export default function CoachingProfilePage({
                 <div className="grid md:grid-cols-2 gap-4">
                   {coach?.location && (
                     <div className="flex items-center text-muted-foreground text-sm">
-                      <MapPin className="h-4 w-4 mr-2 flex-shrink-0 text-[#04aac4]" />
+                      <MapPin className="h-4 w-4 mr-2 flex-shrink-0 text-[#fa6793]" />
                       <span>{coach?.location || "Location not specified"}</span>
                     </div>
                   )}
 
                   {coach?.email ? (
                     <div className="flex items-center text-muted-foreground text-sm">
-                      <Mail className="h-4 w-4 mr-2 flex-shrink-0 text-[#04aac4]" />
+                      <Mail className="h-4 w-4 mr-2 flex-shrink-0 text-[#fa6793]" />
                       <span>{coach.email}</span>
                     </div>
                   ) : (
                     <div className="flex items-center text-muted-foreground text-sm">
-                      <Mail className="h-4 w-4 mr-2 flex-shrink-0 text-[#04aac4]" />
+                      <Mail className="h-4 w-4 mr-2 flex-shrink-0 text-[#fa6793]" />
                       <span className="text-gray-400">No email provided</span>
                     </div>
                   )}
@@ -1004,7 +1004,7 @@ export default function CoachingProfilePage({
 
                 {(coach.expertiseAreas ?? []).length > 0 && (
                   <div className="mt-4">
-                    <h3 className="text-sm font-medium text-[#04aac4] mb-1">
+                    <h3 className="text-sm font-medium text-[#fa6793] mb-1">
                       Areas of Expertise
                     </h3>
                     <div className="flex flex-wrap gap-1.5">
@@ -1012,7 +1012,7 @@ export default function CoachingProfilePage({
                         <Badge
                           key={index}
                           variant="secondary"
-                          className="bg-[#04aac4]/10 text-[#04aac4] hover:bg-[#04aac4]/20"
+                          className="bg-[#fa6793]/10 text-[#fa6793] hover:bg-[#fa6793]/20"
                         >
                           {area}
                         </Badge>
@@ -1023,7 +1023,7 @@ export default function CoachingProfilePage({
 
                 <div className="mt-4">
                   <div className="flex justify-between">
-                    <h3 className="text-sm font-medium text-[#04aac4] mb-1">
+                    <h3 className="text-sm font-medium text-[#fa6793] mb-1">
                       Bio
                     </h3>
                     <div className="flex flex-wrap gap-2 justify-end">
@@ -1093,14 +1093,14 @@ export default function CoachingProfilePage({
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center">
-                  <Info className="h-5 w-5 mr-2 text-[#04aac4]" />
+                  <Info className="h-5 w-5 mr-2 text-[#fa6793]" />
                   Professional Profile
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid gap-6">
                 {/* Experience */}
                 <div className="bg-blue-50 dark:bg-blue-950/30 p-4 rounded-lg">
-                  <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                  <h3 className="font-medium text-[#fa6793] mb-2 flex items-center">
                     <Briefcase className="h-4 w-4 mr-2" />
                     Experience
                   </h3>
@@ -1113,7 +1113,7 @@ export default function CoachingProfilePage({
                 {/* Expertise Areas */}
                 {(coach.expertiseAreas ?? []).length > 0 && (
                   <div className="bg-cyan-50 dark:bg-cyan-950/30 p-4 rounded-lg">
-                    <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                    <h3 className="font-medium text-[#fa6793] mb-2 flex items-center">
                       <Tags className="h-4 w-4 mr-2" />
                       Areas of Expertise
                     </h3>
@@ -1123,7 +1123,7 @@ export default function CoachingProfilePage({
                           <Badge
                             key={index}
                             variant="secondary"
-                            className="bg-[#04aac4]/10 text-[#04aac4] hover:bg-[#04aac4]/20"
+                            className="bg-[#fa6793]/10 text-[#fa6793] hover:bg-[#fa6793]/20"
                           >
                             {area}
                           </Badge>
@@ -1136,7 +1136,7 @@ export default function CoachingProfilePage({
                 {/* Education */}
                 {(coach.education ?? []).length > 0 && (
                   <div className="bg-indigo-50 dark:bg-indigo-950/30 p-4 rounded-lg">
-                    <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                    <h3 className="font-medium text-[#fa6793] mb-2 flex items-center">
                       <Building2 className="h-4 w-4 mr-2" />
                       Education
                     </h3>
@@ -1169,7 +1169,7 @@ export default function CoachingProfilePage({
                 {/* Specializations */}
                 {(coach.specializations ?? []).length > 0 && (
                   <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg">
-                    <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                    <h3 className="font-medium text-[#fa6793] mb-2 flex items-center">
                       <Award className="h-4 w-4 mr-2" />
                       Specializations
                     </h3>
@@ -1190,7 +1190,7 @@ export default function CoachingProfilePage({
                 {/* Certifications */}
                 {(coach.certifications ?? []).length > 0 && (
                   <div className="bg-green-50 dark:bg-green-950/30 p-4 rounded-lg">
-                    <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                    <h3 className="font-medium text-[#fa6793] mb-2 flex items-center">
                       <Award className="h-4 w-4 mr-2" />
                       Certifications
                     </h3>
@@ -1217,7 +1217,7 @@ export default function CoachingProfilePage({
                 {/* Languages */}
                 {(coach.languages ?? []).length > 0 && (
                   <div className="bg-yellow-50 dark:bg-yellow-950/30 p-4 rounded-lg">
-                    <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                    <h3 className="font-medium text-[#fa6793] mb-2 flex items-center">
                       <Languages className="h-4 w-4 mr-2" />
                       Languages
                     </h3>
@@ -1238,7 +1238,7 @@ export default function CoachingProfilePage({
                 {/* Coaching Topics */}
                 {coachTopics && coachTopics.length > 0 && (
                   <div className="bg-orange-50 dark:bg-orange-950/30 p-4 rounded-lg">
-                    <h3 className="font-medium text-[#04aac4] mb-2 flex items-center">
+                    <h3 className="font-medium text-[#fa6793] mb-2 flex items-center">
                       <ClipboardList className="h-4 w-4 mr-2" />
                       Specialized Topics
                     </h3>
@@ -1262,7 +1262,7 @@ export default function CoachingProfilePage({
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center">
-                  <CalendarClock className="h-5 w-5 mr-2 text-[#04aac4]" />
+                  <CalendarClock className="h-5 w-5 mr-2 text-[#fa6793]" />
                   Availability
                 </CardTitle>
                 <CardDescription>
@@ -1271,7 +1271,7 @@ export default function CoachingProfilePage({
               </CardHeader>
               <CardContent className="space-y-6">
                 <div>
-                  <h3 className="font-medium text-[#04aac4] mb-2">
+                  <h3 className="font-medium text-[#fa6793] mb-2">
                     General Availability
                   </h3>
                   <p className="text-sm text-gray-700 dark:text-gray-300">
@@ -1287,7 +1287,7 @@ export default function CoachingProfilePage({
 
                 {/* Specific availability slots */}
                 <div>
-                  <h3 className="font-medium text-[#04aac4] mb-2">
+                  <h3 className="font-medium text-[#fa6793] mb-2">
                     Coach's Schedule
                   </h3>
                   {coach.availability?.availabilitySlots &&
@@ -1528,7 +1528,7 @@ export default function CoachingProfilePage({
 
                 {/* Recurring availability */}
                 <div>
-                  <h3 className="font-medium text-[#04aac4] mb-2">
+                  <h3 className="font-medium text-[#fa6793] mb-2">
                     Recurring Availability
                   </h3>
                   {coach.availability?.recurringAvailability &&
@@ -1547,7 +1547,7 @@ export default function CoachingProfilePage({
                           >
                             <div className="flex items-center justify-between mb-1">
                               <div className="font-medium flex items-center">
-                                <CalendarRange className="h-4 w-4 mr-2 text-[#04aac4]" />
+                                <CalendarRange className="h-4 w-4 mr-2 text-[#fa6793]" />
                                 {recurring.day}{" "}
                                 {recurring.repeatWeekly ? "(Weekly)" : ""}
                               </div>
@@ -1599,7 +1599,7 @@ export default function CoachingProfilePage({
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center">
-                    <User className="h-5 w-5 mr-2 text-[#04aac4]" />
+                    <User className="h-5 w-5 mr-2 text-[#fa6793]" />
                     Assigned Learners
                   </CardTitle>
                   <CardDescription>

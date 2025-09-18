@@ -178,7 +178,7 @@ export default function LearnerInvitedPage() {
   console.log('invitedData',invitedData)
 
    return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-[#04aac4]/5 to-white">
+    <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-[#fa6793]/5 to-white">
       {/* Left Section - Value Proposition */}
       <div className="md:w-1/2 p-10 flex flex-col justify-center bg-white">
         <div className="max-w-lg mx-auto">
@@ -206,8 +206,8 @@ export default function LearnerInvitedPage() {
 
           <div className="space-y-6">
             <div className="flex items-start gap-4">
-              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
-                <Users className="h-6 w-6 text-[#04aac4]" />
+              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
+                <Users className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-[#028096]">
@@ -221,8 +221,8 @@ export default function LearnerInvitedPage() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
-                <LineChart className="h-6 w-6 text-[#fa6793]" />
+              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
+                <LineChart className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-[#028096]">
@@ -236,8 +236,8 @@ export default function LearnerInvitedPage() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
-                <BrainCircuit className="h-6 w-6 text-[#04aac4]" />
+              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
+                <BrainCircuit className="h-6 w-6 text-[#fa6793]" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-[#028096]">
@@ -251,8 +251,8 @@ export default function LearnerInvitedPage() {
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="bg-[#fa6793]/10 p-3 rounded-xl">
-                <Sparkles className="h-6 w-6 text-[#fa6793]" />
+              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
+                <Sparkles className="h-6 w-6 text-[#04aac4]" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-[#028096]">
@@ -279,13 +279,13 @@ export default function LearnerInvitedPage() {
             backgroundPosition: "left center",
           }}
         ></div>
-        <div className="absolute inset-0 bg-[#04aac4]/80"></div>
+        <div className="absolute inset-0 bg-[#fa6793]/80"></div>
 
         {/* Abstract background pattern overlay for additional visual interest */}
         <div className="absolute inset-0 opacity-20">
-          <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-[#fa6793]/30"></div>
-          <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-[#fa6793]/20"></div>
-          <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-[#fa6793]/30"></div>
+          <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-[#04aac4]/30"></div>
+          <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-[#04aac4]/20"></div>
+          <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-[#04aac4]/30"></div>
         </div>
 
         <div className="relative z-10 w-full max-w-md">

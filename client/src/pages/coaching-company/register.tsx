@@ -365,7 +365,7 @@ export default function CoachingCompanyRegister() {
     coachLogin: false,
     coachRegister: false,
   });
-  const [companyError, setCompanyError] = useState<string | null>(null);
+  const [companyError, setCompanyError] = useState<{ login?: string; register?: string } | null>(null);
   const { toast } = useToast();
 
   // Use the auth hook for coach functionality
@@ -446,18 +446,18 @@ export default function CoachingCompanyRegister() {
     password: string;
   }) => {
     setIsSubmitting(true);
-    setCompanyError((prev) => ({ ...prev, login: null }));
+    setCompanyError((prev) => ({ ...prev, login: undefined }));
 
     try {
       const response = await apiRequest("/api/login", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: data,
       });
 
       console.log("Login response:", response);
-      // if (!response.success) {
-      //   throw new Error(response.message || "Login failed");
-      // }
+      if (!response.success) {
+        throw new Error(response.message || "Login failed");
+      }
 
       toast({
         title: "Login successful!",
@@ -486,16 +486,6 @@ export default function CoachingCompanyRegister() {
           .replace(/[^a-z0-9]/g, "")
           .slice(0, 20) + Date.now().toString().slice(-4);
 
-      // const userResponse = await apiRequest("/api/register", {
-      //   method: "POST",
-      //   body: JSON.stringify({
-      //     username: username,
-      //     email: data.email,
-      //     password: data.password,
-      //     displayName: data.companyName,
-      //     userType: "coaching_company",
-      //   }),
-      // });
       const userResponse = await registerMutation.mutateAsync({
         username: username,
         email: data.email,
@@ -505,14 +495,16 @@ export default function CoachingCompanyRegister() {
       });
 
       console.log("User response:", userResponse);
-      // if (!userResponse.success) {
-      //   throw new Error(userResponse.message || "Failed to create account");
-      // }
+      
+      const userId = userResponse.id || userResponse.data?.id;
+      if (!userId) {
+        throw new Error("Failed to create user account");
+      }
 
       const companyResponse = await apiRequest("/api/coaching-companies", {
         method: "POST",
-        body: JSON.stringify({
-          userId: userResponse.id,
+        body: {
+          userId: userId,
           companyName: data.companyName,
           email: data.email,
           phoneNumber: data.phoneNumber,
@@ -527,7 +519,7 @@ export default function CoachingCompanyRegister() {
             : undefined,
           description: data.description,
           website: data.website || undefined,
-        }),
+        },
       });
 
       if (!companyResponse.success) {
@@ -544,9 +536,9 @@ export default function CoachingCompanyRegister() {
 
       navigate("/coaching-company/dashboard");
     } catch (error: any) {
-      setCompanyError(
-        error.message || "Registration failed. Please try again.",
-      );
+      setCompanyError({
+        register: error.message || "Registration failed. Please try again.",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -1071,11 +1063,11 @@ export default function CoachingCompanyRegister() {
                               />
                             </div>
 
-                            {companyError && (
+                            {companyError?.register && (
                               <Alert className="bg-red-500/20 border-red-500/50 text-white">
                                 <AlertCircle className="h-4 w-4 text-white" />
                                 <AlertDescription className="text-sm">
-                                  {companyError}
+                                  {companyError.register}
                                 </AlertDescription>
                               </Alert>
                             )}
