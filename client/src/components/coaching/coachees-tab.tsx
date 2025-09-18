@@ -18,7 +18,6 @@ import {
 } from "react-router-dom";
 import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
 import { AssessmentsAssignedToCoachees } from "@/pages/admin-assessment-assignments.tsx";
-import { AssessmentReportLibrary } from "@/pages/assessment-analysis.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -651,8 +650,70 @@ const AssessmentReports = ({ learnerId }: { learnerId: number }) => {
   // Extract the actual documents from the response
   const documents = documentsResponse?.success ? documentsResponse.data : [];
   return (
-    <>
-      <AssessmentReportLibrary documents={documents} />
-    </>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold">Assessment Reports</h3>
+          <p className="text-sm text-muted-foreground">
+            {documents.length} report{documents.length !== 1 ? 's' : ''} available
+          </p>
+        </div>
+        <Button asChild>
+          <Link to="/assessment-analysis">
+            <FileText className="h-4 w-4 mr-2" />
+            View All Reports
+          </Link>
+        </Button>
+      </div>
+      
+      {documents.length === 0 ? (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center py-8">
+              <FileText className="h-12 w-12 mx-auto text-muted-foreground opacity-25 mb-4" />
+              <h4 className="font-medium text-lg mb-2">No Reports Found</h4>
+              <p className="text-muted-foreground">
+                This learner hasn't uploaded any assessment reports yet.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-3">
+          {documents.slice(0, 3).map((doc) => (
+            <Card key={doc.id}>
+              <CardContent className="pt-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <div className="font-medium">{doc.title}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {new Date(doc.createdAt || '').toLocaleDateString()}
+                      </div>
+                    </div>
+                  </div>
+                  {doc.metadata?.assessmentInsights && (
+                    <Badge variant="secondary">
+                      <Brain className="h-3 w-3 mr-1" />
+                      Analyzed
+                    </Badge>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+          {documents.length > 3 && (
+            <Card>
+              <CardContent className="pt-4">
+                <div className="text-center text-sm text-muted-foreground">
+                  And {documents.length - 3} more report{documents.length - 3 !== 1 ? 's' : ''}...
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+    </div>
   );
 };
