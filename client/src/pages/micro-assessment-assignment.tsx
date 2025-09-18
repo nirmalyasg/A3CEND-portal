@@ -886,8 +886,7 @@ export default function MicroAssessmentAssignmentPage() {
 
                   <TabsContent value="step-2" className="p-0">
                     {current === 2 && (
-                      <CardContent className="p-0">
-                        <div className="space-y-6">
+                        <div className="space-y-6 p-4">
                           {/* Virtual Scenario Results */}
                           <div className="w-full border rounded-md p-4">
                             <div className="flex items-center space-x-2 mb-4">
@@ -960,23 +959,18 @@ export default function MicroAssessmentAssignmentPage() {
 
                             <div className="space-y-3">
                               {reportResponse?.success && reportResponse?.data ? (
-                                <Card className="hover:shadow-md transition-shadow border-l-4 border-l-green-500">
-                                  <CardContent className="p-4">
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center space-x-3">
-                                        <div className="p-2 bg-green-100 rounded-lg">
-                                          <BarChart3 className="h-5 w-5 text-green-600" />
-                                        </div>
-                                        <div>
-                                          <span className="font-semibold text-lg">Real-Time Assessment Report</span>
-                                          <p className="text-sm text-muted-foreground mt-1">
-                                            Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
-                                          </p>
-                                        </div>
-                                      </div>
-
-                                      <div className="flex items-center space-x-2">
-                                        <Badge className="bg-green-500 text-white px-3 py-1">Completed</Badge>
+                                <div className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                                  <div className="flex items-center space-x-3">
+                                    <BarChart3 className="h-5 w-5 text-green-500" />
+                                    <div>
+                                      <span className="font-medium">Real-Time Assessment Report</span>
+                                      <p className="text-sm text-muted-foreground">
+                                        Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Badge className="bg-green-500 text-white">Completed</Badge>
                                     <Dialog>
                                       <DialogTrigger asChild>
                                         <Button
@@ -1038,28 +1032,22 @@ export default function MicroAssessmentAssignmentPage() {
                                         </div>
                                       </DialogContent>
                                     </Dialog>
-                                      </div>
-                                    </div>
-                                  </CardContent>
-                                </Card>
+                                  </div>
+                                </div>
                               ) : isAssessmentCompleted ? (
                                 // Pending Report UI
-                                <Card className="hover:shadow-md transition-shadow border-l-4 border-l-yellow-500">
-                                  <CardContent className="p-4">
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center space-x-3">
-                                        <div className="p-2 bg-yellow-100 rounded-lg">
-                                          <AlertTriangle className="h-5 w-5 text-yellow-600" />
-                                        </div>
-                                        <div>
-                                          <span className="font-semibold text-lg">Report Generation Required</span>
-                                          <p className="text-sm text-muted-foreground mt-1">
-                                            Assessment completed - Generate report to view details
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center space-x-2">
-                                        <Badge variant="outline" className="px-3 py-1">Pending</Badge>
+                                <div className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                                  <div className="flex items-center space-x-3">
+                                    <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                                    <div>
+                                      <span className="font-medium">Report Generation Required</span>
+                                      <p className="text-sm text-muted-foreground">
+                                        Assessment completed - Generate report to view details
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Badge variant="outline">Pending</Badge>
                                     <Dialog>
                                       <DialogTrigger asChild>
                                         <Button size="sm" variant="outline" data-testid="button-generate-report">
@@ -1110,28 +1098,22 @@ export default function MicroAssessmentAssignmentPage() {
                                         </div>
                                       </DialogContent>
                                     </Dialog>
-                                      </div>
-                                    </div>
-                                  </CardContent>
-                                </Card>
+                                  </div>
+                                </div>
                               ) : (
                                 // Assessment In Progress UI
-                                <Card className="hover:shadow-md transition-shadow border-l-4 border-l-blue-500">
-                                  <CardContent className="p-4">
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center space-x-3">
-                                        <div className="p-2 bg-blue-100 rounded-lg">
-                                          <Clock className="h-5 w-5 text-blue-600" />
-                                        </div>
-                                        <div>
-                                          <span className="font-semibold text-lg">Assessment In Progress</span>
-                                          <p className="text-sm text-muted-foreground mt-1">
-                                            Assessment completion in progress
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center space-x-2">
-                                        <Badge variant="secondary" className="px-3 py-1">In Progress</Badge>
+                                <div className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                                  <div className="flex items-center space-x-3">
+                                    <Clock className="h-5 w-5 text-blue-500" />
+                                    <div>
+                                      <span className="font-medium">Assessment In Progress</span>
+                                      <p className="text-sm text-muted-foreground">
+                                        Assessment completion in progress
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Badge variant="secondary">In Progress</Badge>
                                     <Button
                                       size="sm"
                                       variant="outline"
@@ -1140,18 +1122,15 @@ export default function MicroAssessmentAssignmentPage() {
                                       }
                                       data-testid="button-view-progress"
                                     >
-                                        <FileText className="h-4 w-4 mr-2" />
-                                        View Progress
-                                      </Button>
-                                      </div>
-                                    </div>
-                                  </CardContent>
-                                </Card>
+                                      <FileText className="h-4 w-4 mr-2" />
+                                      View Progress
+                                    </Button>
+                                  </div>
+                                </div>
                               )}
                             </div>
                           </div>
                         </div>
-                      </CardContent>
                     )}
                   </TabsContent>
 
