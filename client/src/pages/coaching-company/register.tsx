@@ -820,8 +820,8 @@ export default function CoachingCompanyRegister() {
                               <Alert className="bg-red-500/20 border-red-500/50 text-white">
                                 <AlertCircle className="h-4 w-4 text-white" />
                                 <AlertDescription className="text-sm">
-                                  Invalid username or password. Please try
-                                  again.
+                                  {loginMutation.error?.message ||
+                                    "Invalid username or password. Please try again"}
                                 </AlertDescription>
                               </Alert>
                             )}
