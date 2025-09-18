@@ -59,8 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refetchOnWindowFocus: true,
     refetchOnMount: true,
   });
-
-  const loginMutation = useMutation({
+   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       try {
         const response = await fetch("/api/login", {
@@ -198,7 +197,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.log("Attempting to logout...");
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
-        
+        if(user.userType==='coaching_company'){
+          navigate("/auth");
+          return
+        }
         navigate("/auth");
 
         const response = await fetch("/api/logout", {

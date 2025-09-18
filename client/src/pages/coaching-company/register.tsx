@@ -678,9 +678,8 @@ export default function CoachingCompanyRegister() {
           className="absolute inset-0 bg-cover"
           style={{
             backgroundImage:
-              "url('/coach-background.png')",
-            backgroundPosition: "center center",
-            backgroundSize: "cover",
+              "url('https://lh3.googleusercontent.com/pw/AP1GczProK9DOoqb6q4G_xDL8DkCoLrVrpUD6PFoszWl29xYDVJE_bXtryD2OjjLaA3HiorrBElxpbI_EWt0Yc71anHVkxFoSs3Pt4JU_VvA5i42gHoHvQ11=w2400')",
+            backgroundPosition: "left center",
           }}
         />
         <div className="absolute inset-0 bg-[#fa6793]/40" />
