@@ -39,7 +39,7 @@ import {
   Bell,
   X,
   Handshake,
-  Receipt,
+  Receipt,Medal
 } from "lucide-react";
 import {
   Avatar,
@@ -232,9 +232,11 @@ const PrimaryNavigation = ({
 const SecondaryNavigation = ({
   currentSection,
   isCollapsed,
+  activeItem
 }: {
   currentSection: NavSection | null;
   isCollapsed: boolean;
+  activeItem?:string;
 }) => {
   const location = useLocation();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
@@ -248,6 +250,9 @@ const SecondaryNavigation = ({
   };
 
   const isActiveItem = (item: NavItem) => {
+    if(activeItem){
+      return item.to.includes(activeItem)
+    }
     // Check if the item has an explicit active property (for tab-based navigation)
     if (item.active !== undefined) {
       return item.active;
@@ -635,6 +640,12 @@ const getEnhancedNavigationConfig = (user: any) => {
           icon: BarChart2,
           description: "Detailed performance insights",
         },
+        {
+          to: "/micro-assessments",
+          label: "Micro Assessment",
+          icon: Medal,
+          description: "View your micro assessment history",
+        },
       ],
     },
     {
@@ -814,7 +825,7 @@ export default function ModernDashboardLayout({
   navSections: customNavSections,
   initialActiveSection,
   activeItem,
-  hideTopMenu,
+  hideTopMenu
 }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -948,10 +959,17 @@ export default function ModernDashboardLayout({
       }
     }
 
+ 
+    
     // Handle other route patterns
     if (
       pathname.startsWith("/my-assessments") ||
       pathname.startsWith("/assessment-analysis")
+    ) {
+      return "assessments";
+    }
+    if (
+      pathname.startsWith("/micro-assessment")
     ) {
       return "assessments";
     }
@@ -996,7 +1014,7 @@ export default function ModernDashboardLayout({
   // const [currentSection, setCurrentSection] = useState([]);
   useEffect(() => {
     const newActiveSection = getActiveSectionFromPath(location.pathname);
-    console.log({newActiveSection})
+    console.log(location.pathname,{newActiveSection})
     setActiveSection(newActiveSection);
   }, [location, user, navSections]);
 
@@ -1044,6 +1062,7 @@ export default function ModernDashboardLayout({
           <SecondaryNavigation
             currentSection={currentSection}
             isCollapsed={false}
+            activeItem={activeItem}
           />
         </div>
       )}

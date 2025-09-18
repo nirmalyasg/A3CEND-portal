@@ -125,9 +125,9 @@ interface WordChoiceTabProps {
  
  export function WordChoiceTab({ analytics }: WordChoiceTabProps) {
    const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-     fillerWords: false,
-     sentenceOpeners: false,
-     weakWords: false,
+     fillerWords: window.location.href.includes("micro-assessment"),
+     sentenceOpeners: window.location.href.includes("micro-assessment"),
+     weakWords: window.location.href.includes("micro-assessment"),
    })
 
    const toggleSection = (section: string) => {

@@ -22,6 +22,7 @@ import {
   aiSessionAnalysis,
   transcriptMessages,
   transcripts,
+  assessmentRecommendedScenarios,
 } from "../../shared/schema";
 import { eq, sql, and, isNotNull } from "drizzle-orm";
 export const avatarSimulator = Router();
@@ -57,8 +58,8 @@ const mutlterStorage = multer.diskStorage({
   },
 });
 
-const upload = multer({ storage:mutlterStorage });
-avatarSimulator.use(requireAuth);
+const upload = multer({ storage: mutlterStorage });
+// avatarSimulator.use(requireAuth);
 avatarSimulator.get("/get-skills", async (req, res) => {
   try {
     const result = await pool.query(`
@@ -2081,9 +2082,54 @@ avatarSimulator.post("/analyse-session", async (req, res) => {
       .json({ success: false, error, message: "Failed to analyze transcript" });
   }
 });
+avatarSimulator.patch("/recommended-scenario", async (req, res) => {
+  try {
+    const assignmentId = parseInt(req.body.assignmentId);
+    const scenarioId = parseInt(req.body.scenarioId);
+    const userId = req.user?.id || req.body?.userId;
+    const isSessionCompleted = req.body?.isSessionCompleted || true;
+    const sessionTranscriptId = req.body?.transcriptId || null;
+    const sessionId = req.body?.sessionId || null
+    if (!userId || !assignmentId || !scenarioId) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request",
+      });
+    }
+    const updatedData = await db
+      .update(assessmentRecommendedScenarios)
+      .set({
+        isScenarioSessionCompleted: isSessionCompleted,
+        sessionTranscriptId,
+      sessionId})
+      .where(
+        and(
+          eq(
+            assessmentRecommendedScenarios.assessmentAssignmentId,
+            assignmentId,
+          ),
+          eq(assessmentRecommendedScenarios.scenarioId, scenarioId),
+          eq(assessmentRecommendedScenarios.userId, userId),
+        ),
+      )
+      .returning();
+    return res.json({
+      success: true,
+      data: updatedData,
+    });
+  } catch (error) {
+    console.error("Error updating recommended scenarios:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to update recommended scenarios",
+      error,
+    });
+  }
+});
 avatarSimulator.get("/recommended-scenarios", async (req, res) => {
   try {
     const assignmentId = parseInt(req.query.assignmentId);
+    const userId = req.user?.id || 21;
     console.log(`[Assessment Report] Requested assignment ID: ${assignmentId}`);
     if (isNaN(assignmentId)) {
       console.log(
@@ -2095,7 +2141,6 @@ avatarSimulator.get("/recommended-scenarios", async (req, res) => {
       });
     }
 
-    console.log("storage", storage);
     const assignment = await storage.getAssessmentAssignment(assignmentId);
     if (!assignment) {
       console.log(`[Assessment Report] Assignment not found: ${assignmentId}`);
@@ -2120,31 +2165,78 @@ avatarSimulator.get("/recommended-scenarios", async (req, res) => {
     // console.log(
     //   `[Assessment Report] Permission granted for user ${req.user?.id} to access assignment ${assignmentId}`,
     // );
+    const is360 = assignment.assessment?.type !== "external";
 
+    console.log(
+      "assignment.assessment",
+      JSON.stringify(assignment.assessment, null, 2),
+    );
+    if (!is360) {
+      return res.status(400).json({
+        success: false,
+        message: "This is not a 360 assessment",
+      });
+    }
+    const selfAssessment =
+      await storage.getSelfAssessmentResponse(assignmentId);
+    const assessmentTitle = assignment?.assessment?.title;
+    const questions = assignment?.assessment?.questions;
+    const answers = selfAssessment?.responseData;
+
+    if (!selfAssessment) {
+      console.log(
+        `[Assessment Report] No report data generated for assignment: ${assignmentId}`,
+      );
+      return res.status(404).json({
+        success: false,
+        message: "No assessment response found",
+      });
+    }
     try {
-      const report = await storage.getAssessmentReport(assignmentId);
-      if (!report) {
-        console.log(
-          `[Assessment Report] No report data generated for assignment: ${assignmentId}`,
+      const existing = await db
+        .select()
+        .from(assessmentRecommendedScenarios)
+        .where(
+          and(
+            eq(assessmentRecommendedScenarios.userId, userId),
+            eq(
+              assessmentRecommendedScenarios.assessmentAssignmentId,
+              assignmentId,
+            ),
+          ),
         );
-        return res.status(404).json({
-          success: false,
-          message: "No report found",
-        });
-      }
 
-      const reportData = report?.reportData;
-
-      console.log("report data", JSON.stringify(reportData, null, 2));
       // Fetch scenarios with enough info for AI to make decisions
       const scenariosResult = await db.select().from(scenarios);
 
-      console.log("scenarios result", JSON.stringify(scenariosResult, null, 2));
       if (!scenariosResult?.length) {
         console.log("no scenarios found", scenariosResult);
         return res.json({
           success: true,
           data: [],
+        });
+      }
+      if (existing?.length) {
+        console.log("existing", JSON.stringify(existing, null, 2));
+        // const selectedScenarios = existing[0].selectedScenarios;
+        const selectedScenarios = existing.map((s) => s.scenarioId);
+        const scenariosWithCompletion = scenariosResult
+          .filter((s) => selectedScenarios.includes(s.id))
+          .map((s) => {
+            const existingMatch = existing.find((e) => e.scenarioId === s.id);
+            return {
+              ...s,
+                sessionTranscriptId: existingMatch?.sessionTranscriptId ?? null,
+                sessionId: existingMatch?.sessionId ?? null,
+              isScenarioSessionCompleted:
+                existingMatch?.isScenarioSessionCompleted ?? false,
+            };
+          });
+        return res.json({
+          success: true,
+          // data: scenariosResult.filter((s) => selectedScenarios.includes(s.id)),
+          data: scenariosWithCompletion,
+          message: "Returning existing data",
         });
       }
 
@@ -2175,20 +2267,22 @@ avatarSimulator.get("/recommended-scenarios", async (req, res) => {
           {
             role: "system",
             content:
-              "You are a coach AI. Select 5–6 scenarios most relevant to the learner. Only return scenario IDs from the list provided.",
+              "You are a coach AI. Select 3 scenarios most relevant to the learner. Only return scenario IDs from the list provided.",
           },
           {
             role: "user",
             content: JSON.stringify({
-              reportData,
+              assessmentTitle,
+              questions,
+              answers,
               scenarios: scenariosResult.map((s) => ({
                 id: s.id,
                 name: s.name,
                 description: s.description,
                 difficulty: s.difficulty,
-                context:s.context,
+                context: s.context,
                 avatarRole: s.avatarRole,
-                avatarName: s.avatarName
+                avatarName: s.avatarName,
               })),
             }),
           },
@@ -2207,9 +2301,27 @@ avatarSimulator.get("/recommended-scenarios", async (req, res) => {
       );
       console.log("pickedScenarios", JSON.stringify(pickedScenarios, null, 2));
 
+      await db
+        .insert(assessmentRecommendedScenarios)
+        .values(
+          picked.selected_scenarios.map((scenarioId: number) => ({
+            assessmentAssignmentId: assignmentId,
+            scenarioId,
+            userId,
+          })),
+        )
+        .onConflictDoNothing();
+
       return res.status(200).json({
         success: true,
-        data: pickedScenarios,
+        data: pickedScenarios.map((s) => {
+          return {
+            ...s,
+            sessionTranscriptId: null,
+            sessionId: null,
+            isScenarioSessionCompleted: false,
+          };
+        }),
       });
     } catch (e) {
       console.log("error fetching recommended scenarios", e);
@@ -2253,7 +2365,6 @@ avatarSimulator.get("/get-avatar/:id", async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
-
 
 const SessionAnalysisSchema = {
   type: "object",

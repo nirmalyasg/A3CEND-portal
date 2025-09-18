@@ -49,8 +49,12 @@ import CourseEnrollmentsList from "@/pages/course-enrollments-list";
 import WebinarDetailsPage from "@/pages/webinar-details";
 import WebinarEnrollmentsList from "@/pages/webinar-enrollments-list";
 import AssessmentDetailsPage from "@/pages/assessment-details";
+import MicroAssessmentAssignmentPage from "@/pages/micro-assessment-assignment";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
 import AvatarRoleplayPracticePage from "@/pages/avatar-simulator/roleplay/roleplay-page";
+import RecommendedScenariosPage from "@/pages/avatar-simulator/assessment-session/recommended-scenarios-page";
+import AssessmentRoleplaySessionPage from "@/pages/avatar-simulator/assessment-session/assessment-roleplay-session-page";
+import MicroAssessmentSessionAnalysisPage from "@/pages/avatar-simulator/assessment-session/micro-assessment-session-analysis-page";
 import AvatarRoleplayScenariosPage from "@/pages/avatar-simulator/roleplay/roleplay-page";
 import SessionAnalysisPage from "@/pages/avatar-simulator/session-analysis/session-analysis-page";
 import AssessmentAssignmentsListPage from "@/pages/assessment-assignments-list";
@@ -67,6 +71,7 @@ import CustomizeLearningPath from "@/pages/learning-paths/CustomizeLearningPath"
 import LearningPathComponentDetails from "@/pages/LearningPathComponentDetails";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
+import MicroAssessmentsPage from "@/pages/micro-assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching/index";
 import CoachingSessionsPage from "@/pages/coaching-sessions";
@@ -370,6 +375,14 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/micro-assessments"
+        element={
+          <ProtectedRoute>
+            <MicroAssessmentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/assessments/:id"
         element={
           <ProtectedRoute>
@@ -377,6 +390,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+    
       <Route
         path="/assessments/:id/assign"
         element={
@@ -406,6 +420,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             {withRouteParams(AssessmentAssignmentPage)()}
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/micro-assessment-assignments/:id"
+        element={
+          <ProtectedRoute>
+            {withRouteParams(MicroAssessmentAssignmentPage)()}
           </ProtectedRoute>
         }
       />
@@ -1254,6 +1276,30 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <AvatarRoleplayPracticePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/avatar/recommended-scenarios/:id"
+        element={
+          <ProtectedRoute>
+            <RecommendedScenariosPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/micro-assessment-roleplay-session"
+        element={
+          <ProtectedRoute>
+            <AssessmentRoleplaySessionPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/micro-assessment-session-analysis"
+        element={
+          <ProtectedRoute>
+            <MicroAssessmentSessionAnalysisPage />
           </ProtectedRoute>
         }
       />

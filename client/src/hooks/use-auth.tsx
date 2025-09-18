@@ -153,6 +153,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], registeredUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
 
+      if(registeredUser.userType === "coaching_company"){
+        return registeredUser
+      }
       // Determine redirect path based on user type
       const redirectPath =
         registeredUser.userType === "coach" ? "/coach-dashboard" : "/";

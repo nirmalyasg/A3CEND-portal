@@ -1610,10 +1610,15 @@ export const aiSessions = pgTable("ai_sessions", {
   startTime: timestamp("start_time").defaultNow().notNull(),
   endTime: timestamp("end_time"),
   duration: integer("duration"),
-audioUrl: text("audio_url"),
-  createdAt: timestamp("created_at", { withTimezone: false }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: false }).defaultNow().notNull(),
+  audioUrl: text("audio_url"),
+  createdAt: timestamp("created_at", { withTimezone: false })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: false })
+    .defaultNow()
+    .notNull(),
 });
+
 export const transcripts = pgTable("transcripts", {
   id: varchar("id").primaryKey(),
   avatarId: varchar("avatar_id").notNull(),
@@ -1634,8 +1639,10 @@ export const transcripts = pgTable("transcripts", {
   sessionId: varchar("session_id")
     .notNull()
     .references(() => roleplaySession.id, { onDelete: "cascade" }),
-  aiSessionId: uuid("ai_session_id")
-  .references(() => aiSessions.id, { onUpdate: "cascade", onDelete: "cascade" }),
+  aiSessionId: uuid("ai_session_id").references(() => aiSessions.id, {
+    onUpdate: "cascade",
+    onDelete: "cascade",
+  }),
   skillId: integer("skill_id"),
   scenarioId: integer("scenario_id").references(() => scenarios.id, {
     onDelete: "set null",
@@ -1655,8 +1662,8 @@ export const aiSessionAnalysis = pgTable("ai_session_analysis", {
   sessionId: integer("session_id")
     .references(() => roleplaySession.id)
     .notNull(),
-  sessionType: text("session_type").default("audio_roleplay").notNull(), 
-    transcriptId: varchar("transcript_id").references(() => transcripts.id),
+  sessionType: text("session_type").default("audio_roleplay").notNull(),
+  transcriptId: varchar("transcript_id").references(() => transcripts.id),
   //audio_roleplay or streaming_avatar
   overallScore: integer("overall_score").notNull(),
 
@@ -3590,6 +3597,41 @@ export const scenarios = pgTable("scenarios", {
   avatarRole: varchar("avatar_role"),
   difficulty: text("difficulty"),
 });
+export const assessmentRecommendedScenarios = pgTable(
+  "assessment_recommended_scenarios",
+  {
+    id: serial("id").primaryKey(),
+    assessmentAssignmentId: integer("assessment_assignment_id")
+      .notNull()
+      .references(() => assessmentAssignments.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => assessmentReports.id, { onDelete: "cascade" }),
+    sessionId:integer("session_id"),
+    scenarioId: integer("scenario_id")
+      .notNull()
+      .references(() => scenarios.id, { onDelete: "cascade" }),
+    sessionTranscriptId: varchar("session_transcript_id").references(
+      () => transcripts.id,
+    ),
+    isScenarioSessionCompleted: boolean(
+      "is_scenario_session_completed",
+    ).default(false), //if user completed practice for the scenario
+    selectedScenarios: jsonb("selected_scenarios").notNull(),
+
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => {
+    return {
+      uniqueAssignmentUser: uniqueIndex("unique_assignment_user_scenario").on(
+        table.assessmentAssignmentId,
+        table.userId,
+        table.scenarioId,
+      ),
+    };
+  },
+);
 export const avatars = pgTable("avatars", {
   id: varchar("id").primaryKey(), // Avatar ID from Heygen
   name: varchar("name"),
@@ -5827,9 +5869,3 @@ export type MicroAssessmentConfigInsert = z.infer<
 export type MicroAssessmentAiOutputInsert = z.infer<
   typeof insertMicroAssessmentAiOutputSchema
 >;
-
-//auto update updated_at column
-// CREATE TRIGGER set_table_name_updated_at
-// BEFORE UPDATE ON users
-// FOR EACH ROW
-// EXECUTE FUNCTION public.update_updated_at_column();

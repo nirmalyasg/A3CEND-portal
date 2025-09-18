@@ -11,7 +11,9 @@ interface ListeningTabProps {
 }
 
 export function ListeningTab({ analytics }: ListeningTabProps) {
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({})
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+    talkTime:true,
+  })
 
   const toggleSection = (section: string) => {
     setExpandedSections((prev) => ({

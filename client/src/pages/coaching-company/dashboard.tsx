@@ -642,10 +642,12 @@ export default function CoachingCompanyDashboard() {
   });
 
   const { data: invites, isLoading: invitesLoading } = useQuery({
-    queryKey: ['/api/coaching-companies', companyData?.id, 'invites'],
+    queryKey: [`/api/coaching-companies/${companyData?.id}/invites`],
+    // queryKey: ['/api/coaching-companies', companyData?.id, 'invites'],
     enabled: !!companyData?.id,
   });
 
+  console.log("invites",invites)
   const { data: sessions, isLoading: sessionsLoading } = useQuery({
     queryKey: ['/api/coaching-company/sessions'],
     enabled: !!companyData?.id,

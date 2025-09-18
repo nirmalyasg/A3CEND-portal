@@ -64,7 +64,6 @@ export default function PracticePage() {
     },
   });
 
-  console.log({selectedRole})
   useEffect(() => {
     let mounted = true;
     let controller = new AbortController();
