@@ -1695,6 +1695,7 @@ const AnalyticsReportPDF = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [activeTab, setActiveTab] = useState("coaching");
   const [activeAnalyticsTab, setActiveAnalyticsTab] = useState("listening");
+  const [dowloading, setDownloading] = useState(false)
 
   // const { toPDF } = usePDF({ targetRef, filename: "analytics-report.pdf" });
   const { data, isLoading, error } = useQuery({
@@ -1809,8 +1810,7 @@ const AnalyticsReportPDF = ({
     return sessionData;
   }
   console.log("data", data);
-  const sessionData = toSessionData(data);
-  const [dowloading, setDownloading] = useState(false)
+  const sessionData = data ? toSessionData(data) : null;
 
   const handleDownload = async () => {
     try {
