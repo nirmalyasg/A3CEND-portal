@@ -7439,6 +7439,191 @@ Select 8-12 total components that create a comprehensive learning journey with m
     }
   });
 
+  // API endpoint to get all assessment reports for current user (360-degree, micro, external)
+  app.get("/api/all-assessment-reports", async (req, res) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      const userId = req.user.id;
+      console.log(`[API] Fetching all assessment reports for user ${userId}`);
+
+      const allReports: any[] = [];
+
+      // 1. Get 360-degree assessment reports
+      try {
+        const assessmentAssignments = await db.query.assessmentAssignments.findMany({
+          where: eq(assessmentAssignments.assignedToUserId, userId),
+          with: {
+            assessment: true,
+            report: true,
+          },
+          orderBy: desc(assessmentAssignments.completedAt),
+        });
+
+        for (const assignment of assessmentAssignments) {
+          if (assignment.report) {
+            allReports.push({
+              id: `360-${assignment.id}`,
+              type: "360_assessment",
+              title: `${assignment.assessment?.title || 'Assessment'} Report`,
+              createdAt: assignment.report.generatedAt || assignment.completedAt,
+              url: assignment.report.reportUrl,
+              status: assignment.status,
+              assignmentId: assignment.id,
+              reportId: assignment.report.id,
+              metadata: {
+                assessmentType: "360_degree",
+                assessmentName: assignment.assessment?.title,
+                reportData: assignment.report.reportData,
+                isAnalyzed: true,
+                assessmentInsights: assignment.report.reportData ? {
+                  summary: `360-degree assessment report for ${assignment.assessment?.title}`,
+                  strengths: assignment.report.reportData.summary?.topStrengths || [],
+                  developmentAreas: assignment.report.reportData.summary?.topDevelopmentAreas || [],
+                  recommendations: ["Continue building on identified strengths", "Focus on key development areas"],
+                } : null
+              }
+            });
+          } else if (assignment.status === "completed") {
+            // Include completed assessments without reports as pending analysis
+            allReports.push({
+              id: `360-${assignment.id}`,
+              type: "360_assessment",
+              title: `${assignment.assessment?.title || 'Assessment'} (Pending Report)`,
+              createdAt: assignment.completedAt,
+              status: assignment.status,
+              assignmentId: assignment.id,
+              metadata: {
+                assessmentType: "360_degree",
+                assessmentName: assignment.assessment?.title,
+                isAnalyzed: false,
+                pendingReport: true,
+              }
+            });
+          }
+        }
+
+        console.log(`[API] Found ${assessmentAssignments.length} 360-degree assessment assignments for user ${userId}`);
+      } catch (error) {
+        console.error(`[API] Error fetching 360-degree assessments:`, error);
+      }
+
+      // 2. Get micro assessment reports
+      try {
+        const microAssessmentAssignments = await db.query.assessmentAssignments.findMany({
+          where: and(
+            eq(assessmentAssignments.assignedToUserId, userId),
+          ),
+          with: {
+            assessment: true,
+          },
+          orderBy: desc(assessmentAssignments.completedAt),
+        });
+
+        // Filter for micro assessments and get their AI outputs
+        for (const assignment of microAssessmentAssignments) {
+          if (assignment.assessment?.type === "micro-assessment" && assignment.status === "completed") {
+            try {
+              const aiOutput = await db.query.microAssessmentAiOutputs.findFirst({
+                where: eq(microAssessmentAiOutputs.assessmentAssignmentId, assignment.id),
+              });
+
+              if (aiOutput) {
+                allReports.push({
+                  id: `micro-${assignment.id}`,
+                  type: "micro_assessment",
+                  title: `${assignment.assessment?.title || 'Micro Assessment'} Analysis`,
+                  createdAt: aiOutput.generatedAt || assignment.completedAt,
+                  assignmentId: assignment.id,
+                  status: assignment.status,
+                  metadata: {
+                    assessmentType: "micro_assessment",
+                    assessmentName: assignment.assessment?.title,
+                    aiAnalysis: aiOutput.aiAnalysis,
+                    isAnalyzed: true,
+                    assessmentInsights: aiOutput.aiAnalysis ? {
+                      summary: `AI-powered micro assessment analysis for ${assignment.assessment?.title}`,
+                      strengths: [],
+                      developmentAreas: [],
+                      recommendations: ["Review AI analysis insights", "Apply recommendations to development plan"],
+                    } : null
+                  }
+                });
+              }
+            } catch (microError) {
+              console.error(`[API] Error fetching micro assessment AI output for assignment ${assignment.id}:`, microError);
+            }
+          }
+        }
+
+        console.log(`[API] Found ${microAssessmentAssignments.length} micro assessment assignments for user ${userId}`);
+      } catch (error) {
+        console.error(`[API] Error fetching micro assessments:`, error);
+      }
+
+      // 3. Get external documents (existing functionality)
+      try {
+        const documents = await storage.getDocumentsByUser(userId);
+        const assessmentDocuments = documents.filter(doc => doc.documentType === "assessment");
+
+        for (const doc of assessmentDocuments) {
+          allReports.push({
+            id: `external-${doc.id}`,
+            type: "external_document",
+            title: doc.title,
+            createdAt: doc.createdAt,
+            url: doc.url,
+            status: "completed",
+            documentId: doc.id,
+            metadata: {
+              assessmentType: "external",
+              fileSize: doc.metadata?.fileSize,
+              isAnalyzed: !!doc.metadata?.assessmentInsights,
+              assessmentInsights: doc.metadata?.assessmentInsights || null,
+            }
+          });
+        }
+
+        console.log(`[API] Found ${assessmentDocuments.length} external assessment documents for user ${userId}`);
+      } catch (error) {
+        console.error(`[API] Error fetching external documents:`, error);
+      }
+
+      // Sort all reports by creation date (newest first)
+      allReports.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      console.log(`[API] Total reports found for user ${userId}: ${allReports.length}`);
+
+      res.json({
+        success: true,
+        data: allReports,
+        summary: {
+          total: allReports.length,
+          by_type: {
+            "360_assessments": allReports.filter(r => r.type === "360_assessment").length,
+            "micro_assessments": allReports.filter(r => r.type === "micro_assessment").length,
+            "external_documents": allReports.filter(r => r.type === "external_document").length,
+          },
+          analyzed: allReports.filter(r => r.metadata.isAnalyzed).length,
+          pending_analysis: allReports.filter(r => !r.metadata.isAnalyzed).length,
+        }
+      });
+
+    } catch (error) {
+      console.error(`[API] Error fetching all assessment reports:`, error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch assessment reports",
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
