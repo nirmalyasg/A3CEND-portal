@@ -32,7 +32,8 @@
 
       // After a maximum number of retries, we'll redirect to the auth page
       if (authRetries > 10) {
-        return <Navigate to="/auth" replace state={{ from: location }}/>;
+        console.log("No user authenticated, redirecting to auth page...",authRetries);
+return <Navigate to="/auth" replace state={{ from: location }}/>;
       }
 
       // Increment retry counter and force re-render after a short delay
@@ -56,6 +57,7 @@
 
     // If no user is authenticated, redirect to auth page
     if (!authUser) {
+      console.log("No user authenticated, redirecting to auth page...");
       return <Navigate to="/auth" replace state={{ from: location }} />;
     }
 
