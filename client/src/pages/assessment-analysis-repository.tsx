@@ -1,0 +1,1427 @@
+import { useState, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
+
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import {
+  Loader2,
+  ThumbsUp,
+  Award,
+  Lightbulb,
+  Target,
+  CheckCircle,
+  AlertCircle,
+  FileSearch,
+  Info as InfoIcon,
+  FileText,
+  Download,
+  Library as LibraryIcon,
+  Maximize2,
+  ExternalLink,
+  Trash2,
+  Share,
+  Upload,
+  Plus,
+} from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { useSearchParams } from "react-router-dom";
+
+// Type definitions for assessment items
+type CompetencyItem = {
+  competency: string;
+  description: string;
+  advice?: string;
+};
+
+type RecommendationItem = {
+  text: string;
+};
+
+type Document = {
+  id: number;
+  title: string;
+  documentType: string;
+  url: string;
+  createdAt?: string;
+  metadata?: {
+    description?: string;
+    fileSize?: number;
+    mimeType?: string;
+    uploadDate?: string;
+    assessmentInsights?: {
+      strengths: (string | CompetencyItem)[];
+      developmentAreas: (string | CompetencyItem)[];
+      summary: string;
+      recommendations: (string | RecommendationItem)[];
+      blindSpots?: (string | RecommendationItem)[];
+      hiddenStrengths?: (string | CompetencyItem)[];
+      processingMethod?: "standard" | "chunked";
+      extractionMethod?: string;
+      textLength?: number;
+    };
+  };
+};
+
+type CoachLearnerAssignment = {
+  id: number;
+  coach: {
+    id: number;
+    email: string;
+  };
+};
+
+export default function AssessmentAnalysisRepositoryPage() {
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [searchParams] = useSearchParams();
+
+  // Parse URL query parameters for assessment info
+  const getQueryParams = () => {
+    const searchParams = new URLSearchParams(window.location.search);
+    return {
+      assessmentId: searchParams.get("assessmentId"),
+      assessmentTitle: searchParams.get("assessmentTitle"),
+      documentType: searchParams.get("documentType") || "assessment",
+      source: searchParams.get("source") || "external",
+    };
+  };
+
+  // Get query parameters
+  const queryParams = getQueryParams();
+
+  // UI State for dialogs and expanded sections
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedDocumentInsights, setSelectedDocumentInsights] =
+    useState<any>(null);
+  const [selectedDocumentTitle, setSelectedDocumentTitle] =
+    useState<string>("");
+  const [selectedDocumentId, setSelectedDocumentId] = useState<number | null>(
+    null,
+  );
+
+  const assignmentId = searchParams.get("assignmentId")
+    ? parseInt(searchParams.get("assignmentId"), 10)
+    : undefined;
+
+  // Assessment processing state
+  const [file, setFile] = useState<File | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [processingResults, setProcessingResults] = useState<any>(null);
+  const [analysisResults, setAnalysisResults] = useState<any>(null);
+  const [processingError, setProcessingError] = useState<string | null>(null);
+  const [currentDocumentId, setCurrentDocumentId] = useState<number | null>(
+    null,
+  );
+
+  // Query to fetch all documents
+  const {
+    data: documentsResponse,
+    isLoading: isLoadingDocuments,
+    refetch: refetchDocuments,
+  } = useQuery<{ success: boolean; data: Document[] }>({
+    queryKey: ["/api/documents"],
+    staleTime: 0, // Ensure the data is always considered stale to force refetch
+  });
+
+  // Extract the actual documents from the response
+  const documents = documentsResponse?.success ? documentsResponse.data : [];
+
+  // State to track new insights for highlighting
+  const [newInsightId, setNewInsightId] = useState<number | null>(null);
+
+  const isCoach = user?.userType === "coach";
+
+  // Filter documents to get only assessment reports
+  const assessmentReports = Array.isArray(documents)
+    ? documents
+        .filter((doc) => doc.documentType === "assessment")
+        .sort((a, b) => b.id - a.id) // Sort by newest first
+    : [];
+
+  // Get analyzed vs unanalyzed counts
+  const analyzedCount = assessmentReports.filter(
+    (doc) => doc.metadata?.assessmentInsights,
+  ).length;
+  const unanalyzedCount = assessmentReports.length - analyzedCount;
+
+  // Reset form and analysis state
+  const resetForm = () => {
+    setFile(null);
+    setProcessingResults(null);
+    setAnalysisResults(null);
+    setProcessingError(null);
+    setCurrentDocumentId(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  // Handle file selection
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const selectedFile = e.target.files[0];
+      setFile(selectedFile);
+      setProcessingResults(null);
+      setAnalysisResults(null);
+      setProcessingError(null);
+
+      // Check if this file has already been uploaded and analyzed
+      const existingDoc = assessmentReports.find(
+        (doc) =>
+          doc.title === selectedFile.name && doc.metadata?.assessmentInsights,
+      );
+
+      if (existingDoc) {
+        toast({
+          title: "Document Already Analyzed",
+          description:
+            "This document has already been analyzed. You can view the existing analysis below.",
+        });
+        // Clear the file selection since it already exists
+        setFile(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    }
+  };
+
+  // Process PDF file to extract text
+  const handleProcessFile = async () => {
+    if (!file) {
+      setProcessingError("Please select a PDF file first");
+      return;
+    }
+
+    setIsProcessing(true);
+    setProcessingError(null);
+
+    try {
+      // First ensure the file is valid
+      if (file.size === 0) {
+        throw new Error(
+          "The selected file is empty. Please choose a valid PDF file.",
+        );
+      }
+
+      // Look for an existing, unanalyzed version of this file
+      if (!currentDocumentId) {
+        const existingDoc = assessmentReports.find(
+          (doc) => doc.title === file.name && !doc.metadata?.assessmentInsights,
+        );
+
+        if (existingDoc) {
+          // Use the existing document instead of uploading again
+          setCurrentDocumentId(existingDoc.id);
+
+          toast({
+            title: "Using Existing Document",
+            description:
+              "This document was already uploaded. Proceeding with analysis.",
+          });
+
+          // Skip the upload and go straight to analysis
+          setIsProcessing(false);
+          return;
+        }
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("documentType", queryParams.documentType);
+      formData.append("source", queryParams.source);
+
+      if (queryParams.assessmentId) {
+        formData.append("assessmentId", queryParams.assessmentId);
+      }
+      if (queryParams.assessmentTitle) {
+        formData.append("assessmentTitle", queryParams.assessmentTitle);
+      }
+      if (assignmentId) {
+        formData.append("assignmentId", assignmentId.toString());
+      }
+
+      const response = await fetch("/api/debug-assessment-improved/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to process PDF");
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        setProcessingResults(data);
+        setCurrentDocumentId(data.documentId);
+
+        toast({
+          title: "Processing Complete",
+          description: "PDF uploaded successfully. You can now analyze it.",
+        });
+
+        refetchDocuments();
+      } else {
+        throw new Error(data.error || "Processing failed");
+      }
+    } catch (err) {
+      console.error("Error processing file:", err);
+      setProcessingError(
+        err instanceof Error ? err.message : "An unknown error occurred",
+      );
+
+      toast({
+        title: "Processing Failed",
+        description:
+          err instanceof Error ? err.message : "An unknown error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Analyze the file with AI
+  const handleAnalyzeFile = async () => {
+    if (!file && !currentDocumentId) {
+      setProcessingError(
+        "Please upload a PDF file first or select an existing document to analyze",
+      );
+      return;
+    }
+
+    // If we have a file but no document ID, process the file first
+    if (file && !currentDocumentId) {
+      await handleProcessFile();
+      // Wait a bit for the processing to complete before analyzing
+      if (!currentDocumentId) {
+        toast({
+          title: "Upload First",
+          description: "Please upload the file before analyzing it.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    setIsAnalyzing(true);
+    setProcessingError(null);
+
+    try {
+      const formData = new FormData();
+
+      if (file) {
+        formData.append("file", file);
+      }
+
+      formData.append("documentType", queryParams.documentType);
+      formData.append("source", queryParams.source);
+
+      if (queryParams.assessmentId) {
+        formData.append("assessmentId", queryParams.assessmentId);
+      }
+      if (queryParams.assessmentTitle) {
+        formData.append("assessmentTitle", queryParams.assessmentTitle);
+      }
+      if (assignmentId) {
+        formData.append("assignmentId", assignmentId.toString());
+      }
+      if (currentDocumentId) {
+        formData.append("documentId", currentDocumentId.toString());
+      }
+
+      const response = await fetch(
+        "/api/debug-assessment-improved/analyze-file",
+        {
+          method: "POST",
+          credentials: "include",
+          body: formData,
+        },
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to analyze file");
+      }
+
+      let data;
+      try {
+        data = await response.json();
+      } catch (error) {
+        const jsonError = error as Error;
+        throw new Error(
+          `Failed to parse API response as JSON: ${jsonError.message}`,
+        );
+      }
+
+      // Check for API-level errors
+      if (data.success === false) {
+        throw new Error(
+          data.error || "Analysis failed without specific error message",
+        );
+      }
+
+      // Store the analysis results
+      const resultData = data.data || data;
+      let formattedResults = { ...resultData };
+
+      // Check if we need to construct a proper result object
+      if (!formattedResults.summary && !formattedResults.strengths) {
+        formattedResults = {
+          summary: data.summary || data.data?.summary || "No summary available",
+          strengths: data.strengths || data.data?.strengths || [],
+          developmentAreas:
+            data.developmentAreas || data.data?.developmentAreas || [],
+          recommendations:
+            data.recommendations || data.data?.recommendations || [],
+        };
+      }
+
+      // Set the analysis results with our properly structured data
+      setAnalysisResults(formattedResults);
+
+      // Auto-save the insights
+      if (currentDocumentId) {
+        await handleSaveInsights(formattedResults);
+      }
+
+      toast({
+        title: "Analysis Complete",
+        description:
+          "Your assessment document has been successfully analyzed and saved.",
+      });
+    } catch (err) {
+      console.error("Error analyzing file:", err);
+      setProcessingError(
+        err instanceof Error ? err.message : "An unknown error occurred",
+      );
+
+      toast({
+        title: "Analysis Failed",
+        description:
+          err instanceof Error ? err.message : "An unknown error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // Handle saving insights to document
+  const handleSaveInsights = async (insights?: any) => {
+    const insightsToSave = insights || analysisResults;
+    
+    if (!currentDocumentId || !insightsToSave) {
+      console.error(
+        "Cannot save insights: missing document ID or analysis results",
+      );
+      toast({
+        title: "Cannot Save Insights",
+        description:
+          "Missing required data to save insights. Try reanalyzing the document.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Format the insights for saving
+    const ensureArray = (
+      items: any[] | undefined,
+      mapper: (item: any) => any,
+    ): any[] => {
+      if (!items) return [];
+      if (!Array.isArray(items)) {
+        if (typeof items === "object") {
+          return Object.entries(items).map(([key, value]) =>
+            mapper({ key, value }),
+          );
+        }
+        return [];
+      }
+      return items.map(mapper);
+    };
+
+    const strengths = ensureArray(insightsToSave.strengths, (item) => {
+      if (typeof item === "string") {
+        return { competency: item, description: item };
+      }
+      return {
+        competency:
+          item.competency || item.name || item.key || "Unnamed Strength",
+        description:
+          item.description ||
+          (typeof item.value === "string"
+            ? item.value
+            : JSON.stringify(item.value)) ||
+          "No description provided",
+      };
+    });
+
+    const developmentAreas = ensureArray(
+      insightsToSave.developmentAreas,
+      (item) => {
+        if (typeof item === "string") {
+          return { competency: item, description: item };
+        }
+        return {
+          competency:
+            item.competency ||
+            item.name ||
+            item.key ||
+            "Unnamed Development Area",
+          description:
+            item.description ||
+            (typeof item.value === "string"
+              ? item.value
+              : JSON.stringify(item.value)) ||
+            "No description provided",
+        };
+      },
+    );
+
+    const recommendations = ensureArray(insightsToSave.recommendations, (item) => {
+      if (typeof item === "string") {
+        return { text: item };
+      }
+      return {
+        text:
+          item.text ||
+          item.recommendation ||
+          (typeof item.value === "string"
+            ? item.value
+            : JSON.stringify(item.value)) ||
+          "No recommendation text",
+      };
+    });
+
+    const formattedInsights = {
+      strengths,
+      developmentAreas,
+      summary: insightsToSave.summary || "Assessment analysis complete.",
+      recommendations,
+      blindSpots: insightsToSave.blindSpots || [],
+      hiddenStrengths: insightsToSave.hiddenStrengths || [],
+      processingMethod: "improved",
+      extractionMethod: "openai",
+      textLength: processingResults?.text?.length || 0,
+      chunkCount: insightsToSave.chunkCount || 0,
+    };
+
+    try {
+      const response = await fetch(
+        `/api/documents/${currentDocumentId}/save-insights`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ insights: formattedInsights }),
+        },
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to save assessment insights");
+      }
+
+      const result = await response.json();
+      
+      if (result.success) {
+        // Reset forms to clear state
+        resetForm();
+
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+
+        // Set the document ID for highlighting
+        setNewInsightId(currentDocumentId);
+
+        // Clear highlight after delay
+        setTimeout(() => {
+          setNewInsightId(null);
+        }, 3000);
+      }
+    } catch (error) {
+      console.error("Error saving insights:", error);
+      throw error;
+    }
+  };
+
+  // Delete document mutation
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to delete document");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      // Close any open dialogs
+      setIsDialogOpen(false);
+      setSelectedDocumentInsights(null);
+      setSelectedDocumentTitle("");
+      setSelectedDocumentId(null);
+
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+
+      toast({
+        title: "Document Deleted",
+        description:
+          "The document and its insights have been permanently deleted.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Delete Document",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Analyze a document directly from the report library
+  const handleAnalyzeDocument = async (documentId: number) => {
+    setIsAnalyzing(true);
+    setProcessingError(null);
+    setCurrentDocumentId(documentId);
+    
+    try {
+      const document = assessmentReports.find((doc) => doc.id === documentId);
+
+      if (!document) {
+        throw new Error(
+          "Document not found. Please refresh the page and try again.",
+        );
+      }
+
+      toast({
+        title: "Analysis Started",
+        description: `Analyzing document: ${document.title}`,
+      });
+
+      const documentUrl = document.url;
+      
+      const response = await fetch(
+        "/api/debug-assessment-improved/analyze-by-url",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            documentId: documentId,
+            documentUrl: documentUrl,
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        let errorDetails = "";
+        try {
+          const errorJson = await response.json();
+          errorDetails = errorJson.error || JSON.stringify(errorJson);
+        } catch (parseErr) {
+          const errorText = await response.text();
+          errorDetails = errorText.substring(0, 200);
+        }
+
+        throw new Error(
+          `Analysis failed with status ${response.status}: ${errorDetails}`,
+        );
+      }
+
+      let data;
+      try {
+        data = await response.json();
+      } catch (error) {
+        const jsonError = error as Error;
+        throw new Error(
+          `Failed to parse API response as JSON: ${jsonError.message}`,
+        );
+      }
+
+      if (data.success === false) {
+        throw new Error(
+          data.error || "Analysis failed without specific error message",
+        );
+      }
+
+      const resultData = data.data || data;
+      let formattedResults = { ...resultData };
+
+      if (!formattedResults.summary && !formattedResults.strengths) {
+        formattedResults = {
+          summary: data.summary || data.data?.summary || "No summary available",
+          strengths: data.strengths || data.data?.strengths || [],
+          developmentAreas:
+            data.developmentAreas || data.data?.developmentAreas || [],
+          recommendations:
+            data.recommendations || data.data?.recommendations || [],
+        };
+      }
+
+      // Save the insights automatically
+      await handleSaveInsights(formattedResults);
+
+      toast({
+        title: "Analysis Complete",
+        description: "Document has been successfully analyzed and saved.",
+      });
+    } catch (error: any) {
+      console.error("Error analyzing document:", error);
+      setProcessingError(error.message || "Failed to analyze document");
+
+      toast({
+        title: "Analysis Failed",
+        description:
+          error.message || "There was a problem analyzing the document",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // View document insights handler
+  const viewDocumentInsights = (docId: number) => {
+    const foundDoc = assessmentReports.find((doc) => doc.id === docId);
+    
+    if (foundDoc) {
+      if (foundDoc.metadata?.assessmentInsights) {
+        setSelectedDocumentInsights(foundDoc.metadata.assessmentInsights);
+        setSelectedDocumentTitle(foundDoc.title);
+        setSelectedDocumentId(docId);
+        setIsDialogOpen(true);
+      } else {
+        toast({
+          title: "No Insights Available",
+          description: "This document doesn't have any analysis insights yet.",
+          variant: "destructive",
+        });
+      }
+    } else {
+      toast({
+        title: "Document Not Found",
+        description: "The requested document could not be found.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Show loading state while documents are loading
+  if (isLoadingDocuments) {
+    return (
+      <ModernDashboardLayout>
+        <div className="flex justify-center items-center h-96">
+          <div className="flex flex-col items-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="mt-4 text-muted-foreground">Loading reports...</p>
+          </div>
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+
+  return (
+    <ModernDashboardLayout>
+      <div className="flex flex-col gap-6 p-4 md:p-8">
+        {/* Header Section */}
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-bold tracking-tight">
+            Assessment Report Repository
+          </h1>
+          <p className="text-muted-foreground">
+            Upload external reports or manage your assessment repository with
+            comprehensive analysis tools
+          </p>
+        </div>
+
+        {/* Upload Section */}
+        {!isCoach && (
+          <Card className="border-dashed border-2 border-muted-foreground/25 bg-muted/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="h-5 w-5" />
+                Upload External Report
+              </CardTitle>
+              <CardDescription>
+                Upload assessment reports from external sources for analysis and
+                management
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <Input
+                  id="file"
+                  type="file"
+                  accept="application/pdf"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                  disabled={isProcessing || isAnalyzing}
+                  className="py-2"
+                  data-testid="input-upload-file"
+                />
+
+                {file && (
+                  <div className="flex items-center justify-between border rounded p-3 bg-gray-50">
+                    <div className="flex items-center">
+                      <FileText className="h-5 w-5 mr-2 text-muted-foreground" />
+                      <div>
+                        <div className="font-medium">{file.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {(file.size / 1024 / 1024).toFixed(2)} MB
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setFile(null);
+                        if (fileInputRef.current) {
+                          fileInputRef.current.value = "";
+                        }
+                      }}
+                      disabled={isProcessing || isAnalyzing}
+                      data-testid="button-remove-file"
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={handleProcessFile}
+                    disabled={!file || isProcessing}
+                    variant="outline"
+                    className="px-4"
+                    data-testid="button-process-pdf"
+                  >
+                    {isProcessing ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      "Process PDF"
+                    )}
+                  </Button>
+                  
+                  <Button
+                    onClick={handleAnalyzeFile}
+                    disabled={!file || isAnalyzing}
+                    className="px-4 flex-1"
+                    data-testid="button-analyze-ai"
+                  >
+                    {isAnalyzing ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : null}
+                    Analyze with AI
+                  </Button>
+                  
+                  <Button
+                    onClick={resetForm}
+                    disabled={!file || isProcessing || isAnalyzing}
+                    variant="ghost"
+                    data-testid="button-reset"
+                  >
+                    Reset
+                  </Button>
+                </div>
+
+                {processingError && (
+                  <div className="bg-destructive/10 text-destructive p-3 rounded-md border border-destructive/20">
+                    <div className="flex items-start">
+                      <AlertCircle className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <h4 className="font-semibold mb-1">Error</h4>
+                        <p className="text-sm">{processingError}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Repository Statistics */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Total Reports
+                  </p>
+                  <p className="text-3xl font-bold" data-testid="text-total-reports">
+                    {assessmentReports.length}
+                  </p>
+                </div>
+                <LibraryIcon className="h-8 w-8 text-muted-foreground" />
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Analyzed
+                  </p>
+                  <p className="text-3xl font-bold text-green-600" data-testid="text-analyzed-count">
+                    {analyzedCount}
+                  </p>
+                </div>
+                <CheckCircle className="h-8 w-8 text-green-600" />
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Pending Analysis
+                  </p>
+                  <p className="text-3xl font-bold text-amber-600" data-testid="text-pending-count">
+                    {unanalyzedCount}
+                  </p>
+                </div>
+                <AlertCircle className="h-8 w-8 text-amber-600" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Reports Repository */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <LibraryIcon className="h-5 w-5 mr-2" />
+              Assessment Reports Repository
+            </CardTitle>
+            <CardDescription>
+              All assessment reports with analysis and management tools
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {assessmentReports.length === 0 ? (
+              <div className="text-center py-8">
+                <LibraryIcon className="h-12 w-12 mx-auto text-muted-foreground opacity-25 mb-4" />
+                <h3 className="font-medium text-lg mb-2">No Reports Found</h3>
+                <p className="text-muted-foreground mb-4">
+                  {isCoach
+                    ? "Learners have not uploaded any assessment reports yet."
+                    : "You haven't uploaded any assessment reports yet."}
+                </p>
+                {!isCoach && (
+                  <p className="text-sm text-muted-foreground">
+                    Use the upload section above to add your first report.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {assessmentReports.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className={`flex items-center justify-between border rounded-lg p-4 transition-all ${
+                      newInsightId === doc.id
+                        ? "border-primary bg-primary/5 shadow-md"
+                        : "hover:bg-muted/25"
+                    }`}
+                    data-testid={`card-document-${doc.id}`}
+                  >
+                    <div className="flex items-center flex-1">
+                      <FileText className="h-5 w-5 mr-3 text-muted-foreground" />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3">
+                          <div className="font-medium" data-testid={`text-title-${doc.id}`}>
+                            {doc.title}
+                          </div>
+                          {doc.metadata?.assessmentInsights && (
+                            <Badge className="flex items-center gap-1" variant="secondary">
+                              <CheckCircle className="h-3 w-3" />
+                              Analyzed
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="text-sm text-muted-foreground mt-1" data-testid={`text-date-${doc.id}`}>
+                          {new Date(doc.createdAt || "").toLocaleDateString()}
+                          {doc.metadata?.fileSize
+                            ? ` • ${(doc.metadata.fileSize / 1024 / 1024).toFixed(2)} MB`
+                            : ""}
+                        </div>
+
+                        {/* Insights preview for analyzed documents */}
+                        {doc.metadata?.assessmentInsights && (
+                          <div className="mt-2 p-2 bg-muted/30 rounded text-xs">
+                            <p className="text-muted-foreground line-clamp-2">
+                              {doc.metadata.assessmentInsights.summary?.substring(0, 120)}...
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex space-x-1 ml-4">
+                      {/* View Full Analysis button for analyzed documents */}
+                      {doc.metadata?.assessmentInsights && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => viewDocumentInsights(doc.id)}
+                          data-testid={`button-view-analysis-${doc.id}`}
+                        >
+                          <Maximize2 className="h-4 w-4 mr-1" />
+                          View Analysis
+                        </Button>
+                      )}
+
+                      {/* Analyze button for unanalyzed documents (learners only) */}
+                      {!isCoach && !doc.metadata?.assessmentInsights && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAnalyzeDocument(doc.id)}
+                          disabled={isAnalyzing}
+                          data-testid={`button-analyze-${doc.id}`}
+                        >
+                          {isAnalyzing ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            "Analyze with AI"
+                          )}
+                        </Button>
+                      )}
+
+                      {/* Download/View PDF button */}
+                      <a
+                        href={doc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Button variant="ghost" size="sm" data-testid={`button-download-${doc.id}`}>
+                          <Download className="h-4 w-4" />
+                        </Button>
+                      </a>
+
+                      {/* Share button (learners only) */}
+                      {!isCoach && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <ShareReportDialog documentId={doc.id} />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Share report with coach</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+
+                      {/* Delete button (learners only) */}
+                      {!isCoach && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                "Are you sure you want to delete this document and all its insights? This action cannot be undone.",
+                              )
+                            ) {
+                              deleteDocumentMutation.mutate(doc.id);
+                            }
+                          }}
+                          disabled={deleteDocumentMutation.isPending}
+                          data-testid={`button-delete-${doc.id}`}
+                        >
+                          {deleteDocumentMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Dialog for displaying full insights */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <FileSearch className="h-5 w-5 mr-2 text-primary" />
+              Assessment Insights: {selectedDocumentTitle}
+            </DialogTitle>
+            <DialogDescription>
+              Detailed analysis of the assessment report
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedDocumentInsights && (
+            <div className="space-y-6 my-4">
+              {/* Summary */}
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold flex items-center">
+                  <InfoIcon className="h-5 w-5 mr-2 text-primary" />
+                  Summary
+                </h3>
+                <p className="text-sm">{selectedDocumentInsights.summary}</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Strengths */}
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <ThumbsUp className="h-5 w-5 mr-2 text-green-500" />
+                    Strengths
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.strengths?.map(
+                      (strength: string | CompetencyItem, index: number) => (
+                        <li key={index} className="pb-1">
+                          <span className="font-medium">
+                            {typeof strength === "string"
+                              ? strength
+                              : strength.competency}
+                          </span>
+                          {typeof strength !== "string" &&
+                            strength.description && (
+                              <p className="text-muted-foreground mt-1">
+                                {strength.description}
+                              </p>
+                            )}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+
+                {/* Development Areas */}
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <Target className="h-5 w-5 mr-2 text-blue-500" />
+                    Development Areas
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.developmentAreas?.map(
+                      (area: string | CompetencyItem, index: number) => (
+                        <li key={index} className="pb-1">
+                          <span className="font-medium">
+                            {typeof area === "string" ? area : area.competency}
+                          </span>
+                          {typeof area !== "string" && area.description && (
+                            <p className="text-muted-foreground mt-1">
+                              {area.description}
+                            </p>
+                          )}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Recommendations */}
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold flex items-center">
+                  <Lightbulb className="h-5 w-5 mr-2 text-amber-500" />
+                  Recommendations
+                </h3>
+                <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                  {selectedDocumentInsights.recommendations?.map(
+                    (rec: string | RecommendationItem, index: number) => (
+                      <li key={index}>
+                        {typeof rec === "string" ? rec : rec.text}
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+
+              {/* Blind Spots */}
+              {selectedDocumentInsights.blindSpots?.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <AlertCircle className="h-5 w-5 mr-2 text-orange-500" />
+                    Blind Spots
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.blindSpots.map(
+                      (spot: string | RecommendationItem, index: number) => (
+                        <li key={index}>
+                          {typeof spot === "string" ? spot : spot.text}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+              )}
+
+              {/* Hidden Strengths */}
+              {selectedDocumentInsights.hiddenStrengths?.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <Award className="h-5 w-5 mr-2 text-purple-500" />
+                    Hidden Strengths
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.hiddenStrengths.map(
+                      (strength: string | CompetencyItem, index: number) => (
+                        <li key={index}>
+                          <span className="font-medium">
+                            {typeof strength === "string"
+                              ? strength
+                              : strength.competency}
+                          </span>
+                          {typeof strength !== "string" &&
+                            strength.description && (
+                              <p className="text-muted-foreground mt-1">
+                                {strength.description}
+                              </p>
+                            )}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter className="flex justify-between items-center">
+            <div>
+              {!isCoach && selectedDocumentId && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Are you sure you want to delete this document and all its insights? This action cannot be undone.",
+                      )
+                    ) {
+                      deleteDocumentMutation.mutate(selectedDocumentId);
+                    }
+                  }}
+                  disabled={deleteDocumentMutation.isPending}
+                >
+                  {deleteDocumentMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete Document
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </ModernDashboardLayout>
+  );
+}
+
+// Share Report Dialog Component
+export function ShareReportDialog({ documentId }: { documentId: number }) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const { toast } = useToast();
+
+  const [open, setOpen] = useState(false);
+  const [selectedCoachId, setSelectedCoachId] = useState<number | null>(null);
+
+  // Fetch coach-learner assignments for this learner
+  const { data: assignmentsResponse, isLoading: loadingAssignments } =
+    useQuery<{ success: boolean; data: CoachLearnerAssignment[] }>({
+      queryKey: ["/api/coach-learner-assignments/my-coaches"],
+      enabled: !!userId && open,
+    });
+
+  // Get the assignments data
+  const assignments = assignmentsResponse?.success
+    ? assignmentsResponse?.data
+    : [];
+  const coaches =
+    (assignments?.length &&
+      assignments?.map((assignment) => assignment.coach)) ||
+    [];
+
+  const shareFile = async () => {
+    const response = await fetch(`/api/documents/share`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        learnerId: userId,
+        coachId: selectedCoachId,
+        documentId,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error?.message || "Failed to share file");
+    }
+
+    return response.json();
+  };
+
+  const shareFileMutation = useMutation({
+    mutationFn: () => shareFile(),
+    onSuccess: () => {
+      toast({
+        title: "File Shared",
+        description: "File has been shared with your coach",
+      });
+      setOpen(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to share file",
+        description: error?.message || "Failed to share file with your coach",
+      });
+    },
+  });
+
+  const onSubmit = async (coachId: number) => {
+    setSelectedCoachId(coachId);
+    await shareFileMutation.mutate();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm" data-testid={`button-share-${documentId}`}>
+          <Share className="h-4 w-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        {loadingAssignments ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Share with Coach</DialogTitle>
+              <DialogDescription>
+                Select a coach to share this report with.
+              </DialogDescription>
+            </DialogHeader>
+            
+            {coaches?.length ? (
+              <div className="space-y-4">
+                <Label htmlFor="coach-select">Coach</Label>
+                <Select
+                  onValueChange={(value) => setSelectedCoachId(Number(value))}
+                >
+                  <SelectTrigger id="coach-select">
+                    <SelectValue placeholder="Select a coach" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {coaches?.map((coach) => (
+                      <SelectItem key={coach.id} value={coach.id.toString()}>
+                        {coach.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">
+                No coaches assigned to your account.
+              </p>
+            )}
+
+            <DialogFooter className="mt-4">
+              <Button
+                type="submit"
+                onClick={() => {
+                  if (selectedCoachId !== null) {
+                    onSubmit(selectedCoachId);
+                  }
+                }}
+                disabled={selectedCoachId === null || shareFileMutation.isPending}
+              >
+                {shareFileMutation.isPending ? (
+                  <LoadingSpinner />
+                ) : null}
+                Share
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
