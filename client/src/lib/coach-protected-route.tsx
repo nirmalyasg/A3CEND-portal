@@ -7,7 +7,7 @@ interface CoachingProtectedRouteProps {
   children: React.ReactNode;
 }
 
-export function CoachingProtectedRoute({ children }: CoachingProtectedRouteProps) {
+export function CoachProtectedRoute({ children }: CoachingProtectedRouteProps) {
   const [authRetries, setAuthRetries] = useState(0);
   const location = useLocation();
 
@@ -24,8 +24,17 @@ export function CoachingProtectedRoute({ children }: CoachingProtectedRouteProps
     authContextError = true;
 
     if (authRetries > 10) {
-      console.log("No user authenticated, redirecting to coaching-company/register...", authRetries);
-      return <Navigate to="/coaching-company/register" replace state={{ from: location }} />;
+      console.log(
+        "No user authenticated, redirecting to coaching-company/register...",
+        authRetries,
+      );
+      return (
+        <Navigate
+          to="/coaching-company/register"
+          replace
+          state={{ from: location }}
+        />
+      );
     }
 
     useEffect(() => {
@@ -35,7 +44,7 @@ export function CoachingProtectedRoute({ children }: CoachingProtectedRouteProps
       return () => clearTimeout(timer);
     }, [authRetries]);
   }
-console.log("authLoading",authLoading,"authContextError", authContextError)
+  console.log("authLoading", authLoading, "authContextError", authContextError);
   if (authContextError || authLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -45,8 +54,16 @@ console.log("authLoading",authLoading,"authContextError", authContextError)
   }
 
   if (!authUser) {
-    console.log("No user authenticated, redirecting to coaching-company/register...");
-    return <Navigate to="/coaching-company/register" replace state={{ from: location }} />;
+    console.log(
+      "No user authenticated, redirecting to coaching-company/register...",
+    );
+    return (
+      <Navigate
+        to="/coaching-company/register"
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
   return <>{children}</>;
