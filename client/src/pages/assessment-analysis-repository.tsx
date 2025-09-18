@@ -212,16 +212,19 @@ export default function AssessmentAnalysisRepositoryPage() {
 
   const isCoach = user?.userType === "coach";
 
-  // Filter documents to get only assessment reports
+  // All documents from the unified API are assessment reports
   const assessmentReports = Array.isArray(documents)
-    ? documents
-        .filter((doc) => doc.documentType === "assessment")
-        .sort((a, b) => b.id - a.id) // Sort by newest first
+    ? documents.sort((a, b) => {
+        // Sort by creation date (newest first)
+        const dateA = new Date(a.createdAt || "").getTime();
+        const dateB = new Date(b.createdAt || "").getTime();
+        return dateB - dateA;
+      })
     : [];
 
-  // Get analyzed vs unanalyzed counts
+  // Get analyzed vs unanalyzed counts using the new API structure
   const analyzedCount = assessmentReports.filter(
-    (doc) => doc.metadata?.assessmentInsights,
+    (doc) => doc.metadata?.isAnalyzed,
   ).length;
   const unanalyzedCount = assessmentReports.length - analyzedCount;
 
