@@ -199,9 +199,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // This prevents the dashboard flicker issue
         if(user.userType==='coaching_company'){
           navigate("/auth");
-          return
-        }
+           
+        }else{
+          
         navigate("/auth");
+        }
 
         const response = await fetch("/api/logout", {
           method: "POST",
