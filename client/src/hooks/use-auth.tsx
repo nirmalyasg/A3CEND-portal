@@ -198,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.log("Attempting to logout...");
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
+        
         navigate("/auth");
 
         const response = await fetch("/api/logout", {

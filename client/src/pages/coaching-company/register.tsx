@@ -678,12 +678,12 @@ export default function CoachingCompanyRegister() {
           className="absolute inset-0 bg-cover"
           style={{
             backgroundImage:
-              "url('/attached_assets/DeWatermark.ai_1730784304205_1758179097501.png')",
+              "url('/coach-background.png')",
             backgroundPosition: "center center",
             backgroundSize: "cover",
           }}
         />
-        <div className="absolute inset-0 bg-[#fa6793]/80" />
+        <div className="absolute inset-0 bg-[#fa6793]/40" />
 
         {/* Abstract background pattern overlay */}
         <div className="absolute inset-0 opacity-20">
