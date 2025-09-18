@@ -591,16 +591,16 @@ export default function CoachingCompanyRegister() {
       <div className="md:w-1/2 p-10 flex flex-col justify-center bg-white">
         <div className="max-w-lg mx-auto">
           <div className="mb-10">
-            <div className="mb-4">
+            <div className="flex items-center gap-4 mb-6">
               <img
                 src="https://lh3.googleusercontent.com/pw/AP1GczPiVp-V_m4N8vViS6JQcVgjjaupX3HT3t9CMSHknMZxarntvAg_lwXxs5DpIDAArJ9713M60mBLXfj0_dTJN_nFvxoY5L70eiCoonNyCxvcewUyX2aq=w2400"
                 alt="A3CEND"
-                className="h-20 mb-6"
+                className="h-20"
               />
+              <h1 className="text-5xl font-bold text-[#fa6793] leading-tight">
+                COMPASS
+              </h1>
             </div>
-            <h1 className="text-5xl font-bold text-[#fa6793] leading-tight mb-4">
-              <span className="block mt-2">COMPASS</span>
-            </h1>
             <p className="text-xl text-gray-600 my-6">
               Join A3CEND as a coaching professional or company to transform
               careers through personalized development.
