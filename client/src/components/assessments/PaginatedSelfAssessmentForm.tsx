@@ -131,7 +131,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
       // Extract questions using the same logic as the questions variable
       const extractedQuestions = (() => {
         const data = assessmentData.data;
-        // Handle micro assessment questions (JSON object with nested questions array)
+        // Handle SkillPulse questions (JSON object with nested questions array)
         if (data.questions?.questions && Array.isArray(data.questions.questions)) {
           return data.questions.questions;
         }
@@ -435,10 +435,10 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
     );
   }
 
-  // Handle both regular assessment questions (direct array) and micro assessment questions (JSON object with nested questions array)
+  // Handle both regular assessment questions (direct array) and SkillPulse questions (JSON object with nested questions array)
   const questions = (() => {
     const data = assessmentData.data;
-    // Handle micro assessment questions (JSON object with nested questions array)
+    // Handle SkillPulse questions (JSON object with nested questions array)
     if (data.questions?.questions && Array.isArray(data.questions.questions)) {
       return data.questions.questions;
     }

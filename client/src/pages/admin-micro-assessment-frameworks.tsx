@@ -299,7 +299,7 @@ export default function AdminMicroAssessmentFrameworks() {
                 Psychological Frameworks
               </h1>
               <p className="text-gray-600 mt-2">
-                Create and manage psychological frameworks for micro assessments
+                Create and manage psychological frameworks for SkillPulse
               </p>
             </div>
 
@@ -342,7 +342,7 @@ export default function AdminMicroAssessmentFrameworks() {
             <CardHeader>
               <CardTitle>All Frameworks</CardTitle>
               <CardDescription>
-                Manage psychological frameworks used for micro assessment analysis
+                Manage psychological frameworks used for SkillPulse analysis
               </CardDescription>
             </CardHeader>
             <CardContent>

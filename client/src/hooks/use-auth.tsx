@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await response.json();
         return data;
       } catch (error) {
-        throw new Error("Login failed. Please try again.");
+        throw new Error(error?.message);
       }
     },
     onSuccess: async (loggedInUser: User) => {

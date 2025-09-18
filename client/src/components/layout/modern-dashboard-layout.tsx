@@ -642,9 +642,9 @@ const getEnhancedNavigationConfig = (user: any) => {
         },
         {
           to: "/micro-assessments",
-          label: "Micro Assessment",
+          label: "SkillPulse",
           icon: Medal,
-          description: "View your micro assessment history",
+          description: "View your SkillPulse history",
         },
       ],
     },

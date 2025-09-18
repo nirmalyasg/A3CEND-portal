@@ -112,8 +112,9 @@ const navigate = useNavigate();
     try {
       await loginMutation.mutateAsync(data);
     } catch (error) {
-      console.error("Login failed:", error);
-      setLoginError("Invalid username or password. Please try again.");
+      console.log("Login failed:", error);
+      console.log("Login failed error message:", error?.message);
+      setLoginError(error?.message||"Invalid username or password. Please try again.");
     }
   };
 
@@ -395,7 +396,7 @@ const navigate = useNavigate();
                       className="space-y-4"
                     >
                       {/* Account Type Selection - Moved to the top */}
-                      <FormField
+                      {/* <FormField
                         control={registerForm.control}
                         name="userType"
                         render={({ field }) => (
@@ -434,7 +435,7 @@ const navigate = useNavigate();
                             <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
-                      />
+                      /> */}
 
                       {/* Common fields for all account types */}
                       <FormField

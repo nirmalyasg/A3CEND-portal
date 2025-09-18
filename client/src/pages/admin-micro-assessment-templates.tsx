@@ -383,7 +383,7 @@ export default function AdminMicroAssessmentTemplates() {
             <CardHeader>
               <CardTitle>All Templates</CardTitle>
               <CardDescription>
-                Manage questionnaire templates for micro assessments
+                Manage questionnaire templates for SkillPulse
               </CardDescription>
             </CardHeader>
             <CardContent>

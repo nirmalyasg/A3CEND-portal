@@ -470,7 +470,7 @@ export default function AdminMicroAssessmentConfigs() {
                 Assessment Configurations
               </h1>
               <p className="text-gray-600 mt-2">
-                Configure AI analysis settings for micro assessments
+                Configure AI analysis settings for SkillPulse
               </p>
             </div>
 
@@ -494,8 +494,8 @@ export default function AdminMicroAssessmentConfigs() {
                   </DialogTitle>
                   <DialogDescription>
                     {selectedConfig 
-                      ? "Update the micro assessment configuration" 
-                      : "Create a new micro assessment configuration with AI analysis settings"
+                      ? "Update the SkillPulse configuration" 
+                      : "Create a new SkillPulse configuration with AI analysis settings"
                     }
                   </DialogDescription>
                 </DialogHeader>
@@ -515,7 +515,7 @@ export default function AdminMicroAssessmentConfigs() {
             <CardHeader>
               <CardTitle>All Configurations</CardTitle>
               <CardDescription>
-                Manage AI analysis configurations for micro assessments
+                Manage AI analysis configurations for SkillPulse
               </CardDescription>
             </CardHeader>
             <CardContent>

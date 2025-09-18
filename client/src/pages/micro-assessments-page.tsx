@@ -301,7 +301,7 @@ console.log("assessmentsResponse",assessmentsResponse)
       <div className="p-6 w-full min-w-0">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-2xl font-bold">Micro Assessments</h1>
+            <h1 className="text-2xl font-bold">SkillPulse</h1>
             <p className="text-muted-foreground">
               {isAllowed
                 ? "Create or manage learning assessments"

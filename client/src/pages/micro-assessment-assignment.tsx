@@ -649,7 +649,7 @@ export default function MicroAssessmentAssignmentPage() {
 
   // Calculate completion percentage including self-assessment status
   let completionPercentage = 0;
-  const totalItems = 1; // Only self-assessment for micro assessments
+  const totalItems = 1; // Only self-assessment for SkillPulse
 
   // For self-assessment, it's considered completed if we have a response OR status is completed
   const selfAssessmentCompleted =
@@ -749,7 +749,7 @@ export default function MicroAssessmentAssignmentPage() {
           <Card className="w-full mx-auto">
             <CardHeader className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">Micro Assessment Flow</CardTitle>
+                <CardTitle className="text-lg">SkillPulse Flow</CardTitle>
                 {/* <div className="flex items-center gap-3">
                   <div className="text-sm text-muted-foreground">Progress</div>
                   <div className="w-40">
@@ -960,11 +960,11 @@ export default function MicroAssessmentAssignmentPage() {
                             </div>
                           </div>
 
-                          {/* Micro Assessment Reports */}
+                          {/* SkillPulse Reports */}
                           <div className="micro-assessment-section w-full border rounded-md p-4 mt-6 bg-background">
                             <div className="section-header flex items-center space-x-2 mb-4">
                               <BarChart3 className="h-5 w-5 text-green-500" />
-                              <h3 className="text-lg font-semibold">Micro Assessment Reports</h3>
+                              <h3 className="text-lg font-semibold">SkillPulse Reports</h3>
                             </div>
 
                             <div className="space-y-3">
@@ -1629,7 +1629,7 @@ export async function generateAnalyticsPDF(
   // Header
   pdf.setFontSize(20);
   pdf.setFont("helvetica", "bold");
-  pdf.text("Micro Assessment Report", margin, yPosition);
+  pdf.text("SkillPulse Report", margin, yPosition);
   yPosition += 15;
 
   pdf.setFontSize(12);
