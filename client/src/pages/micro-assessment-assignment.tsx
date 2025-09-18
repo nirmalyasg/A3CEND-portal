@@ -5,6 +5,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { useRef } from "react";
+import generatePDF, { Resolution, Margin } from "react-to-pdf";
+import { MessageSquare } from "lucide-react";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+
+import { CoachingTab } from "@/components/ai-session-analysis/coaching-tab";
+import { WordChoiceTab } from "@/components/ai-session-analysis/word-choice-tab";
+import { ListeningTab } from "@/components/ai-session-analysis/listening-tab";
+import { DeliveryTab } from "@/components/ai-session-analysis/delivery-tab";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
@@ -1178,6 +1188,7 @@ const getScenarioImage = (scenarioName: string): string => {
   return imageMap[scenarioName] || "/images/scenarios/default-scenario.png";
 };
 
+// Move component definitions outside the main component
 function RecommendedScenarios({ scenarios, isLoading, assignmentId }) {
   const [skills, setSkills] = useState<Record<string, any>[]>([]);
   // const [scenarios, setScenarios] = useState<Record<string, any>[]>([]);
@@ -1333,15 +1344,7 @@ function RecommendedScenarios({ scenarios, isLoading, assignmentId }) {
   );
 }
 
-import { useRef } from "react";
-import generatePDF, { Resolution, Margin } from "react-to-pdf";
-import { MessageSquare } from "lucide-react";
-
-import { CoachingTab } from "@/components/ai-session-analysis/coaching-tab";
-import { WordChoiceTab } from "@/components/ai-session-analysis/word-choice-tab";
-import { ListeningTab } from "@/components/ai-session-analysis/listening-tab";
-import { DeliveryTab } from "@/components/ai-session-analysis/delivery-tab";
-
+// AnalyticsReportPDF component moved outside main component
 const AnalyticsReportPDF = ({
   transcriptId,
   sessionId,
@@ -1600,9 +1603,6 @@ const AnalyticsReportPDF = ({
     </div>
   );
 };
-
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 
 export async function generateAnalyticsPDF(
   sessionData: SessionData,

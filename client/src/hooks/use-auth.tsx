@@ -72,7 +72,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         if (!response.ok) {
-          throw new Error("Invalid username or password");
+          switch (response.status) {
+            case 400:
+              throw new Error("Missing username or password");
+            case 401:
+              throw new Error("Invalid username or password");
+            case 403:
+              throw new Error("Access forbidden. Your cannot login from here.");
+            case 500:
+              throw new Error("Server error. Please try again later.");
+            default:
+              throw new Error(`Login failed with status ${response.status}`);
+          }
         }
 
         const data = await response.json();
@@ -143,7 +154,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             "Registration failed. Please try a different username.",
           );
         }
-
+        if (!response.ok) {
+          switch (response.status) {
+            case 403:
+              throw new Error(
+                "Access forbidden. Your cannot register from here.",
+              );
+            case 500:
+              throw new Error("Registration failed. Please try again later.");
+            default:
+              throw new Error(
+                "Registration failed. Please try a different username.",
+              );
+          }
+        }
         const data = await response.json();
         return data;
       } catch (error) {
@@ -196,7 +220,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
-        console.log("Attempting to logout...",user,user.userType === "coaching_company" || user.userType === "coach");
+        console.log(
+          "Attempting to logout...",
+          user,
+          user.userType === "coaching_company" || user.userType === "coach",
+        );
         // Navigate to auth page first, then perform the server logout
         // This prevents the dashboard flicker issue
         if (user.userType === "coaching_company" || user.userType === "coach") {
