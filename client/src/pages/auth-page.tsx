@@ -155,18 +155,18 @@ const navigate = useNavigate();
       <div className="md:w-1/2 p-10 flex flex-col justify-center bg-white">
         <div className="max-w-lg mx-auto">
           <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
+            <div className="mb-6">
               <img
                 src="https://lh3.googleusercontent.com/pw/AP1GczPiVp-V_m4N8vViS6JQcVgjjaupX3HT3t9CMSHknMZxarntvAg_lwXxs5DpIDAArJ9713M60mBLXfj0_dTJN_nFvxoY5L70eiCoonNyCxvcewUyX2aq=w2400"
                 alt="A3CEND"
-                className="h-20"
+                className="h-20 mb-4"
               />
               <h1 className="text-5xl font-bold text-[#028096] leading-tight">
                 LEAP
               </h1>
             </div>
             <p className="text-xl text-gray-600 my-6">
-              Transform your workforce with AI-powered skill assessment and
+              Join A3CEND as a coaching professional with AI powered skill assessment and
               personalized learning experiences.
             </p>
           </div>

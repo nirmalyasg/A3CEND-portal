@@ -597,19 +597,19 @@ export default function CoachingCompanyRegister() {
       <div className="md:w-1/2 p-10 flex flex-col justify-center bg-white">
         <div className="max-w-lg mx-auto">
           <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
+            <div className="mb-6">
               <img
                 src="https://lh3.googleusercontent.com/pw/AP1GczPiVp-V_m4N8vViS6JQcVgjjaupX3HT3t9CMSHknMZxarntvAg_lwXxs5DpIDAArJ9713M60mBLXfj0_dTJN_nFvxoY5L70eiCoonNyCxvcewUyX2aq=w2400"
                 alt="A3CEND"
-                className="h-20"
+                className="h-20 mb-4"
               />
               <h1 className="text-5xl font-bold text-[#fa6793] leading-tight">
-                COMPASS
+                SPACE
               </h1>
             </div>
             <p className="text-xl text-gray-600 my-6">
-              Join A3CEND as a coaching professional or company to transform
-              careers through personalized development.
+              Join A3CEND as a coaching professional with AI powered
+              careers transformation through personalized development.
             </p>
           </div>
 
@@ -620,7 +620,7 @@ export default function CoachingCompanyRegister() {
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-[#fa6793]">
-                  Company Management
+                  Coach Management
                 </h3>
                 <p className="text-gray-600 mt-1">
                   Manage your coaching team, track client progress, and grow
@@ -635,7 +635,7 @@ export default function CoachingCompanyRegister() {
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-[#fa6793]">
-                  Professional Coaching
+                  Digital Coaching Tools
                 </h3>
                 <p className="text-gray-600 mt-1">
                   Connect with clients and deliver impactful coaching
@@ -650,6 +650,20 @@ export default function CoachingCompanyRegister() {
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-[#fa6793]">
+                  Business Management Tools
+                </h3>
+                <p className="text-gray-600 mt-1">
+                  Right business management tools to streamline your operations.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4">
+              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
+                <BrainCircuit className="h-6 w-6 text-[#04aac4]" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-[#fa6793]">
                   Analytics & Insights
                 </h3>
                 <p className="text-gray-600 mt-1">
@@ -659,20 +673,6 @@ export default function CoachingCompanyRegister() {
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <div className="bg-[#04aac4]/10 p-3 rounded-xl">
-                <Sparkles className="h-6 w-6 text-[#04aac4]" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-[#fa6793]">
-                  AI-Powered Tools
-                </h3>
-                <p className="text-gray-600 mt-1">
-                  Leverage advanced tools to enhance your coaching
-                  effectiveness.
-                </p>
-              </div>
-            </div>
           </div>
         </div>
       </div>
