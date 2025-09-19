@@ -1,21 +1,46 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useRef, useEffect } from "react";
+import * as z from "zod";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { parseCSVText, prepare360AssessmentData } from '@/tools/assessment-data-processor';
-import { Loader2, Check } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+
+import { PlusCircle, Trash2, Loader2, Check } from "lucide-react";
+
+import {
+  parseCSVText,
+  prepare360AssessmentData,
+} from "@/tools/assessment-data-processor";
 
 interface CSVImportFormProps {
   onDataPrepared: (data: any) => void;
@@ -28,19 +53,25 @@ interface LearningPath {
   description: string;
 }
 
-export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSVImportFormProps) {
+export default function CSVImportForm({
+  onDataPrepared,
+  isLoading = false,
+}: CSVImportFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [competencyCount, setCompetencyCount] = useState<number>(0);
   const [questionCount, setQuestionCount] = useState<number>(0);
-  const [selectedLearningPaths, setSelectedLearningPaths] = useState<number[]>([]);
+  const [selectedLearningPaths, setSelectedLearningPaths] = useState<number[]>(
+    [],
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   // Fetch learning paths
-  const { data: learningPaths = [], isLoading: loadingLearningPaths } = useQuery<LearningPath[]>({
-    queryKey: ['/api/learning-paths'],
-  });
+  const { data: learningPaths = [], isLoading: loadingLearningPaths } =
+    useQuery<LearningPath[]>({
+      queryKey: ["/api/learning-paths"],
+    });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -52,9 +83,9 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
   };
 
   const toggleLearningPath = (pathId: number) => {
-    setSelectedLearningPaths(prevSelected => {
+    setSelectedLearningPaths((prevSelected) => {
       if (prevSelected.includes(pathId)) {
-        return prevSelected.filter(id => id !== pathId);
+        return prevSelected.filter((id) => id !== pathId);
       } else {
         return [...prevSelected, pathId];
       }
@@ -72,32 +103,35 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
     }
 
     setIsProcessing(true);
-    
+
     try {
       const text = await file.text();
       const parsedData = parseCSVText(text);
-      
+
       if (parsedData.length === 0) {
         throw new Error("No valid data found in the CSV file.");
       }
-      
+
       // Count unique competencies
-      const competencies = new Set(parsedData.map(row => row.Competency));
+      const competencies = new Set(parsedData.map((row) => row.Competency));
       setCompetencyCount(competencies.size);
       setQuestionCount(parsedData.length);
-      
+
       // Prepare assessment data with selected learning paths
-      const assessmentData = prepare360AssessmentData(text, selectedLearningPaths);
-      
+      const assessmentData = prepare360AssessmentData(
+        text,
+        selectedLearningPaths,
+      );
+
       toast({
         title: "CSV import successful",
         description: `Processed ${parsedData.length} questions across ${competencies.size} competencies.`,
       });
-      
+
       // Pass the prepared data to the parent component
       onDataPrepared(assessmentData);
     } catch (error: any) {
-      console.error('Error processing CSV:', error);
+      console.error("Error processing CSV:", error);
       toast({
         title: "Import failed",
         description: error.message || "Failed to process the CSV file.",
@@ -113,7 +147,7 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
     setCompetencyCount(0);
     setQuestionCount(0);
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
   };
 
@@ -139,17 +173,20 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
               disabled={isProcessing || isLoading}
             />
             <p className="text-sm text-muted-foreground">
-              The CSV should have at least two columns: "Competency" and "Question"
+              The CSV should have at least two columns: "Competency" and
+              "Question"
             </p>
           </div>
-          
+
           {file && (
             <div className="flex flex-wrap gap-2 mt-2">
               <Badge variant="outline">{file.name}</Badge>
               {questionCount > 0 && (
                 <>
                   <Badge variant="secondary">{questionCount} questions</Badge>
-                  <Badge variant="secondary">{competencyCount} competencies</Badge>
+                  <Badge variant="secondary">
+                    {competencyCount} competencies
+                  </Badge>
                 </>
               )}
             </div>
@@ -157,7 +194,9 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
 
           {/* Learning Paths Section */}
           <div className="border-t pt-4">
-            <Label className="block mb-2">Associate with Learning Paths (Optional)</Label>
+            <Label className="block mb-2">
+              Associate with Learning Paths (Optional)
+            </Label>
             {loadingLearningPaths ? (
               <div className="flex items-center text-sm text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -167,21 +206,21 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
               <div className="space-y-2 max-h-40 overflow-y-auto border rounded-md p-2">
                 {learningPaths.map((path) => (
                   <div key={path.id} className="flex items-start space-x-2">
-                    <Checkbox 
+                    <Checkbox
                       id={`path-${path.id}`}
                       checked={selectedLearningPaths.includes(path.id)}
                       onCheckedChange={() => toggleLearningPath(path.id)}
                     />
                     <div>
-                      <label 
-                        htmlFor={`path-${path.id}`} 
+                      <label
+                        htmlFor={`path-${path.id}`}
                         className="text-sm font-medium cursor-pointer"
                       >
                         {path.title}
                       </label>
                       <p className="text-xs text-muted-foreground">
-                        {path.description.length > 60 
-                          ? `${path.description.substring(0, 60)}...` 
+                        {path.description.length > 60
+                          ? `${path.description.substring(0, 60)}...`
                           : path.description}
                       </p>
                     </div>
@@ -189,27 +228,288 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No learning paths available</p>
+              <p className="text-sm text-muted-foreground">
+                No learning paths available
+              </p>
             )}
           </div>
         </div>
       </CardContent>
       <CardFooter className="flex justify-between">
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           onClick={clearFile}
           disabled={!file || isProcessing || isLoading}
         >
           Clear
         </Button>
-        <Button 
+        <Button
           onClick={handleImport}
           disabled={!file || isProcessing || isLoading}
         >
-          {(isProcessing || isLoading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {isProcessing ? 'Processing...' : 'Import Questions'}
+          {(isProcessing || isLoading) && (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          )}
+          {isProcessing ? "Processing..." : "Import Questions"}
         </Button>
       </CardFooter>
     </Card>
+  );
+}
+
+// -------------------
+// Schema
+// -------------------
+const questionSchema = z.object({
+  id: z.number(),
+  type: z.enum(["multiple-choice", "likert-scale"]),
+  question: z.string().min(1, "Question text is required"),
+  points: z.number().min(1),
+  options: z.array(z.string()).optional(),
+  correctAnswer: z.string().optional(),
+  category: z.string().optional(),
+  competency: z.string().optional(),
+  metadata: z.record(z.any()).optional(),
+});
+
+const formSchema = z.object({
+  questions: z.array(questionSchema),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+// -------------------
+// Component
+// -------------------
+export function QuestionBuilder({
+  questionType='multiple-choice',
+}: {
+  questionType: "multiple-choice" | "likert-scale";
+}) {
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      questions: [
+        {
+          id: Date.now(),
+          type: questionType,
+          question: "",
+          points: 1,
+          options: questionType === "multiple-choice" ? ["", "", "", ""] : [],
+          correctAnswer: "",
+        },
+      ],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "questions",
+  });
+
+  const onSubmit = (data: FormValues) => {
+    console.log("Questions:", data.questions);
+    // later: send to API or pass back to assessment form
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto p-6 space-y-6">
+      <h1 className="text-xl font-semibold">Create Questions</h1>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* Add Question Button */}
+          <Button
+            type="button"
+            onClick={() =>
+              append({
+                id: Date.now(),
+                type: "multiple-choice",
+                question: "",
+                points: 1,
+                options: ["", "", "", ""],
+                correctAnswer: "",
+                category: "",
+                metadata: {},
+              })
+            }
+          >
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Question
+          </Button>
+
+          {/* Render Questions */}
+          {fields.map((q, index) => (
+            <div
+              key={q.id}
+              className="border rounded-xl p-4 space-y-4 relative bg-card shadow-sm"
+            >
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="absolute top-2 right-2"
+                onClick={() => remove(index)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+
+              {/* Type */}
+              <FormField
+                control={form.control}
+                name={`questions.${index}.type`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="multiple-choice">
+                          Multiple Choice
+                        </SelectItem>
+                        <SelectItem value="likert-scale">
+                          Likert Scale
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Question Text */}
+              <FormField
+                control={form.control}
+                name={`questions.${index}.question`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Question</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Enter question text" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Points */}
+              <FormField
+                control={form.control}
+                name={`questions.${index}.points`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Points</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        {...field}
+                        onChange={(e) =>
+                          field.onChange(parseInt(e.target.value, 10) || 0)
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Conditional Fields */}
+              {form.watch(`questions.${index}.type`) === "multiple-choice" && (
+                <div className="space-y-3">
+                  <FormLabel>Options</FormLabel>
+                  {["A", "B", "C", "D"].map((opt, optIdx) => (
+                    <FormField
+                      key={optIdx}
+                      control={form.control}
+                      name={`questions.${index}.options.${optIdx}`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input {...field} placeholder={`Option ${opt}`} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                  <FormField
+                    control={form.control}
+                    name={`questions.${index}.correctAnswer`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Correct Answer</FormLabel>
+                        <FormControl>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select correct option" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="A">Option A</SelectItem>
+                              <SelectItem value="B">Option B</SelectItem>
+                              <SelectItem value="C">Option C</SelectItem>
+                              <SelectItem value="D">Option D</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
+
+              {form.watch(`questions.${index}.type`) === "likert-scale" && (
+                <div className="space-y-3">
+                  <FormField
+                    control={form.control}
+                    name={`questions.${index}.options`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Scale Options</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder='e.g. ["1","2","3","4","5"]'
+                            value={JSON.stringify(
+                              field.value || ["1", "2", "3", "4", "5"],
+                            )}
+                            onChange={(e) =>
+                              field.onChange(JSON.parse(e.target.value))
+                            }
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name={`questions.${index}.competency`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Competency</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="e.g. Ensures Accountability"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+
+          <Button type="submit">Save Questions</Button>
+        </form>
+      </Form>
+    </div>
   );
 }

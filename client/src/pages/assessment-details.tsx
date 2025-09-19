@@ -329,7 +329,7 @@ export default function AssessmentDetailsPage() {
       ? (assessment360Response as AssessmentResponse).data
       : undefined
     : standardAssessment;
-  const isLoading = is360Assessment ? isLoading360 : isLoadingStandard;
+   const isLoading = is360Assessment ? isLoading360 : isLoadingStandard;
 
   // Update skills query to use the framework endpoint
   const { data: skills } = useQuery<Skill[]>({
