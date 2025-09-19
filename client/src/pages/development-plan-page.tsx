@@ -22,6 +22,10 @@ import {
   Eye,
   Plus,
   Trash2,
+  Target,
+  TrendingUp,
+  Star,
+  Award,
 } from "lucide-react";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -82,33 +86,33 @@ interface DevelopmentGoal {
   updatedAt: string | null;
   sessionNotes: SessionWithAuthor[];
 }
-// Status badge color mapping
+// Status badge color mapping with gradients
 export const getStatusColor = (status: string) => {
   switch (status) {
     case "draft":
-      return "bg-slate-500";
+      return "bg-gradient-to-r from-slate-500 to-slate-600";
     case "in_progress":
-      return "bg-blue-500";
+      return "bg-gradient-to-r from-blue-500 to-indigo-600";
     case "completed":
-      return "bg-green-500";
+      return "bg-gradient-to-r from-green-500 to-emerald-600";
     case "not_started":
-      return "bg-slate-500";
+      return "bg-gradient-to-r from-slate-400 to-slate-500";
     default:
-      return "bg-slate-500";
+      return "bg-gradient-to-r from-slate-400 to-slate-500";
   }
 };
 
-// Priority badge color mapping
+// Priority badge color mapping with gradients
 export const getPriorityColor = (priority: string) => {
   switch (priority) {
     case "low":
-      return "bg-slate-500";
+      return "bg-gradient-to-r from-slate-500 to-slate-600";
     case "medium":
-      return "bg-yellow-500";
+      return "bg-gradient-to-r from-amber-500 to-orange-600";
     case "high":
-      return "bg-red-500";
+      return "bg-gradient-to-r from-red-500 to-rose-600";
     default:
-      return "bg-slate-500";
+      return "bg-gradient-to-r from-slate-400 to-slate-500";
   }
 };
 export default function DevelopmentPlanPage() {
@@ -585,17 +589,27 @@ export default function DevelopmentPlanPage() {
                   <TabsTrigger value="completed">Completed</TabsTrigger>
                 </TabsList>
                 <TabsContent value={activeTab} className="mt-4">
-                  <div className="grid md:grid-cols-2 gap-6 ">
-                    {filteredPlans?.map((plan) => (
+                  <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-8">
+                    {filteredPlans?.map((plan) => {
+                      const completedGoals = plan.goals.filter(g => g.status === 'completed').length;
+                      const totalGoals = plan.goals.length;
+                      const progressPercentage = totalGoals > 0 ? Math.round((completedGoals / totalGoals) * 100) : 0;
+                      
+                      return (
                       <Card
                         key={plan.id}
-                        className="overflow-hidden flex-col flex h-full border-l-4 hover:shadow-lg transition-shadow"
-                        style={{
-                          borderColor:
-                            plan.status === "completed" ? "#10b981" : "#3b82f6",
-                        }}
+                        className="group relative overflow-hidden flex-col flex h-full bg-gradient-to-br from-white via-white to-slate-50/30 border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                       >
-                        <CardHeader className="bg-slate-50">
+                        {/* Gradient border */}
+                        <div className={`absolute inset-0 bg-gradient-to-r ${
+                          plan.status === 'completed' ? 'from-green-400 via-emerald-500 to-teal-500' :
+                          plan.status === 'in_progress' ? 'from-blue-400 via-indigo-500 to-purple-500' :
+                          'from-slate-400 via-gray-500 to-slate-500'
+                        } p-[2px] rounded-xl`}>
+                          <div className="bg-white h-full w-full rounded-[10px]" />
+                        </div>
+                        <div className="relative z-10 flex flex-col h-full">
+                        <CardHeader className="bg-gradient-to-r from-slate-50/80 to-white/40 backdrop-blur-sm border-b border-slate-100/50">
                           <div className="flex justify-between items-start">
                             <div>
                               <CardTitle>{plan.title}</CardTitle>
@@ -604,7 +618,10 @@ export default function DevelopmentPlanPage() {
                               </CardDescription>
                             </div>
                             <div className="flex space-x-2">
-                              <Badge className={getStatusColor(plan.status)}>
+                              <Badge className={`${getStatusColor(plan.status)} text-white font-medium px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm`}>
+                                {plan.status === 'completed' && <Award className="w-3.5 h-3.5" />}
+                                {plan.status === 'in_progress' && <TrendingUp className="w-3.5 h-3.5" />}
+                                {plan.status === 'draft' && <Star className="w-3.5 h-3.5" />}
                                 {plan.status === "in_progress"
                                   ? "In Progress"
                                   : plan.status.charAt(0).toUpperCase() +
@@ -655,13 +672,39 @@ export default function DevelopmentPlanPage() {
                             )}
                           </div>
                         </CardHeader>
-                        <CardContent className="pt-4">
+                        <CardContent className="pt-6 pb-6 flex-1">
+                          {/* Progress Summary */}
+                          <div className="mb-6">
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="text-lg font-semibold text-slate-800">
+                                Goals ({plan.goals.length})
+                              </h3>
+                              <div className="text-sm text-slate-600 font-medium">
+                                {progressPercentage}% Complete
+                              </div>
+                            </div>
+                            <div className="w-full bg-slate-100 rounded-full h-3 shadow-inner">
+                              <div 
+                                className={`h-3 rounded-full transition-all duration-500 ${
+                                  plan.status === 'completed' ? 'bg-gradient-to-r from-green-400 to-emerald-500' :
+                                  plan.status === 'in_progress' ? 'bg-gradient-to-r from-blue-400 to-indigo-500' :
+                                  'bg-gradient-to-r from-slate-300 to-slate-400'
+                                } shadow-sm`}
+                                style={{ width: `${progressPercentage}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center gap-4 mt-3 text-sm text-slate-600">
+                              <span className="flex items-center gap-1">
+                                <Target className="w-4 h-4" />
+                                {completedGoals} of {totalGoals} completed
+                              </span>
+                            </div>
+                          </div>
+                          
                           <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-lg font-semibold">
-                              Goals ({plan.goals.length})
-                            </h3>
                             <Button
                               size="sm"
+                              className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
                               onClick={() => {
                                 setSelectedPlan(plan);
                                 setIsCreateGoalOpen(true);
@@ -681,66 +724,60 @@ export default function DevelopmentPlanPage() {
                                 {plan.goals.map((goal) => (
                                   <Card
                                     key={goal.id}
-                                    className="border-l-4"
-                                    style={{
-                                      borderLeftColor:
-                                        goal.status === "completed"
-                                          ? "#10b981"
-                                          : "#3b82f6",
-                                    }}
+                                    className="relative bg-gradient-to-r from-white to-slate-50/50 border border-slate-200/60 hover:border-slate-300/80 hover:shadow-md transition-all duration-200 rounded-xl overflow-hidden"
                                   >
-                                    <CardContent className="p-4">
+                                    {/* Goal status indicator */}
+                                    <div className={`absolute left-0 top-0 bottom-0 w-1 ${
+                                      goal.status === 'completed' ? 'bg-gradient-to-b from-green-400 to-emerald-500' :
+                                      goal.status === 'in_progress' ? 'bg-gradient-to-b from-blue-400 to-indigo-500' :
+                                      'bg-gradient-to-b from-slate-300 to-slate-400'
+                                    }`} />
+                                    <CardContent className="p-5">
                                       <div className="flex justify-between items-start">
-                                        <div>
-                                          <div className="flex items-center gap-2">
+                                        <div className="flex-1">
+                                          <div className="flex items-center gap-3 mb-2">
                                             {goal.status === "completed" && (
-                                              <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                              <div className="flex items-center justify-center w-6 h-6 bg-green-100 rounded-full">
+                                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                              </div>
                                             )}
-                                            <h4 className="font-medium">
+                                            {goal.status === "in_progress" && (
+                                              <div className="flex items-center justify-center w-6 h-6 bg-blue-100 rounded-full">
+                                                <TrendingUp className="h-4 w-4 text-blue-600" />
+                                              </div>
+                                            )}
+                                            <h4 className="font-semibold text-slate-800 text-base">
                                               {goal.title}
                                             </h4>
                                           </div>
                                           {goal.description && (
-                                            <p className="text-sm text-muted-foreground mt-1">
+                                            <p className="text-sm text-slate-600 leading-relaxed mb-3">
                                               {goal.description}
                                             </p>
                                           )}
                                         </div>
-                                        <div className="flex space-x-2 items-center">
-                                          {/* <Badge
-                                          className={getStatusColor(
-                                            goal.status,
-                                          )}
-                                        >
-                                          {goal.status === "in_progress"
-                                            ? "In Progress"
-                                            : goal.status === "not_started"
-                                              ? "Not Started"
-                                              : "Completed"}
-                                        </Badge> */}
+                                        <div className="flex space-x-2 items-start ml-4">
                                           <Badge
-                                            className={getPriorityColor(
-                                              goal.priority,
-                                            )}
+                                            className={`${getPriorityColor(goal.priority)} text-white font-medium px-3 py-1 rounded-full text-xs shadow-sm`}
                                           >
-                                            {goal.priority
-                                              .charAt(0)
-                                              .toUpperCase() +
+                                            {goal.priority.charAt(0).toUpperCase() +
                                               goal.priority.slice(1)}
                                           </Badge>
                                           <Button
                                             variant="ghost"
                                             size="icon"
+                                            className="h-8 w-8 hover:bg-slate-100 rounded-full transition-colors"
                                             onClick={() => {
                                               setSelectedGoal(goal);
                                               setIsEditGoalOpen(true);
                                             }}
                                           >
-                                            <Edit className="h-4 w-4" />
+                                            <Edit className="h-4 w-4 text-slate-500" />
                                           </Button>
                                           <Button
                                             variant="ghost"
                                             size="icon"
+                                            className="h-8 w-8 hover:bg-red-50 hover:text-red-600 rounded-full transition-colors"
                                             onClick={() => {
                                               setSelectedGoal(goal);
                                               setIsDeleteGoalOpen(true);
@@ -779,20 +816,29 @@ export default function DevelopmentPlanPage() {
                                         </div>
                                       )} */}
                                       </div>
-                                      <div className="w-full">
-                                        {goal.progress !== null && (
-                                          <div className="my-2">
-                                            <p className="text-sm text-muted-foreground mb-1">
-                                              Progress: {goal.progress}%
-                                            </p>
-
-                                            <Progress
-                                              value={goal.progress}
-                                              className="h-2"
+                                      {/* Progress bar for individual goals */}
+                                      {goal.progress !== null && (
+                                        <div className="mt-4">
+                                          <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs font-medium text-slate-600">
+                                              Progress
+                                            </span>
+                                            <span className="text-xs font-bold text-slate-700">
+                                              {goal.progress}%
+                                            </span>
+                                          </div>
+                                          <div className="w-full bg-slate-100 rounded-full h-2 shadow-inner">
+                                            <div 
+                                              className={`h-2 rounded-full transition-all duration-300 ${
+                                                goal.status === 'completed' ? 'bg-gradient-to-r from-green-400 to-emerald-500' :
+                                                goal.status === 'in_progress' ? 'bg-gradient-to-r from-blue-400 to-indigo-500' :
+                                                'bg-gradient-to-r from-slate-300 to-slate-400'
+                                              }`}
+                                              style={{ width: `${goal.progress}%` }}
                                             />
                                           </div>
-                                        )}
-                                      </div>
+                                        </div>
+                                      )}
                                       {/* action items and notes */}
                                       {goal?.sessionNotes?.length ? (
                                         <div className="mt-6 flex flex-col gap-4">
@@ -989,7 +1035,7 @@ export default function DevelopmentPlanPage() {
                         </CardContent>
                         <CardFooter className="bg-slate-50 border-t mt-auto flex items-center justify-between pt-4">
                           <p className="text-xs text-muted-foreground">
-                            Createds:{" "}
+                            Created:{" "}
                             {plan.createdAt
                               ? format(new Date(plan.createdAt), "MMM d, yyyy")
                               : "N/A"}
@@ -1012,8 +1058,10 @@ export default function DevelopmentPlanPage() {
                             </Link>
                           </Button>
                         </CardFooter>
+                        </div>
                       </Card>
-                    ))}
+                      )
+                    })}
                   </div>
                 </TabsContent>
               </Tabs>
