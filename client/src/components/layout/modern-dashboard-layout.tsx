@@ -636,7 +636,7 @@ const getEnhancedNavigationConfig = (user: any) => {
         },
         {
           to: "/assessment-analysis",
-          label: "Assessment Analysis",
+          label: "Reports and Analysis",
           icon: BarChart2,
           description: "Detailed performance insights",
         },

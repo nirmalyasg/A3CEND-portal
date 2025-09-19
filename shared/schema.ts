@@ -312,7 +312,7 @@ export const assessments = pgTable("assessments", {
   type: text("type").notNull(),
   skillIds: integer("skill_ids").array().notNull().default([]),
   duration: integer("duration"),
-  passingScore: integer("passing_score").notNull(),
+  passingScore: integer("passing_score"),
   questions: jsonb("questions").$type<
     {
       id: number;
@@ -5869,3 +5869,9 @@ export type MicroAssessmentConfigInsert = z.infer<
 export type MicroAssessmentAiOutputInsert = z.infer<
   typeof insertMicroAssessmentAiOutputSchema
 >;
+
+//auto update updated_at column
+// CREATE TRIGGER set_"table_name"_updated_at
+// BEFORE UPDATE ON "table_name"
+// FOR EACH ROW
+// EXECUTE FUNCTION public.update_updated_at_column();

@@ -85,14 +85,20 @@ interface SkillOption {
 }
 
 const ASSESSMENT_TYPES = [
-  "quiz",
-  "project",
-  "peer-review",
   "360-assessment",
-  "360-feedback",
   "external",
   "micro-assessment",
 ] as const;
+
+// const ASSESSMENT_TYPES = [
+//   "quiz",
+//   "project",
+//   "peer-review",
+//   "360-assessment",
+//   "360-feedback",
+//   "external",
+//   "micro-assessment",
+// ] as const;
 
 // Helper to get status badge
 function getStatusBadge(status: string) {
@@ -199,7 +205,9 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
 
   // Extract assessments data from response and filter out micro assessments for my-assessments page
   const allAssessments = assessmentsResponse?.success
-    ? assessmentsResponse.data.filter(assessment => assessment.type !== "micro-assessment")
+    ? assessmentsResponse.data.filter(
+        (assessment) => assessment.type !== "micro-assessment",
+      )
     : [];
 
   // Get all 360 assessments (admin only)
@@ -242,8 +250,8 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
       description: "",
       type: "quiz",
       skillIds: [],
-      duration: 60,
-      passingScore: 70,
+      duration: undefined,
+      passingScore: undefined,
       questions: [],
       isActive: true,
       learningPathIds: [],
@@ -378,7 +386,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                         </FormItem>
                       )}
                     />
-                    <FormField
+                    {/* <FormField
                       control={form.control}
                       name="duration"
                       render={({ field }) => (
@@ -418,10 +426,11 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                               }
                             />
                           </FormControl>
+                    
                           <FormMessage />
                         </FormItem>
                       )}
-                    />
+                    /> */}
                     <FormField
                       control={form.control}
                       name="skillIds"
@@ -468,7 +477,9 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                             : [];
                         return (
                           <FormItem>
-                            <FormLabel>Link to Learning Paths</FormLabel>
+                            <FormLabel>
+                              Link to Learning Paths (optional)
+                            </FormLabel>
                             <FormControl>
                               <MultiSelect
                                 options={learningPathOptions}
@@ -568,253 +579,293 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
             ) : (
               <div className="space-y-8">
                 {/* 360-Degree Assessments Section */}
-                {all360Assessments?.success && all360Assessments.data.length > 0 && (
-                  <div>
-                    <div className="flex items-center gap-2 mb-4">
-                      <div className="h-3 w-3 bg-blue-500 rounded-full"></div>
-                      <h3 className="text-lg font-semibold text-blue-700">360-Degree Assessments</h3>
-                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                        Comprehensive Feedback
-                      </Badge>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {all360Assessments.data.map((assessment) => (
-                        <Card
-                          key={`360-${assessment.id}`}
-                          className="w-full max-w-full overflow-hidden border-blue-200 bg-gradient-to-br from-blue-50 to-white shadow-sm hover:shadow-md transition-shadow"
-                          onClick={() =>
-                            navigate(
-                              `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
-                            )
-                          }
+                {all360Assessments?.success &&
+                  all360Assessments.data.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-4">
+                        <div className="h-3 w-3 bg-blue-500 rounded-full"></div>
+                        <h3 className="text-lg font-semibold text-blue-700">
+                          360-Degree Assessments
+                        </h3>
+                        <Badge
+                          variant="outline"
+                          className="bg-blue-50 text-blue-700 border-blue-200"
                         >
-                          <CardHeader className="px-4 py-3">
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="truncate text-blue-900">
-                                {assessment.title}
-                              </CardTitle>
-                              <Badge className="shrink-0 bg-blue-100 text-blue-800 hover:bg-blue-100 flex items-center">
-                                <Target className="h-3 w-3 mr-1" />
-                                360°
-                              </Badge>
-                            </div>
-                            <CardDescription className="line-clamp-2">
-                              {assessment.description || "No description available"}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent className="flex-1 px-4 py-2">
-                            <div className="space-y-2">
-                              <div className="flex justify-between">
-                                <span className="text-sm font-medium truncate">
-                                  Type
-                                </span>
-                                <span className="text-sm truncate">
-                                  360-Degree Assessment
-                                </span>
+                          Comprehensive Feedback
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {all360Assessments.data.map((assessment) => (
+                          <Card
+                            key={`360-${assessment.id}`}
+                            className="w-full max-w-full overflow-hidden border-blue-200 bg-gradient-to-br from-blue-50 to-white shadow-sm hover:shadow-md transition-shadow"
+                            onClick={() =>
+                              navigate(
+                                `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                              )
+                            }
+                          >
+                            <CardHeader className="px-4 py-3">
+                              <div className="flex items-center justify-between">
+                                <CardTitle className="truncate text-blue-900">
+                                  {assessment.title}
+                                </CardTitle>
+                                <Badge className="shrink-0 bg-blue-100 text-blue-800 hover:bg-blue-100 flex items-center">
+                                  <Target className="h-3 w-3 mr-1" />
+                                  360°
+                                </Badge>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-sm font-medium truncate">
-                                  Feedback Source
-                                </span>
-                                <span className="text-sm truncate">
-                                  Multi-perspective
-                                </span>
+                              <CardDescription className="line-clamp-2">
+                                {assessment.description ||
+                                  "No description available"}
+                              </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 px-4 py-2">
+                              <div className="space-y-2">
+                                <div className="flex justify-between">
+                                  <span className="text-sm font-medium truncate">
+                                    Type
+                                  </span>
+                                  <span className="text-sm truncate">
+                                    360-Degree Assessment
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-sm font-medium truncate">
+                                    Feedback Source
+                                  </span>
+                                  <span className="text-sm truncate">
+                                    Multi-perspective
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          </CardContent>
-                          <CardFooter className="px-4 py-3">
-                            <Button
-                              variant="outline"
-                              className="w-full truncate border-blue-200 text-blue-700 hover:bg-blue-50"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate(
-                                  `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
-                                );
-                              }}
-                            >
-                              <Target className="h-4 w-4 mr-2" />
-                              View 360° Assessment
-                            </Button>
-                          </CardFooter>
-                        </Card>
-                      ))}
+                            </CardContent>
+                            <CardFooter className="px-4 py-3">
+                              <Button
+                                variant="outline"
+                                className="w-full truncate border-blue-200 text-blue-700 hover:bg-blue-50"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(
+                                    `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                                  );
+                                }}
+                              >
+                                <Target className="h-4 w-4 mr-2" />
+                                View 360° Assessment
+                              </Button>
+                            </CardFooter>
+                          </Card>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
                 {/* External Assessments Section */}
-                {allAssessments.filter(assessment => assessment.type === "external").length > 0 && (
+                {allAssessments.filter(
+                  (assessment) => assessment.type === "external",
+                ).length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-4">
                       <div className="h-3 w-3 bg-green-500 rounded-full"></div>
-                      <h3 className="text-lg font-semibold text-green-700">External Assessments</h3>
-                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                      <h3 className="text-lg font-semibold text-green-700">
+                        External Assessments
+                      </h3>
+                      <Badge
+                        variant="outline"
+                        className="bg-green-50 text-green-700 border-green-200"
+                      >
                         Third-party Platforms
                       </Badge>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {allAssessments.filter(assessment => assessment.type === "external").map((assessment) => (
-                        <Card
-                          key={`external-${assessment.id}`}
-                          className="w-full max-w-full overflow-hidden border-green-200 bg-gradient-to-br from-green-50 to-white shadow-sm hover:shadow-md transition-shadow"
-                          onClick={() => {
-                            if (assessment.externalLink) {
-                              window.open(assessment.externalLink, "_blank");
-                            } else {
-                              navigate(
-                                `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
-                              );
-                            }
-                          }}
-                        >
-                          <CardHeader className="px-4 py-3">
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="truncate text-green-900">
-                                {assessment.title}
-                              </CardTitle>
-                              <Badge className="shrink-0 bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
-                                <ExternalLink className="h-3 w-3 mr-1" />
-                                External
-                              </Badge>
-                            </div>
-                            <CardDescription className="line-clamp-2">
-                              {assessment.description || "No description available"}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent className="flex-1 px-4 py-2">
-                            <div className="space-y-2">
-                              <div className="flex justify-between">
-                                <span className="text-sm font-medium truncate">
-                                  Platform
-                                </span>
-                                <span className="text-sm truncate">
-                                  External Service
-                                </span>
+                      {allAssessments
+                        .filter((assessment) => assessment.type === "external")
+                        .map((assessment) => (
+                          <Card
+                            key={`external-${assessment.id}`}
+                            className="w-full max-w-full overflow-hidden border-green-200 bg-gradient-to-br from-green-50 to-white shadow-sm hover:shadow-md transition-shadow"
+                            onClick={() => {
+                              if (assessment.externalLink) {
+                                window.open(assessment.externalLink, "_blank");
+                              } else {
+                                navigate(
+                                  `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                                );
+                              }
+                            }}
+                          >
+                            <CardHeader className="px-4 py-3">
+                              <div className="flex items-center justify-between">
+                                <CardTitle className="truncate text-green-900">
+                                  {assessment.title}
+                                </CardTitle>
+                                <Badge className="shrink-0 bg-green-100 text-green-800 hover:bg-green-100 flex items-center">
+                                  <ExternalLink className="h-3 w-3 mr-1" />
+                                  External
+                                </Badge>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-sm font-medium truncate">
-                                  Access
-                                </span>
-                                <span className="text-sm truncate">
-                                  Direct Link
-                                </span>
+                              <CardDescription className="line-clamp-2">
+                                {assessment.description ||
+                                  "No description available"}
+                              </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 px-4 py-2">
+                              <div className="space-y-2">
+                                <div className="flex justify-between">
+                                  <span className="text-sm font-medium truncate">
+                                    Platform
+                                  </span>
+                                  <span className="text-sm truncate">
+                                    External Service
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-sm font-medium truncate">
+                                    Access
+                                  </span>
+                                  <span className="text-sm truncate">
+                                    Direct Link
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          </CardContent>
-                          <CardFooter className="px-4 py-3">
-                            <Button
-                              variant="outline"
-                              className="w-full truncate border-green-200 text-green-700 hover:bg-green-50"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (assessment.externalLink) {
-                                  window.open(assessment.externalLink, "_blank");
-                                } else {
-                                  navigate(
-                                    `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
-                                  );
-                                }
-                              }}
-                            >
-                              <ExternalLink className="h-4 w-4 mr-2" />
-                              Open External Assessment
-                            </Button>
-                          </CardFooter>
-                        </Card>
-                      ))}
+                            </CardContent>
+                            <CardFooter className="px-4 py-3">
+                              <Button
+                                variant="outline"
+                                className="w-full truncate border-green-200 text-green-700 hover:bg-green-50"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (assessment.externalLink) {
+                                    window.open(
+                                      assessment.externalLink,
+                                      "_blank",
+                                    );
+                                  } else {
+                                    navigate(
+                                      `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                                    );
+                                  }
+                                }}
+                              >
+                                <ExternalLink className="h-4 w-4 mr-2" />
+                                Open External Assessment
+                              </Button>
+                            </CardFooter>
+                          </Card>
+                        ))}
                     </div>
                   </div>
                 )}
 
                 {/* Other Standard Assessments Section */}
-                {allAssessments.filter(assessment => assessment.type !== "external" && assessment.type !== "micro-assessment").length > 0 && (
+                {allAssessments.filter(
+                  (assessment) =>
+                    assessment.type !== "external" &&
+                    assessment.type !== "micro-assessment",
+                ).length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-4">
                       <div className="h-3 w-3 bg-gray-500 rounded-full"></div>
-                      <h3 className="text-lg font-semibold text-gray-700">Standard Assessments</h3>
-                      <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+                      <h3 className="text-lg font-semibold text-gray-700">
+                        Standard Assessments
+                      </h3>
+                      <Badge
+                        variant="outline"
+                        className="bg-gray-50 text-gray-700 border-gray-200"
+                      >
                         Platform Assessments
                       </Badge>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {allAssessments.filter(assessment => assessment.type !== "external" && assessment.type !== "micro-assessment").map((assessment) => (
-                        <Card
-                          key={`standard-${assessment.id}`}
-                          className="w-full max-w-full overflow-hidden border-gray-200 bg-gradient-to-br from-gray-50 to-white shadow-sm hover:shadow-md transition-shadow"
-                          onClick={() =>
-                            navigate(
-                              `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
-                            )
-                          }
-                        >
-                          <CardHeader className="px-4 py-3">
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="truncate text-gray-900">
-                                {assessment.title}
-                              </CardTitle>
-                              <Badge className="shrink-0 bg-gray-100 text-gray-800 hover:bg-gray-100 flex items-center">
-                                <ClipboardList className="h-3 w-3 mr-1" />
-                                {assessment.type}
-                              </Badge>
-                            </div>
-                            <CardDescription className="line-clamp-2">
-                              {assessment.description || "No description available"}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent className="flex-1 px-4 py-2">
-                            <div className="space-y-2">
-                              <div className="flex justify-between">
-                                <span className="text-sm font-medium truncate">
-                                  Type
-                                </span>
-                                <span className="text-sm truncate">
+                      {allAssessments
+                        .filter(
+                          (assessment) =>
+                            assessment.type !== "external" &&
+                            assessment.type !== "micro-assessment",
+                        )
+                        .map((assessment) => (
+                          <Card
+                            key={`standard-${assessment.id}`}
+                            className="w-full max-w-full overflow-hidden border-gray-200 bg-gradient-to-br from-gray-50 to-white shadow-sm hover:shadow-md transition-shadow"
+                            onClick={() =>
+                              navigate(
+                                `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                              )
+                            }
+                          >
+                            <CardHeader className="px-4 py-3">
+                              <div className="flex items-center justify-between">
+                                <CardTitle className="truncate text-gray-900">
+                                  {assessment.title}
+                                </CardTitle>
+                                <Badge className="shrink-0 bg-gray-100 text-gray-800 hover:bg-gray-100 flex items-center">
+                                  <ClipboardList className="h-3 w-3 mr-1" />
                                   {assessment.type}
-                                </span>
+                                </Badge>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-sm font-medium truncate">
-                                  Questions
-                                </span>
-                                <span className="text-sm truncate">
-                                  {assessment.questionCount || "N/A"}
-                                </span>
+                              <CardDescription className="line-clamp-2">
+                                {assessment.description ||
+                                  "No description available"}
+                              </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 px-4 py-2">
+                              <div className="space-y-2">
+                                <div className="flex justify-between">
+                                  <span className="text-sm font-medium truncate">
+                                    Type
+                                  </span>
+                                  <span className="text-sm truncate">
+                                    {assessment.type}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-sm font-medium truncate">
+                                    Questions
+                                  </span>
+                                  <span className="text-sm truncate">
+                                    {assessment.questionCount || "N/A"}
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          </CardContent>
-                          <CardFooter className="px-4 py-3">
-                            <Button
-                              variant="outline"
-                              className="w-full truncate border-gray-200 text-gray-700 hover:bg-gray-50"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate(
-                                  `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
-                                );
-                              }}
-                            >
-                              <ClipboardList className="h-4 w-4 mr-2" />
-                              View Assessment Details
-                            </Button>
-                          </CardFooter>
-                        </Card>
-                      ))}
+                            </CardContent>
+                            <CardFooter className="px-4 py-3">
+                              <Button
+                                variant="outline"
+                                className="w-full truncate border-gray-200 text-gray-700 hover:bg-gray-50"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(
+                                    `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                                  );
+                                }}
+                              >
+                                <ClipboardList className="h-4 w-4 mr-2" />
+                                View Assessment Details
+                              </Button>
+                            </CardFooter>
+                          </Card>
+                        ))}
                     </div>
                   </div>
                 )}
 
                 {/* No assessments message */}
-                {(!all360Assessments?.success || all360Assessments.data.length === 0) &&
-                 allAssessments.length === 0 && (
-                  <div className="text-center py-12">
-                    <ClipboardList className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No assessments available</h3>
-                    <p className="text-gray-500 max-w-md mx-auto">
-                      There are no 360-degree or external assessments assigned to you at the moment. 
-                      Check back later or contact your administrator.
-                    </p>
-                  </div>
-                )}
+                {(!all360Assessments?.success ||
+                  all360Assessments.data.length === 0) &&
+                  allAssessments.length === 0 && (
+                    <div className="text-center py-12">
+                      <ClipboardList className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">
+                        No assessments available
+                      </h3>
+                      <p className="text-gray-500 max-w-md mx-auto">
+                        There are no 360-degree or external assessments assigned
+                        to you at the moment. Check back later or contact your
+                        administrator.
+                      </p>
+                    </div>
+                  )}
               </div>
             )}
           </div>
@@ -960,7 +1011,10 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 {/* Standard assessment assignments - filtered by status and excluding micro-assessments */}
                 {standardAssignments?.data &&
                   standardAssignments.data
-                    .filter((assignment) => assignment.assessment?.type !== "micro-assessment") // First exclude micro-assessments
+                    .filter(
+                      (assignment) =>
+                        assignment.assessment?.type !== "micro-assessment",
+                    ) // First exclude micro-assessments
                     .filter((assignment) => {
                       // Then filter by status
                       if (statusFilter === "all") return true;

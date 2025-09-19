@@ -4,7 +4,12 @@ import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,7 +50,7 @@ import {
 interface CSVImportFormProps {
   onDataPrepared: (data: any) => void;
   isLoading?: boolean;
-  assessment?: Record<string, any>
+  assessment?: Record<string, any>;
 }
 
 interface LearningPath {
@@ -57,7 +62,7 @@ interface LearningPath {
 export default function CSVImportForm({
   onDataPrepared,
   isLoading = false,
-  assessment = {}
+  assessment = {},
 }: CSVImportFormProps) {
   const [questions, setQuestions] = useState<any[]>([]);
   const [file, setFile] = useState<File | null>(null);
@@ -96,43 +101,53 @@ export default function CSVImportForm({
   };
 
   const handleImport = async () => {
-    if (!file) {
-      toast({
-        title: "No file selected",
-        description: "Please select a CSV file to import.",
-        variant: "destructive",
-      });
-      return;
-    }
+    // if (!file) {
+    //   toast({
+    //     title: "No file selected",
+    //     description: "Please select a CSV file to import.",
+    //     variant: "destructive",
+    //   });
+    //   return;
+    // }
 
     setIsProcessing(true);
 
     try {
-      const text = await file.text();
-      const parsedData = parseCSVText(text);
+      // const text = await file.text();
+      // const parsedData = parseCSVText(text);
 
-      if (parsedData.length === 0) {
-        throw new Error("No valid data found in the CSV file.");
-      }
+      // if (parsedData.length === 0) {
+      //   throw new Error("No valid data found in the CSV file.");
+      // }
 
-      // Count unique competencies
-      const competencies = new Set(parsedData.map((row) => row.Competency));
-      setCompetencyCount(competencies.size);
-      setQuestionCount(parsedData.length);
+      // // Count unique competencies
+      // const competencies = new Set(parsedData.map((row) => row.Competency));
+      // setCompetencyCount(competencies.size);
+      // setQuestionCount(parsedData.length);
 
-      // Prepare assessment data with selected learning paths
-      const assessmentData = prepare360AssessmentData(
-        text,
-        selectedLearningPaths,
-      );
+      // // Prepare assessment data with selected learning paths
+      // const assessmentData = prepare360AssessmentData(
+      //   text,
+      //   selectedLearningPaths,
+      // );
 
-      toast({
-        title: "CSV import successful",
-        description: `Processed ${parsedData.length} questions across ${competencies.size} competencies.`,
-      });
+      // toast({
+      //   title: "CSV import successful",
+      //   description: `Processed ${parsedData.length} questions across ${competencies.size} competencies.`,
+      // });
 
       // Pass the prepared data to the parent component
-      onDataPrepared(assessmentData);
+      // onDataPrepared(assessmentData);
+      onDataPrepared({
+        questions,
+        learningPaths: selectedLearningPaths,
+        title: assessment?.title,
+        description: assessment?.description,
+        maxRespondents: 5,
+        responseDeadline: new Date(
+          Date.now() + 30 * 24 * 60 * 60 * 1000,
+        ).toISOString(), //30 days from now
+      });
     } catch (error: any) {
       console.error("Error processing CSV:", error);
       toast({
@@ -157,15 +172,15 @@ export default function CSVImportForm({
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>Import 360 Assessment Questions</CardTitle>
+        <CardTitle>Add Assessment Questions</CardTitle>
         <CardDescription>
-          Upload a CSV file containing competencies and assessment questions
+          {/* Upload a CSV file containing competencies and assessment questions */}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
           {/* CSV File Upload Section */}
-          <div className="flex flex-col space-y-2">
+          {/* <div className="flex flex-col space-y-2">
             <Label htmlFor="csv-file">CSV File</Label>
             <Input
               ref={fileInputRef}
@@ -179,7 +194,7 @@ export default function CSVImportForm({
               The CSV should have at least two columns: "Competency" and
               "Question"
             </p>
-          </div>
+          </div> */}
 
           {file && (
             <div className="flex flex-wrap gap-2 mt-2">
@@ -194,7 +209,10 @@ export default function CSVImportForm({
               )}
             </div>
           )}
-          {/* <QuestionBuilder questionType="multiple-choice" setQuestions={setQuestions}/> */}
+          <QuestionBuilder
+            setQuestions={setQuestions}
+            assessment={assessment}
+          />
           {/* Learning Paths Section */}
           <div className="border-t pt-4">
             <Label className="block mb-2">
@@ -248,12 +266,12 @@ export default function CSVImportForm({
         </Button>
         <Button
           onClick={handleImport}
-          disabled={!file || isProcessing || isLoading}
+          disabled={!questions.length || isProcessing || isLoading}
         >
           {(isProcessing || isLoading) && (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           )}
-          {isProcessing ? "Processing..." : "Import Questions"}
+          {isProcessing ? "Processing..." : "Save Questions"}
         </Button>
       </CardFooter>
     </Card>
@@ -283,33 +301,33 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 export function QuestionBuilder({
   questionType = "multiple-choice",
-  setQuestions
+  setQuestions,
+  assessment = {},
 }: {
   questionType: "multiple-choice" | "likert-scale";
-  setQuestions: React.Dispatch<React.SetStateAction<FormValues["questions"]>>
+  setQuestions: React.Dispatch<React.SetStateAction<FormValues["questions"]>>;
+  assessment?: Record<string, any>;
 }) {
+  const [nextId, setNextId] = useState(1);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      questions: [
-        {
-          id: Date.now(),
-          type: questionType,
-          question: "",
-          points: 1,
-          options:
-            questionType === "multiple-choice"
-              ? ["", "", "", ""]
-              : ["1", "2", "3", "4", "5"],
-          correctAnswer: "",
-          competency: "",
-          category: "",
-          metadata: {},
-        },
-      ],
+      questions: assessment?.questions?.length
+        ? assessment.questions.map((q, index) => ({
+            ...q,
+          }))
+        : [],
     },
   });
-
+  // console.log("assessment?.questions", assessment?.questions);
+  // useEffect(() => {
+  //   if(assessment?.questions?.length){
+  //   form.setValue("questions", assessment.questions.map((q, index) => ({
+  //     ...q,
+  //   })));
+  //     setNextId(assessment.questions.length);
+  //   }
+  // }, [assessment]);
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "questions",
@@ -321,10 +339,32 @@ export function QuestionBuilder({
     name: "questions",
   }) as FormValues["questions"];
 
+  console.log("watchedQuestions", watchedQuestions);
+  useEffect(() => {
+    setQuestions(watchedQuestions);
+  }, [watchedQuestions]);
   const onSubmit = (data: FormValues) => {
     console.log("Questions:", data.questions);
   };
+  const addQuestion = () => {
+    const newId = nextId + 1;
+    setNextId(newId);
 
+    append({
+      id: newId,
+      type: questionType,
+      question: "",
+      points: 1,
+      options:
+        questionType === "multiple-choice"
+          ? ["", "", "", ""]
+          : ["1", "2", "3", "4", "5"],
+      correctAnswer: "",
+      competency: "",
+      category: "",
+      metadata: {},
+    });
+  };
   return (
     <div className="w-full mx-auto space-y-6">
       <Form {...form}>
@@ -332,19 +372,7 @@ export function QuestionBuilder({
           <Button
             type="button"
             variant="outline"
-            onClick={() =>
-              append({
-                id: Date.now(),
-                type: "multiple-choice",
-                question: "",
-                points: 1,
-                options: ["", "", "", ""],
-                correctAnswer: "",
-                competency: "",
-                category: "",
-                metadata: {},
-              })
-            }
+            onClick={addQuestion}
             className="flex justify-end"
           >
             <PlusCircle className="h-4 w-4" />
@@ -359,190 +387,194 @@ export function QuestionBuilder({
               (type === "multiple-choice"
                 ? ["", "", "", ""]
                 : ["1", "2", "3", "4", "5"]);
-
-            return (
-              <div
+              return (
+                
+              <Accordion
+                type="single"
+                collapsible
                 key={q.id}
-                className="border rounded-xl p-4 space-y-4 relative bg-card shadow-sm"
+                className="border rounded-xl bg-card shadow-sm"
+                defaultValue={question?.question?"":`question-${fields?.length}`}
               >
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="absolute top-2 right-2"
-                  onClick={() => remove(index)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <AccordionItem value={`question-${index+1}`}>
+                  {/* Header with Question label */}
+                  <AccordionTrigger className="px-4 py-2 flex justify-between items-center capitalize">
+                    <span>
+                      Question {index + 1}{" "}
+                      {question?.type ? `: ${question.type}` : ""}
+                    </span>
+                  </AccordionTrigger>
 
-                {/* Type */}
-                <FormField
-                  control={form.control}
-                  name={`questions.${index}.type`}
-                  disabled={true}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Type</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="multiple-choice">
-                            Multiple Choice
-                          </SelectItem>
-                          <SelectItem value="likert-scale">
-                            Likert Scale
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <AccordionContent className="p-4 space-y-4 relative">
+                    {/* Delete Button */}
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="absolute top-2 right-2"
+                      onClick={() => remove(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
 
-                {/* Question */}
-                <FormField
-                  control={form.control}
-                  name={`questions.${index}.question`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Question</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          placeholder="Enter question text"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Points */}
-                <FormField
-                  control={form.control}
-                  name={`questions.${index}.points`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Points</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          {...field}
-                          onChange={(e) =>
-                            field.onChange(parseInt(e.target.value, 10) || 0)
-                          }
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Conditional Fields */}
-                {type === "multiple-choice" && (
-                  <div className="space-y-3">
-                    <FormLabel>Options</FormLabel>
-                    {["A", "B", "C", "D"].map((_, optIdx) => (
-                      <FormField
-                        key={optIdx}
-                        control={form.control}
-                        name={`questions.${index}.options.${optIdx}`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                    ))}
-
+                    {/* Type */}
                     <FormField
                       control={form.control}
-                      name={`questions.${index}.correctAnswer`}
+                      name={`questions.${index}.type`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Correct Answer</FormLabel>
-                          <FormControl>
-                            <Select
-                              onValueChange={field.onChange}
-                              value={field.value}
-                            >
+                          <FormLabel>Type</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select correct option" />
+                                <SelectValue placeholder="Select type" />
                               </SelectTrigger>
-                              <SelectContent>
-                                {options.map((opt, i) => (
-                                  <SelectItem key={i} value={String(i)}>
-                                    {opt ||
-                                      `Option ${String.fromCharCode(65 + i)}`}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="multiple-choice">
+                                Multiple Choice
+                              </SelectItem>
+                              <SelectItem value="likert-scale">Likert Scale</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
-                  </div>
-                )}
 
-                {type === "likert-scale" && (
-                  <div className="space-y-3">
+                    {/* Question */}
                     <FormField
                       control={form.control}
-                      name={`questions.${index}.options`}
+                      name={`questions.${index}.question`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Scale Options</FormLabel>
+                          <FormLabel>Question</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder="Enter question text" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Points */}
+                    <FormField
+                      control={form.control}
+                      name={`questions.${index}.points`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Points</FormLabel>
                           <FormControl>
                             <Input
+                              type="number"
                               {...field}
-                              placeholder='e.g. ["1","2","3","4","5"]'
-                              value={JSON.stringify(
-                                field.value || ["1", "2", "3", "4", "5"],
-                              )}
                               onChange={(e) =>
-                                field.onChange(JSON.parse(e.target.value))
+                                field.onChange(parseInt(e.target.value, 10) || 0)
                               }
                             />
                           </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name={`questions.${index}.competency`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Competency</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="e.g. Ensures Accountability"
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                )}
-              </div>
+                    {/* Conditional Fields */}
+                    {type === "multiple-choice" && (
+                      <div className="space-y-3">
+                        <FormLabel>Options</FormLabel>
+                        {["A", "B", "C", "D"].map((_, optIdx) => (
+                          <FormField
+                            key={optIdx}
+                            control={form.control}
+                            name={`questions.${index}.options.${optIdx}`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    placeholder={`Option ${String.fromCharCode(
+                                      65 + optIdx,
+                                    )}`}
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        ))}
+
+                        <FormField
+                          control={form.control}
+                          name={`questions.${index}.correctAnswer`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Correct Answer</FormLabel>
+                              <FormControl>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select correct option" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {options.map((opt, i) => (
+                                      <SelectItem key={i} value={String(i)}>
+                                        {opt || `Option ${String.fromCharCode(65 + i)}`}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    )}
+
+                    {type === "likert-scale" && (
+                      <div className="space-y-3">
+                        <FormField
+                          control={form.control}
+                          name={`questions.${index}.options`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Scale Options</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  placeholder='e.g. ["1","2","3","4","5"]'
+                                  value={JSON.stringify(
+                                    field.value || ["1", "2", "3", "4", "5"],
+                                  )}
+                                  onChange={(e) =>
+                                    field.onChange(JSON.parse(e.target.value))
+                                  }
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name={`questions.${index}.competency`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Competency</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  placeholder="e.g. Ensures Accountability"
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             );
           })}
-
-          <Button type="submit">Save Questions</Button>
+          {/* <Button type="submit">Save Questions</Button> */}
         </form>
       </Form>
     </div>

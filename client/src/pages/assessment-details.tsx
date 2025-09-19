@@ -90,14 +90,20 @@ import { AssessmentInsightsCard } from "@/components/assessment-insights";
 
 import { createCoachNavSections } from "@/pages/coach-dashboard-updated";
 const ASSESSMENT_TYPES = [
-  "quiz",
-  "project",
-  "peer-review",
+ 
   "360-assessment",
-  "360-feedback",
-  "external",
+   "external",
   "micro-assessment",
 ] as const;
+// const ASSESSMENT_TYPES = [
+//   "quiz",
+//   "project",
+//   "peer-review",
+//   "360-assessment",
+//   "360-feedback",
+//   "external",
+//   "micro-assessment",
+// ] as const;
 
 // Define the question type
 interface Question {
@@ -142,7 +148,7 @@ export default function AssessmentDetailsPage() {
   const createCoachingCompanyNav = () => [
     {
       id: "overview",
-      label: "Company Dashboard", 
+      label: "Company Dashboard",
       icon: Home,
       items: [
         {
@@ -168,7 +174,8 @@ export default function AssessmentDetailsPage() {
         },
         {
           to: "/coaching-company/dashboard?tab=invitations",
-          onClick: () => navigate("/coaching-company/dashboard?tab=invitations"),
+          onClick: () =>
+            navigate("/coaching-company/dashboard?tab=invitations"),
           label: "Invitations",
           icon: Mail,
           active: false,
@@ -189,7 +196,8 @@ export default function AssessmentDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=engagements",
-          onClick: () => navigate("/coaching-company/dashboard?tab=engagements"),
+          onClick: () =>
+            navigate("/coaching-company/dashboard?tab=engagements"),
           label: "Engagements",
           icon: Briefcase,
           active: false,
@@ -235,7 +243,8 @@ export default function AssessmentDetailsPage() {
       items: [
         {
           to: "/coaching-company/dashboard?tab=learning-paths",
-          onClick: () => navigate("/coaching-company/dashboard?tab=learning-paths"),
+          onClick: () =>
+            navigate("/coaching-company/dashboard?tab=learning-paths"),
           label: "Learning Paths",
           icon: BookOpen,
           active: false,
@@ -249,7 +258,8 @@ export default function AssessmentDetailsPage() {
         },
         {
           to: "/coaching-company/dashboard?tab=assessments",
-          onClick: () => navigate("/coaching-company/dashboard?tab=assessments"),
+          onClick: () =>
+            navigate("/coaching-company/dashboard?tab=assessments"),
           label: "Assessments",
           icon: ClipboardList,
           active: true,
@@ -262,10 +272,9 @@ export default function AssessmentDetailsPage() {
     navigate(`/coach-dashboard?tab=${tab}`);
   };
 
-  const navSections =
-    isCoach
-      ? createCoachNavSections("assessments", handleTabChange)
-      : isCoachingCompany
+  const navSections = isCoach
+    ? createCoachNavSections("assessments", handleTabChange)
+    : isCoachingCompany
       ? createCoachingCompanyNav()
       : undefined;
 
@@ -329,7 +338,7 @@ export default function AssessmentDetailsPage() {
       ? (assessment360Response as AssessmentResponse).data
       : undefined
     : standardAssessment;
-   const isLoading = is360Assessment ? isLoading360 : isLoadingStandard;
+  const isLoading = is360Assessment ? isLoading360 : isLoadingStandard;
 
   // Update skills query to use the framework endpoint
   const { data: skills } = useQuery<Skill[]>({
@@ -358,16 +367,23 @@ export default function AssessmentDetailsPage() {
   React.useEffect(() => {
     if (assessment?.questions) {
       // Handle micro assessment questions (JSON object with nested questions array)
-      if (assessment.questions.questions && Array.isArray(assessment.questions.questions)) {
-        console.log(`Assessment has ${assessment.questions.questions.length} questions`);
-        console.log("First few questions:", assessment.questions.questions.slice(0, 3));
+      if (
+        assessment.questions.questions &&
+        Array.isArray(assessment.questions.questions)
+      ) {
+        console.log(
+          `Assessment has ${assessment.questions.questions.length} questions`,
+        );
+        console.log(
+          "First few questions:",
+          assessment.questions.questions.slice(0, 3),
+        );
       }
       // Handle regular assessment questions (direct array)
       else if (Array.isArray(assessment.questions)) {
         console.log(`Assessment has ${assessment.questions.length} questions`);
         console.log("First few questions:", assessment.questions.slice(0, 3));
-      }
-      else {
+      } else {
         console.log("Questions format:", typeof assessment.questions);
         console.log("Questions data:", assessment.questions);
       }
@@ -408,9 +424,9 @@ export default function AssessmentDetailsPage() {
     defaultValues: {
       title: "",
       description: "",
-      type: "quiz" as (typeof ASSESSMENT_TYPES)[number],
-      duration: 60,
-      passingScore: 70,
+      type: "micro-assessment" as (typeof ASSESSMENT_TYPES)[number],
+      duration: undefined,
+      passingScore: undefined,
       questions: [],
       skillIds: [],
       learningPathIds: [],
@@ -433,7 +449,10 @@ export default function AssessmentDetailsPage() {
         passingScore: assessment.passingScore,
         questions: (() => {
           // Handle micro assessment questions (JSON object with nested questions array)
-          if (assessment.questions?.questions && Array.isArray(assessment.questions.questions)) {
+          if (
+            assessment.questions?.questions &&
+            Array.isArray(assessment.questions.questions)
+          ) {
             return [...assessment.questions.questions];
           }
           // Handle regular assessment questions (direct array)
@@ -603,7 +622,7 @@ export default function AssessmentDetailsPage() {
 
   if (isLoading) {
     return (
-      <ModernDashboardLayout 
+      <ModernDashboardLayout
         navSections={navSections}
         initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
@@ -616,7 +635,7 @@ export default function AssessmentDetailsPage() {
 
   if (!assessment) {
     return (
-      <ModernDashboardLayout 
+      <ModernDashboardLayout
         navSections={navSections}
         initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
@@ -637,7 +656,7 @@ export default function AssessmentDetailsPage() {
     );
   }
 
-  console.log("Assessment data:", assessment)
+  console.log("Assessment data:", assessment);
   // If we're redirecting to an external assessment, use our centralized redirect approach
   if (redirectToExternal && assessment?.type === "external" && assignmentId) {
     // Use our centralized external assessment redirect
@@ -649,7 +668,7 @@ export default function AssessmentDetailsPage() {
     }, [assignmentId, navigate]);
 
     return (
-      <ModernDashboardLayout 
+      <ModernDashboardLayout
         navSections={navSections}
         initialActiveSection={isCoachingCompany ? "learning" : undefined}
       >
@@ -674,7 +693,7 @@ export default function AssessmentDetailsPage() {
   }
 
   return (
-    <ModernDashboardLayout 
+    <ModernDashboardLayout
       navSections={navSections}
       initialActiveSection={isCoachingCompany ? "learning" : undefined}
     >
@@ -761,7 +780,7 @@ export default function AssessmentDetailsPage() {
                         </FormItem>
                       )}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    {/* <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="duration"
@@ -800,7 +819,7 @@ export default function AssessmentDetailsPage() {
                           </FormItem>
                         )}
                       />
-                    </div>
+                    </div> */}
 
                     {form.watch("type") === "external" && (
                       <FormField
@@ -1046,7 +1065,7 @@ export default function AssessmentDetailsPage() {
                     <AssignAssessmentForm assessmentId={assessment.id} />
                     {user?.isAdmin && (
                       <>
-                        <Button
+                        {/* <Button
                           variant="outline"
                           size="sm"
                           onClick={() =>
@@ -1093,7 +1112,7 @@ export default function AssessmentDetailsPage() {
                         >
                           <BarChart className="mr-2 h-4 w-4" />
                           View Reports
-                        </Button>
+                        </Button> */}
                       </>
                     )}
                   </div>
@@ -1118,11 +1137,12 @@ export default function AssessmentDetailsPage() {
                         </DialogTrigger>
                         <DialogContent className="max-w-2xl  max-h-[90vh] overflow-scroll">
                           <DialogHeader>
-                            <DialogTitle>Import Questions from CSV</DialogTitle>
+                            <DialogTitle>Add Your Questions</DialogTitle>
                           </DialogHeader>
                           <CSVImportForm
                             onDataPrepared={handleCsvDataImport}
                             isLoading={isImporting}
+                            assessment={assessment}
                           />
                         </DialogContent>
                       </Dialog>
@@ -1131,12 +1151,14 @@ export default function AssessmentDetailsPage() {
 
                   {(() => {
                     // Get questions array based on format (micro assessment vs regular)
-                    const questionsArray = assessment.questions?.questions && Array.isArray(assessment.questions.questions) 
-                      ? assessment.questions.questions 
-                      : Array.isArray(assessment.questions) 
-                        ? assessment.questions 
-                        : [];
-                    
+                    const questionsArray =
+                      assessment.questions?.questions &&
+                      Array.isArray(assessment.questions.questions)
+                        ? assessment.questions.questions
+                        : Array.isArray(assessment.questions)
+                          ? assessment.questions
+                          : [];
+
                     return questionsArray.length > 0 ? (
                       <div className="border rounded-md overflow-hidden">
                         <Table>
@@ -1147,7 +1169,7 @@ export default function AssessmentDetailsPage() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {(showAllQuestions
+                            {showAllQuestions
                               ? questionsArray.map(
                                   (
                                     question: {
@@ -1161,7 +1183,9 @@ export default function AssessmentDetailsPage() {
                                       <TableCell className="font-medium">
                                         {question.category || "Uncategorized"}
                                       </TableCell>
-                                      <TableCell>{question.question || question.text}</TableCell>
+                                      <TableCell>
+                                        {question.question || question.text}
+                                      </TableCell>
                                     </TableRow>
                                   ),
                                 )
@@ -1178,44 +1202,46 @@ export default function AssessmentDetailsPage() {
                                       <TableCell className="font-medium">
                                         {question.category || "Uncategorized"}
                                       </TableCell>
-                                      <TableCell>{question.question || question.text}</TableCell>
+                                      <TableCell>
+                                        {question.question || question.text}
+                                      </TableCell>
                                     </TableRow>
                                   ),
-                                ))}
-                        </TableBody>
-                      </Table>
-                      {questionsArray.length > 5 && (
-                        <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
-                          <span className="text-sm">
-                            {showAllQuestions
-                              ? `Showing all ${questionsArray.length} questions`
-                              : `Showing 5 of ${questionsArray.length} questions`}
-                          </span>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setShowAllQuestions(!showAllQuestions)
-                            }
-                          >
-                            {showAllQuestions ? "Show Less" : "View All"}
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-center py-10 border rounded-md bg-muted/10">
-                      <p className="text-muted-foreground mb-4">
-                        No assessment questions defined
-                      </p>
-                      {user?.isAdmin && (
-                        <p className="text-sm text-muted-foreground">
-                          Use the "Import Questions" button to add questions
-                          from a CSV file
+                                )}
+                          </TableBody>
+                        </Table>
+                        {questionsArray.length > 5 && (
+                          <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
+                            <span className="text-sm">
+                              {showAllQuestions
+                                ? `Showing all ${questionsArray.length} questions`
+                                : `Showing 5 of ${questionsArray.length} questions`}
+                            </span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setShowAllQuestions(!showAllQuestions)
+                              }
+                            >
+                              {showAllQuestions ? "Show Less" : "View All"}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-center py-10 border rounded-md bg-muted/10">
+                        <p className="text-muted-foreground mb-4">
+                          No assessment questions defined
                         </p>
-                      )}
-                    </div>
-                  );
+                        {user?.isAdmin && (
+                          <p className="text-sm text-muted-foreground">
+                            {/* Use the "Import Questions" button to add questions
+                            from a CSV file */}
+                          </p>
+                        )}
+                      </div>
+                    );
                   })()}
                 </div>
               </div>
@@ -1505,13 +1531,12 @@ export default function AssessmentDetailsPage() {
                           </DialogTrigger>
                           <DialogContent className="max-w-2xl">
                             <DialogHeader>
-                              <DialogTitle>
-                                Import Questions from CSV
-                              </DialogTitle>
+                              <DialogTitle>Add Your Questions</DialogTitle>
                             </DialogHeader>
                             <CSVImportForm
                               onDataPrepared={handleCsvDataImport}
                               isLoading={isImporting}
+                              assessment={assessment}
                             />
                           </DialogContent>
                         </Dialog>

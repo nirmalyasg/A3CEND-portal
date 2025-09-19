@@ -674,7 +674,7 @@ export default function DevelopmentPlanDetailsPage() {
                   <Badge className={`${getStatusColor(plan.status)} px-3 py-1`}>
                     {plan.status === "in_progress"
                       ? "In Progress"
-                      : plan.status.charAt(0).toUpperCase() + plan.status.slice(1)}
+                      : plan.status && plan.status.charAt(0).toUpperCase() + plan.status.slice(1)}
                   </Badge>
                 </div>
                 
@@ -741,9 +741,22 @@ export default function DevelopmentPlanDetailsPage() {
           </div>
             <div className="mt-4">
             {plan?.goals?.length === 0 ? (
-              <p className="text-muted-foreground">
-                {/* No goals added to this plan yet. */}
-              </p>
+              <Card className="p-6 text-center bg-gray-50 border-dashed border-2">
+                <Target className="mx-auto h-10 w-10 text-gray-400 mb-3" />
+                <h4 className="text-md font-medium text-gray-900 mb-2">No goals added yet</h4>
+                <p className="text-sm text-gray-500 mb-4">Start building your development plan by adding your first goal.</p>
+                <Button
+                  onClick={() => {
+                    setSelectedPlan(plan);
+                    setIsCreateGoalOpen(true);
+                  }}
+                  variant="outline"
+                  size="sm"
+                  className="border-blue-300 text-blue-600 hover:bg-blue-50"
+                >
+                  <Plus className="mr-2 h-4 w-4" /> Add Your First Goal
+                </Button>
+              </Card>
             ) : (
               <div className="space-y-4">
                 {plan?.goals.map((goal) => (
@@ -771,19 +784,15 @@ export default function DevelopmentPlanDetailsPage() {
                           )}
                         </div>
                         <div className="flex space-x-2 items-center">
-                          {/* <Badge
-                                      className={getStatusColor(
-                                        goal.status,
-                                      )}
-                                    >
-                                      {goal.status === "in_progress"
-                                        ? "In Progress"
-                                        : goal.status === "not_started"
-                                          ? "Not Started"
-                                          : "Completed"}
-                                    </Badge> */}
+                          <Badge className={`${getStatusColor(goal.status)} text-white border-0 mr-2`}>
+                            {goal.status === "in_progress"
+                              ? "In Progress"
+                              : goal.status === "not_started"
+                                ? "Not Started"
+                                : "Completed"}
+                          </Badge>
                           <Badge className={getPriorityColor(goal.priority)}>
-                            {goal.priority.charAt(0).toUpperCase() +
+                            {goal.priority && goal.priority.charAt(0).toUpperCase() +
                               goal.priority.slice(1)}
                           </Badge>
                           <Button

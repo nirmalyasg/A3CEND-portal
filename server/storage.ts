@@ -4231,7 +4231,7 @@ GROUP BY u.id
   }
 
   async getAllAssessments(): Promise<Assessment[]> {
-    return db.select().from(assessments);
+    return db.select().from(assessments).orderBy(desc(assessments.createdAt));
   }
 
   async updateAssessment(
