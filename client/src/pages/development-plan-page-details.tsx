@@ -535,7 +535,7 @@ export default function DevelopmentPlanDetailsPage() {
     }
   }
 
-  console.log("Selected plan:", plans);
+  console.log("Selected plan:", plan);
 
   if (isLoading) {
     return (
@@ -634,31 +634,21 @@ export default function DevelopmentPlanDetailsPage() {
           </Button> */}
         </div>
 
-        <div className="grid grid-cols-1 gap-6">
-             <Card
-              key={plan.id}
-              className="overflow-hidden flex-col flex h-full border-l-4"
-              style={{
-                borderColor:
-                  plan.status === "completed" ? "#10b981" : "#3b82f6",
-              }}
-            >
-              <CardHeader className="bg-slate-50">
+        {/* Modern Multi-Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: Plan Overview */}
+          <div className="lg:col-span-4">
+            <Card className="h-fit bg-gradient-to-br from-blue-50 to-indigo-50 border-l-4 border-blue-500">
+              <CardHeader className="pb-4">
                 <div className="flex justify-between items-start">
                   <div>
-                    <CardTitle>{plan.title}</CardTitle>
-                    <CardDescription>{plan.description}</CardDescription>
+                    <CardTitle className="text-xl text-gray-900">{plan.title}</CardTitle>
+                    <CardDescription className="text-gray-600 mt-1">{plan.description}</CardDescription>
                   </div>
-                  <div className="flex space-x-2">
-                    <Badge className={getStatusColor(plan.status)}>
-                      {plan.status === "in_progress"
-                        ? "In Progress"
-                        : plan.status.charAt(0).toUpperCase() +
-                          plan.status.slice(1)}
-                    </Badge>
+                  <div className="flex space-x-1">
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="sm"
                       onClick={() => {
                         setSelectedPlan(plan);
                         setIsEditPlanOpen(true);
@@ -668,7 +658,7 @@ export default function DevelopmentPlanDetailsPage() {
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="sm"
                       onClick={() => {
                         setSelectedPlan(plan);
                         setIsDeletePlanOpen(true);
@@ -678,54 +668,61 @@ export default function DevelopmentPlanDetailsPage() {
                     </Button>
                   </div>
                 </div>
-                <div className="flex gap-4 mt-2 text-sm text-muted-foreground">
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-center">
+                  <Badge className={`${getStatusColor(plan.status)} px-3 py-1`}>
+                    {plan.status === "in_progress"
+                      ? "In Progress"
+                      : plan.status.charAt(0).toUpperCase() + plan.status.slice(1)}
+                  </Badge>
+                </div>
+                
+                {/* Plan Timeline */}
+                <div className="space-y-2">
                   {plan.startDate && (
-                    <div className="flex items-center">
-                      <Calendar className="mr-1 h-4 w-4" />
-                      Start: {format(new Date(plan.startDate), "MMM d, yyyy")}
+                    <div className="flex items-center text-sm text-gray-600">
+                      <Calendar className="mr-2 h-4 w-4 text-blue-500" />
+                      <span className="font-medium">Start:</span>
+                      <span className="ml-1">{format(new Date(plan.startDate), "MMM d, yyyy")}</span>
                     </div>
                   )}
                   {plan.targetCompletionDate && (
-                    <div className="flex items-center">
-                      <Clock className="mr-1 h-4 w-4" />
-                      Target:{" "}
-                      {format(
-                        new Date(plan.targetCompletionDate),
-                        "MMM d, yyyy",
-                      )}
+                    <div className="flex items-center text-sm text-gray-600">
+                      <Clock className="mr-2 h-4 w-4 text-orange-500" />
+                      <span className="font-medium">Target:</span>
+                      <span className="ml-1">{format(new Date(plan.targetCompletionDate), "MMM d, yyyy")}</span>
                     </div>
                   )}
                 </div>
-              </CardHeader>
-              <CardContent className="pt-4">
-                <div>
-                  {plan.focusAreas && plan.focusAreas.length > 0 ? (
-                    <div className="mb-4">
-                      <h3 className="text-lg font-semibold mb-2">
-                        Focus Areas
-                      </h3>
+
+                {/* Focus Areas */}
+                {plan.focusAreas && plan.focusAreas.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-900 mb-2">Focus Areas</h4>
+                    <div className="flex flex-wrap gap-1">
                       {plan.focusAreas.map((area) => (
-                        <Badge key={area} className="mr-2 mb-2">
+                        <Badge key={area} variant="secondary" className="text-xs px-2 py-1">
                           {area}
                         </Badge>
                       ))}
                     </div>
-                  ) : null}
-                </div>
-                
+                  </div>
+                )}
               </CardContent>
-              <CardFooter className="bg-slate-50 border-t mt-auto flex items-center justify-between pt-4">
-                <p className="text-xs text-muted-foreground">
-                  Created:{" "}
-                  {plan.createdAt
-                    ? format(new Date(plan.createdAt), "MMM d, yyyy")
-                    : "N/A"}
-                  {plan.updatedAt &&
-                    plan.createdAt !== plan.updatedAt &&
-                    ` • Updated: ${format(new Date(plan.updatedAt), "MMM d, yyyy")}`}
+              <CardFooter className="border-t bg-gray-50/50 pt-3">
+                <p className="text-xs text-gray-500 w-full text-center">
+                  Created: {plan.createdAt ? format(new Date(plan.createdAt), "MMM d, yyyy") : "N/A"}
+                  {plan.updatedAt && plan.createdAt !== plan.updatedAt && (
+                    <span className="block">Updated: {format(new Date(plan.updatedAt), "MMM d, yyyy")}</span>
+                  )}
                 </p>
               </CardFooter>
             </Card>
+          </div>
+
+          {/* Right Column: Goals Section */}
+          <div className="lg:col-span-8">
      
           <div className="mt-4">
           <div className="flex justify-between items-center mb-4">
@@ -1023,6 +1020,7 @@ export default function DevelopmentPlanDetailsPage() {
               </div>
             )}
             </div>
+          </div>
           </div>
         </div>
       </div>

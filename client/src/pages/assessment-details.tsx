@@ -637,6 +637,7 @@ export default function AssessmentDetailsPage() {
     );
   }
 
+  console.log("Assessment data:", assessment)
   // If we're redirecting to an external assessment, use our centralized redirect approach
   if (redirectToExternal && assessment?.type === "external" && assignmentId) {
     // Use our centralized external assessment redirect

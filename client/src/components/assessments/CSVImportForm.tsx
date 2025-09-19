@@ -45,6 +45,7 @@ import {
 interface CSVImportFormProps {
   onDataPrepared: (data: any) => void;
   isLoading?: boolean;
+  assessment?: Record<string, any>
 }
 
 interface LearningPath {
@@ -56,7 +57,9 @@ interface LearningPath {
 export default function CSVImportForm({
   onDataPrepared,
   isLoading = false,
+  assessment = {}
 }: CSVImportFormProps) {
+  const [questions, setQuestions] = useState<any[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [competencyCount, setCompetencyCount] = useState<number>(0);
@@ -191,7 +194,7 @@ export default function CSVImportForm({
               )}
             </div>
           )}
-          {/* <QuestionBuilder questionType="multiple-choice" /> */}
+          {/* <QuestionBuilder questionType="multiple-choice" setQuestions={setQuestions}/> */}
           {/* Learning Paths Section */}
           <div className="border-t pt-4">
             <Label className="block mb-2">
@@ -278,11 +281,12 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-
 export function QuestionBuilder({
   questionType = "multiple-choice",
+  setQuestions
 }: {
   questionType: "multiple-choice" | "likert-scale";
+  setQuestions: React.Dispatch<React.SetStateAction<FormValues["questions"]>>
 }) {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
