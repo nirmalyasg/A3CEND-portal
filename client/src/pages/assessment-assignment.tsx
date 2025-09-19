@@ -66,7 +66,13 @@ import ExternalAssessmentHandler from "@/components/assessments/ExternalAssessme
 import { RespondentForm } from "@/components/assessments/RespondentForm";
 import { RespondentList } from "@/components/assessments/RespondentList";
 import { SimpleAssessmentReport } from "@/components/assessments/SimpleAssessmentReport";
-
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 // Assessment assignment page
 
 type AssessmentAssignment = {
@@ -228,6 +234,7 @@ export default function AssessmentAssignmentPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("self-assessment");
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState<string>();
 
   // Use assignment ID directly from URL
   const assignmentId = params.id ? parseInt(params.id) : NaN;
