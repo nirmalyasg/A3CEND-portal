@@ -759,7 +759,7 @@ export default function DevelopmentPlanDetailsPage() {
               </Card>
             ) : (
               <div className="space-y-4">
-                {plan?.goals.map((goal) => (
+                {plan?.goals?.map((goal) => (
                   <Card
                     key={goal.id}
                     className="border-l-4"
