@@ -1115,7 +1115,7 @@ export default function AssessmentDetailsPage() {
                             Import Questions
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
+                        <DialogContent className="max-w-2xl  max-h-[90vh] overflow-scroll">
                           <DialogHeader>
                             <DialogTitle>Import Questions from CSV</DialogTitle>
                           </DialogHeader>
