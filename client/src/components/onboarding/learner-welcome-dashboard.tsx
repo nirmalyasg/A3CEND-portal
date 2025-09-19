@@ -226,7 +226,7 @@ export function LearnerWelcomeDashboard() {
       </Card>
       
       {/* Main Dashboard Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+      {/* <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList className="grid grid-cols-3 w-full lg:w-auto bg-[#04aac4]/10">
           <TabsTrigger 
             value="overview" 
@@ -248,18 +248,15 @@ export function LearnerWelcomeDashboard() {
           </TabsTrigger>
         </TabsList>
         
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-6">
+         <TabsContent value="overview" className="space-y-6">
           <div className="text-center py-8">
             <p className="text-lg text-muted-foreground">Welcome to your learning dashboard!</p>
             <p className="text-sm text-muted-foreground mt-2">Use the tabs above to explore your progress and recommended content.</p>
           </div>
         </TabsContent>
         
-        {/* Progress Tab */}
-        <TabsContent value="progress" className="space-y-6">
-          {/* Progress Summary Section */}
-          <Card className="col-span-full mb-2">
+         <TabsContent value="progress" className="space-y-6">
+           <Card className="col-span-full mb-2">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center">
                 <Award className="mr-2 h-5 w-5 text-[#fa6793]" />
@@ -280,8 +277,7 @@ export function LearnerWelcomeDashboard() {
               ) : (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {/* Assessment Card */}
-                    <div className="text-center p-4 bg-[#04aac4]/10 rounded-lg">
+                     <div className="text-center p-4 bg-[#04aac4]/10 rounded-lg">
                       <div className="text-3xl font-bold mb-1 text-[#028096]">
                         {assessmentsLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
@@ -293,8 +289,7 @@ export function LearnerWelcomeDashboard() {
                       <div className="text-sm text-[#028096]/80">Assessments</div>
                     </div>
                     
-                    {/* Learning Paths Card */}
-                    <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
+                     <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
                       <div className="text-3xl font-bold mb-1 text-[#fa6793]">
                         {learningPathsLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
@@ -306,8 +301,7 @@ export function LearnerWelcomeDashboard() {
                       <div className="text-sm text-[#fa6793]/80">Learning Paths</div>
                     </div>
                     
-                    {/* Courses Card */}
-                    <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
+                     <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
                       <div className="text-3xl font-bold mb-1 text-[#fa6793]">
                         {coursesLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
@@ -319,8 +313,7 @@ export function LearnerWelcomeDashboard() {
                       <div className="text-sm text-[#fa6793]/80">Courses</div>
                     </div>
                     
-                    {/* Upcoming Sessions Card */}
-                    <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
+                     <div className="text-center p-4 bg-[#fa6793]/10 rounded-lg">
                       <div className="text-3xl font-bold mb-1 text-[#fa6793]">
                         {coachingSessionsLoading ? 
                           <span className="text-lg opacity-50">Loading...</span> : 
@@ -333,8 +326,7 @@ export function LearnerWelcomeDashboard() {
                     </div>
                   </div>
                   
-                  {/* Overall Progress Bar - show only if we have data for assessments OR learning paths */}
-                  {(!assessmentsError || !learningPathsError) && (
+                   {(!assessmentsError || !learningPathsError) && (
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Overall Development Progress</span>
@@ -360,8 +352,7 @@ export function LearnerWelcomeDashboard() {
           </Card>
           
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {/* Assessment Progress */}
-            <Card>
+             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
                   <GraduationCap className="mr-2 h-5 w-5 text-[#fa6793]" />
@@ -445,8 +436,7 @@ export function LearnerWelcomeDashboard() {
               </CardFooter>
             </Card>
             
-            {/* Learning Path Progress */}
-            <Card>
+             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
                   <BookMarked className="mr-2 h-5 w-5 text-[#fa6793]" />
@@ -521,8 +511,7 @@ export function LearnerWelcomeDashboard() {
               </CardFooter>
             </Card>
             
-            {/* Upcoming Events */}
-            <Card>
+             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center">
                   <Calendar className="mr-2 h-5 w-5 text-[#fa6793]" />
@@ -568,8 +557,7 @@ export function LearnerWelcomeDashboard() {
                     </div>
                   ) : (
                     <>
-                      {/* Coaching Sessions */}
-                      {coachingSessions && coachingSessions.length > 0 && coachingSessions.filter(s => new Date(s.startTime) > new Date()).length > 0 ? (
+                       {coachingSessions && coachingSessions.length > 0 && coachingSessions.filter(s => new Date(s.startTime) > new Date()).length > 0 ? (
                         coachingSessions
                           .filter(s => new Date(s.startTime) > new Date())
                           .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
@@ -595,8 +583,7 @@ export function LearnerWelcomeDashboard() {
                           ))
                       ) : (
                         <>
-                          {/* Webinars as alternative */}
-                          {webinars && webinars.length > 0 && webinars.filter(w => new Date(w.date) > new Date()).length > 0 ? (
+                           {webinars && webinars.length > 0 && webinars.filter(w => new Date(w.date) > new Date()).length > 0 ? (
                             webinars
                               .filter(w => new Date(w.date) > new Date())
                               .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
@@ -670,11 +657,9 @@ export function LearnerWelcomeDashboard() {
           </div>
         </TabsContent>
         
-        {/* Recommended Tab */}
-        <TabsContent value="recommended" className="space-y-6">
+         <TabsContent value="recommended" className="space-y-6">
           <div className="grid gap-6 col-span-full w-full">
-            {/* Recommended Content */}
-            <Card>
+             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <BookOpen className="mr-2 h-5 w-5 text-[#fa6793]" />
@@ -762,7 +747,7 @@ export function LearnerWelcomeDashboard() {
             </Card>
           </div>
         </TabsContent>
-      </Tabs>
+      </Tabs> */}
     </div>
   );
 }

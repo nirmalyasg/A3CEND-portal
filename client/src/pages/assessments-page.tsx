@@ -157,8 +157,8 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(isAllowed ? "all" : "assigned");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState<string>();
-// Get user's direct 360-degree assessment assignments
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState<string>('');
+  // Get user's direct 360-degree assessment assignments
   const { data: assessmentAssignments, isLoading: isLoadingAssignments } =
     useQuery<{ success: boolean; data: AssessmentAssignment[] }>({
       queryKey: ["/api/assessments-360/user/assignments"],
@@ -879,7 +879,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
           <div className="mt-6">
             <div className="flex justify-between mb-4">
               <h2 className="text-xl font-semibold">Your Assessments</h2>
-              <Tabs
+              {/* <Tabs
                 defaultValue="all"
                 className="w-auto"
                 onValueChange={setStatusFilter}
@@ -910,7 +910,24 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     Completed
                   </TabsTrigger>
                 </TabsList>
-              </Tabs>
+              </Tabs> */}
+              <Select
+                value={assessmentTypeFilter}
+                onValueChange={setAssessmentTypeFilter}
+                className="capitalize">
+                <SelectTrigger className="w-[220px]">
+                  <SelectValue placeholder="Filter by type" />
+                </SelectTrigger>
+                <SelectContent className="capitalize">
+                  {/* "All" option */}
+                  <SelectItem value="all">All</SelectItem>
+                  {ASSESSMENT_TYPES.map((type) => (
+                    <SelectItem key={type} value={type} className="capitalize">
+                      {type.replace("-", " ")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {isLoadingAssignments ||
@@ -925,6 +942,11 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 {assessmentAssignments?.data &&
                   assessmentAssignments.data
                     .filter((assignment) => {
+                      console.log('assessmentTypeFilter',assessmentTypeFilter,assignment?.assessment?.type)
+                        if (assessmentTypeFilter&&assessmentTypeFilter !== "all") {
+                        
+                        if (assignment?.assessment?.type !== assessmentTypeFilter) return false;
+                      }
                       if (statusFilter === "all") return true;
                       if (statusFilter === "not_started")
                         return assignment.status === "pending";
@@ -1018,6 +1040,10 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     ) // First exclude micro-assessments
                     .filter((assignment) => {
                       // Then filter by status
+                        if (assessmentTypeFilter&&assessmentTypeFilter !== "all") {
+
+                        if (assignment?.assessment?.type !== assessmentTypeFilter) return false;
+                      }
                       if (statusFilter === "all") return true;
                       if (statusFilter === "not_started")
                         return assignment.status === "pending";
