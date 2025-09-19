@@ -51,7 +51,7 @@ import { format } from "date-fns";
 import CourseBrowser from "@/components/CourseBrowser";
 import { getEmbedUrl, isVideoUrl } from "@/lib/video-utils";
 import { SessionWithGoals } from "./notes-and-actions";
-import { getPriorityColor, getStatusColor } from "../development-plan-page";
+import { getPriorityColor, getStatusColor } from "@/lib/ui-utils";
 import { SelectedResource, SessionNoteType } from "../coaching-session";
 import { apiRequest } from "@/lib/queryClient";
 import ActionItemPanel from "@/components/ActionItemPanel";

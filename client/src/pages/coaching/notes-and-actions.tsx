@@ -51,7 +51,7 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { addDays, isBefore, isAfter } from "date-fns";
-import { getStatusColor, getPriorityColor } from "../development-plan-page";
+import { getStatusColor, getPriorityColor } from "@/lib/ui-utils";
 import { SortButton } from "@/components/ui/sort-button";
 import {
   Select,

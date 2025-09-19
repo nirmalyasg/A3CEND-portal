@@ -86,35 +86,8 @@ interface DevelopmentGoal {
   updatedAt: string | null;
   sessionNotes: SessionWithAuthor[];
 }
-// Status badge color mapping with gradients
-export const getStatusColor = (status: string) => {
-  switch (status) {
-    case "draft":
-      return "bg-gradient-to-r from-slate-500 to-slate-600";
-    case "in_progress":
-      return "bg-gradient-to-r from-blue-500 to-indigo-600";
-    case "completed":
-      return "bg-gradient-to-r from-green-500 to-emerald-600";
-    case "not_started":
-      return "bg-gradient-to-r from-slate-400 to-slate-500";
-    default:
-      return "bg-gradient-to-r from-slate-400 to-slate-500";
-  }
-};
-
-// Priority badge color mapping with gradients
-export const getPriorityColor = (priority: string) => {
-  switch (priority) {
-    case "low":
-      return "bg-gradient-to-r from-slate-500 to-slate-600";
-    case "medium":
-      return "bg-gradient-to-r from-amber-500 to-orange-600";
-    case "high":
-      return "bg-gradient-to-r from-red-500 to-rose-600";
-    default:
-      return "bg-gradient-to-r from-slate-400 to-slate-500";
-  }
-};
+// Import shared UI utilities
+import { getStatusColor, getPriorityColor, CircularProgress } from "@/lib/ui-utils";
 export default function DevelopmentPlanPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();

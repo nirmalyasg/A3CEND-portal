@@ -82,35 +82,8 @@ interface DevelopmentGoal {
   updatedAt: string | null;
   sessionNotes: SessionWithAuthor[];
 }
-// Status badge color mapping
-export const getStatusColor = (status: string) => {
-  switch (status) {
-    case "draft":
-      return "bg-slate-500";
-    case "in_progress":
-      return "bg-blue-500";
-    case "completed":
-      return "bg-green-500";
-    case "not_started":
-      return "bg-slate-500";
-    default:
-      return "bg-slate-500";
-  }
-};
-
-// Priority badge color mapping
-export const getPriorityColor = (priority: string) => {
-  switch (priority) {
-    case "low":
-      return "bg-slate-500";
-    case "medium":
-      return "bg-yellow-500";
-    case "high":
-      return "bg-red-500";
-    default:
-      return "bg-slate-500";
-  }
-};
+// Import shared UI utilities
+import { getStatusColor, getPriorityColor, CircularProgress } from "@/lib/ui-utils";
 
 export default function DevelopmentPlanDetailsPage() {
   const { toast } = useToast();
@@ -133,17 +106,17 @@ export default function DevelopmentPlanDetailsPage() {
   const [activeTab, setActiveTab] = useState("all");
   const navigate =  useNavigate()
 
-  // Fetch development plans
+  // Fetch single development plan
   const {
-    data: plans,
+    data: plan,
     isLoading,
     isError,
     error,
-  } = useQuery<DevelopmentPlan[]>({
+  } = useQuery<DevelopmentPlan>({
     queryKey: [`/api/development-plans/${planId}`],
     retry: 1,
   });
-  console.log("Fetched development plans:", plans);
+  console.log("Fetched development plan:", plan);
 
   // Create a new plan
   const createPlanMutation = useMutation({
@@ -498,11 +471,7 @@ export default function DevelopmentPlanDetailsPage() {
     },
   });
 
-  // Filter plans based on active tab
-  const filteredPlans = plans?.filter((plan) => {
-    if (activeTab === "all") return true;
-    return plan.status === activeTab;
-  });
+  // No need to filter since we're working with a single plan
 
   // Helper function to ensure we properly handle form data from dialog components
   // The form components use Date objects, but our API expects string | null
@@ -595,7 +564,7 @@ export default function DevelopmentPlanDetailsPage() {
     );
   } 
 
-  if (!plans || plans.length === 0) {
+  if (!plan) {
     return (
       <ModernDashboardLayout>
         <div className="container mx-auto py-6">
@@ -610,7 +579,7 @@ export default function DevelopmentPlanDetailsPage() {
       </ModernDashboardLayout>
     );
   }
-  const plan = plans[0]
+  // Plan is already available from the query
   // if (!plan){
   //   return (
   //     <DashboardLayout>
@@ -747,7 +716,7 @@ export default function DevelopmentPlanDetailsPage() {
               </CardContent>
               <CardFooter className="bg-slate-50 border-t mt-auto flex items-center justify-between pt-4">
                 <p className="text-xs text-muted-foreground">
-                  Createds:{" "}
+                  Created:{" "}
                   {plan.createdAt
                     ? format(new Date(plan.createdAt), "MMM d, yyyy")
                     : "N/A"}
@@ -863,12 +832,31 @@ export default function DevelopmentPlanDetailsPage() {
                       </div>
                       <div className="w-full">
                         {goal.progress !== null && (
-                          <div className="my-2">
-                            <p className="text-sm text-muted-foreground mb-1">
-                              Progress: {goal.progress}%
-                            </p>
-
-                            <Progress value={goal.progress} className="h-2" />
+                          <div className="my-3">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center space-x-4">
+                                <CircularProgress 
+                                  progress={goal.progress} 
+                                  size={60}
+                                  status={goal.status}
+                                />
+                                <div className="flex flex-col">
+                                  <p className="text-sm font-medium text-slate-700">
+                                    Progress: {goal.progress}%
+                                  </p>
+                                  <Badge 
+                                    className={`text-xs ${getStatusColor(goal.status)} text-white border-0 w-fit`}
+                                    variant="secondary"
+                                  >
+                                    {goal.status === "in_progress"
+                                      ? "In Progress"
+                                      : goal.status === "not_started"
+                                        ? "Not Started"
+                                        : "Completed"}
+                                  </Badge>
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         )}
                       </div>
