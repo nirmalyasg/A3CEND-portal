@@ -797,6 +797,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                               View Assessment Details
                             </Button>
                           </CardFooter>
+                        </Card>
                       ))}
                     </div>
                   </div>
@@ -959,10 +960,9 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 {/* Standard assessment assignments - filtered by status and excluding micro-assessments */}
                 {standardAssignments?.data &&
                   standardAssignments.data
+                    .filter((assignment) => assignment.assessment?.type !== "micro-assessment") // First exclude micro-assessments
                     .filter((assignment) => {
-                      // Filter out micro-assessments
-                      if (assignment.assessment?.type === "micro-assessment") return false;
-                      // Filter by status
+                      // Then filter by status
                       if (statusFilter === "all") return true;
                       if (statusFilter === "not_started")
                         return assignment.status === "pending";
