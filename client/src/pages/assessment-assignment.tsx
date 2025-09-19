@@ -234,7 +234,6 @@ export default function AssessmentAssignmentPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("self-assessment");
-  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState<string>();
 
   // Use assignment ID directly from URL
   const assignmentId = params.id ? parseInt(params.id) : NaN;

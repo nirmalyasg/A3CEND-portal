@@ -157,7 +157,8 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(isAllowed ? "all" : "assigned");
   const [statusFilter, setStatusFilter] = useState("all");
-  // Get user's direct 360-degree assessment assignments
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState<string>();
+// Get user's direct 360-degree assessment assignments
   const { data: assessmentAssignments, isLoading: isLoadingAssignments } =
     useQuery<{ success: boolean; data: AssessmentAssignment[] }>({
       queryKey: ["/api/assessments-360/user/assignments"],
