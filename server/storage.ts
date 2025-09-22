@@ -1134,6 +1134,8 @@ export interface IStorage {
   addActivityToAIProcessingQueue(queueItem: InsertActivityAIProcessingQueue): Promise<ActivityAIProcessingQueue>;
   getNextActivitiesForAIProcessing(limit?: number): Promise<ActivityAIProcessingQueue[]>;
   updateAIProcessingQueueStatus(id: number, status: string, error?: string): Promise<ActivityAIProcessingQueue>;
+  getUserPendingAIProcessing(userId: number): Promise<ActivityAIProcessingQueue[]>;
+  markActivityQueueItemProcessed(queueId: number): Promise<ActivityAIProcessingQueue>;
   markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity>;
 
   // Additional Activity Methods for AI Service
@@ -14805,6 +14807,31 @@ Format your response as a structured JSON with the following fields:
       .where(eq(activityAIProcessingQueue.id, id))
       .returning();
     return updated;
+  }
+
+  async getUserPendingAIProcessing(userId: number): Promise<ActivityAIProcessingQueue[]> {
+    const q = getTableColumns(activityAIProcessingQueue);
+    return await db
+      .select(q)
+      .from(activityAIProcessingQueue)
+      .innerJoin(
+        userActivities,
+        eq(userActivities.id, activityAIProcessingQueue.activityId),
+      )
+      .where(
+        and(
+          eq(userActivities.userId, userId),
+          eq(activityAIProcessingQueue.processingStatus, 'pending'),
+        ),
+      )
+      .orderBy(
+        activityAIProcessingQueue.priority,
+        activityAIProcessingQueue.scheduledAt,
+      );
+  }
+
+  async markActivityQueueItemProcessed(queueId: number): Promise<ActivityAIProcessingQueue> {
+    return await this.updateAIProcessingQueueStatus(queueId, 'completed');
   }
 
   async markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity> {

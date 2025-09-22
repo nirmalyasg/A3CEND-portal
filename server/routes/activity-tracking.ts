@@ -715,4 +715,86 @@ router.get("/goal-insights/:goalId", requireAuth, async (req, res) => {
   }
 });
 
+// ===============================
+// AI Processing Trigger (USER)
+// ===============================
+
+// Trigger AI processing for user's pending activities
+router.post("/process-pending-activities", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    console.log(`[Activity Tracking] User ${userId} requested AI processing of pending activities`);
+
+    // Get user's pending activities from the AI processing queue
+    const pendingQueue = await storage.getUserPendingAIProcessing(userId);
+    
+    if (!pendingQueue || pendingQueue.length === 0) {
+      return res.json({
+        success: true,
+        data: [],
+        message: "No pending activities to process",
+        count: 0
+      });
+    }
+
+    console.log(`[Activity Tracking] Found ${pendingQueue.length} pending activities for user ${userId}`);
+
+    // Import the AI processing service
+    const { processActivityImmediately } = await import("../services/activity-ai-service");
+    
+    const processedResults = [];
+    const errors = [];
+
+    // Process each activity using AI
+    for (const queueItem of pendingQueue) {
+      try {
+        console.log(`[Activity Tracking] Processing activity ${queueItem.activityId} for user ${userId}`);
+        
+        const result = await processActivityImmediately(userId, queueItem.activityId);
+        processedResults.push({
+          activityId: queueItem.activityId,
+          success: true,
+          mappings: result.recommendedMappings?.length || 0,
+          insights: result.overallInsights
+        });
+
+        // Mark queue item as processed
+        await storage.markActivityQueueItemProcessed(queueItem.id);
+        
+      } catch (error) {
+        console.error(`[Activity Tracking] Error processing activity ${queueItem.activityId}:`, error);
+        errors.push({
+          activityId: queueItem.activityId,
+          error: error instanceof Error ? error.message : "Processing failed"
+        });
+      }
+    }
+
+    console.log(`[Activity Tracking] AI processing completed for user ${userId}: ${processedResults.length} successful, ${errors.length} errors`);
+
+    res.json({
+      success: true,
+      data: {
+        processed: processedResults,
+        errors: errors,
+        totalProcessed: processedResults.length,
+        totalErrors: errors.length
+      },
+      message: `Successfully processed ${processedResults.length} activities with AI${errors.length > 0 ? ` (${errors.length} errors)` : ''}`
+    });
+
+  } catch (error) {
+    console.error("[Activity Tracking] Error in AI processing trigger:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to process activities with AI",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
 export const activityTrackingRouter = router;
