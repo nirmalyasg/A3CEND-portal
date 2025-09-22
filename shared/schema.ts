@@ -2430,6 +2430,99 @@ export const developmentGoalsRelations = relations(
   }),
 );
 
+// Activity Tracking System
+export const userActivities = pgTable("user_activities", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  activityType: text("activity_type").notNull(), // 'course_start', 'course_complete', 'assessment_take', 'session_attend', 'login', 'goal_create', 'plan_update', etc.
+  activitySubtype: text("activity_subtype"), // Additional categorization for activity types
+  description: text("description").notNull(), // Human-readable description of the activity
+  entityType: text("entity_type"), // 'course', 'assessment', 'session', 'goal', 'plan', etc.
+  entityId: integer("entity_id"), // ID of the related entity (course_id, session_id, etc.)
+  metadata: jsonb("metadata").$type<{
+    score?: number;
+    completionPercentage?: number;
+    duration?: number; // in minutes
+    skillsInvolved?: string[];
+    competenciesInvolved?: string[];
+    source?: string; // where this activity was triggered from
+    userAgent?: string;
+    ipAddress?: string;
+    sessionId?: string;
+    [key: string]: any; // Allow for flexible metadata
+  }>(),
+  context: jsonb("context").$type<{
+    learningPathId?: number;
+    cohortId?: number;
+    engagementId?: number;
+    coachId?: number;
+    sessionType?: string;
+    location?: string;
+    device?: string;
+  }>(),
+  // AI processing fields
+  isProcessedByAI: boolean("is_processed_by_ai").default(false),
+  aiProcessedAt: timestamp("ai_processed_at"),
+  mappedToGoals: integer("mapped_to_goals").array().default([]), // Array of goal IDs this activity contributes to
+  aiInsights: jsonb("ai_insights").$type<{
+    relevanceScore?: number; // 0-100 score of how relevant this activity is to user's development
+    suggestedGoalMappings?: Array<{
+      goalId: number;
+      contributionScore: number; // How much this activity contributes to the goal (0-100)
+      reasoning: string;
+    }>;
+    skillsDetected?: string[];
+    competenciesImproved?: string[];
+    nextRecommendedActions?: string[];
+    learningPatterns?: string[];
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Goal-Activity Mappings (many-to-many relationship)
+export const goalActivityMappings = pgTable("goal_activity_mappings", {
+  id: serial("id").primaryKey(),
+  goalId: integer("goal_id")
+    .notNull()
+    .references(() => developmentGoals.id),
+  activityId: integer("activity_id")
+    .notNull()
+    .references(() => userActivities.id),
+  contributionScore: integer("contribution_score").notNull().default(0), // 0-100 how much this activity contributes to goal progress
+  aiConfidence: integer("ai_confidence").notNull().default(0), // 0-100 confidence in the mapping
+  isManuallyApproved: boolean("is_manually_approved").default(false),
+  approvedBy: integer("approved_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// AI Processing Queue for Activities
+export const activityAIProcessingQueue = pgTable("activity_ai_processing_queue", {
+  id: serial("id").primaryKey(),
+  activityId: integer("activity_id")
+    .notNull()
+    .references(() => userActivities.id),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  processingStatus: text("processing_status")
+    .$type<"pending" | "processing" | "completed" | "failed" | "retrying">()
+    .notNull()
+    .default("pending"),
+  priority: integer("priority").notNull().default(5), // 1-10, lower = higher priority
+  processingAttempts: integer("processing_attempts").notNull().default(0),
+  maxRetries: integer("max_retries").notNull().default(3),
+  lastError: text("last_error"),
+  scheduledAt: timestamp("scheduled_at").defaultNow(),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // User development goals (legacy)
 // 360 Assessment related tables
 export const assessmentAssignments = pgTable(
@@ -5807,6 +5900,50 @@ export const aiAssistantSettingsRelations = relations(
   }),
 );
 
+// Activity tracking relations
+export const userActivitiesRelations = relations(
+  userActivities,
+  ({ one, many }) => ({
+    user: one(users, {
+      fields: [userActivities.userId],
+      references: [users.id],
+    }),
+    goalMappings: many(goalActivityMappings),
+  }),
+);
+
+export const goalActivityMappingsRelations = relations(
+  goalActivityMappings,
+  ({ one }) => ({
+    goal: one(developmentGoals, {
+      fields: [goalActivityMappings.goalId],
+      references: [developmentGoals.id],
+    }),
+    activity: one(userActivities, {
+      fields: [goalActivityMappings.activityId],
+      references: [userActivities.id],
+    }),
+    approver: one(users, {
+      fields: [goalActivityMappings.approvedBy],
+      references: [users.id],
+    }),
+  }),
+);
+
+export const activityAIProcessingQueueRelations = relations(
+  activityAIProcessingQueue,
+  ({ one }) => ({
+    activity: one(userActivities, {
+      fields: [activityAIProcessingQueue.activityId],
+      references: [userActivities.id],
+    }),
+    user: one(users, {
+      fields: [activityAIProcessingQueue.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
 // Insert and update schemas for AI Assistant
 export const insertAiSessionSummarySchema =
   createInsertSchema(aiSessionSummaries);
@@ -5855,6 +5992,26 @@ export type AiAssistantSettings = typeof aiAssistantSettings.$inferSelect;
 export type InsertAiAssistantSettings = z.infer<
   typeof insertAiAssistantSettingsSchema
 >;
+
+// Insert and update schemas for Activity Tracking
+export const insertUserActivitySchema = createInsertSchema(userActivities);
+export const updateUserActivitySchema = insertUserActivitySchema.partial();
+
+export const insertGoalActivityMappingSchema = createInsertSchema(goalActivityMappings);
+export const updateGoalActivityMappingSchema = insertGoalActivityMappingSchema.partial();
+
+export const insertActivityAIProcessingQueueSchema = createInsertSchema(activityAIProcessingQueue);
+export const updateActivityAIProcessingQueueSchema = insertActivityAIProcessingQueueSchema.partial();
+
+// Type exports for Activity Tracking
+export type UserActivity = typeof userActivities.$inferSelect;
+export type InsertUserActivity = z.infer<typeof insertUserActivitySchema>;
+
+export type GoalActivityMapping = typeof goalActivityMappings.$inferSelect;
+export type InsertGoalActivityMapping = z.infer<typeof insertGoalActivityMappingSchema>;
+
+export type ActivityAIProcessingQueue = typeof activityAIProcessingQueue.$inferSelect;
+export type InsertActivityAIProcessingQueue = z.infer<typeof insertActivityAIProcessingQueueSchema>;
 
 // Micro Assessment Insert Types
 export type PsychologicalFrameworkInsert = z.infer<
