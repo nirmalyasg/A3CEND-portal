@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "@/lib/queryClient";
 import { Course } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -258,6 +259,54 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ["/api/skill-framework/skills"],
     enabled: !!courseId,
+  });
+
+  // Query to check if current user is enrolled in this course
+  const { data: userEnrollments, isLoading: isLoadingEnrollments } = useQuery<any[]>({
+    queryKey: ["/api/enrollments"],
+    enabled: !!user?.id && user?.userType === 'learner',
+    refetchOnWindowFocus: false,
+  });
+
+  // Find current user's enrollment for this course
+  const courseEnrollment = userEnrollments?.find(
+    enrollment => enrollment.type === 'course' && enrollment.courseId === numericCourseId
+  );
+
+  // Mutation to mark course as complete
+  const markCourseCompleteMutation = useMutation({
+    mutationFn: async () => {
+      if (!courseEnrollment?.id) {
+        throw new Error("No enrollment found for this course");
+      }
+      
+      return await apiRequest(`/api/enrollments/courses/${courseEnrollment.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          status: "completed",
+          progressPercentage: 100,
+          completedAt: new Date(),
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Course Completed! 🎉",
+        description: "Your completion has been recorded and will be analyzed for your development goals.",
+        duration: 5000,
+      });
+      
+      // Refresh enrollments data
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+    },
+    onError: (error) => {
+      console.error("Error completing course:", error);
+      toast({
+        title: "Failed to Complete Course",
+        description: error instanceof Error ? error.message : "Please try again later.",
+        variant: "destructive",
+      });
+    },
   });
   const handleTabChange = (tab: string) => {
     navigate(`/coach-dashboard?tab=${tab}`);
@@ -519,6 +568,117 @@ const navSections =
             )}
           </div>
         </div>
+
+        {/* Course Completion Section for Learners */}
+        {user?.userType === 'learner' && (
+          <div className="mb-6">
+            <Card className="border-2">
+              <CardContent className="p-6">
+                {isLoadingEnrollments ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
+                    <span className="ml-2 text-gray-500">Loading enrollment status...</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      {/* Enrollment and Completion Status */}
+                      {!courseEnrollment ? (
+                        <div className="flex items-center space-x-3">
+                          <div className="flex items-center justify-center w-10 h-10 bg-gray-100 rounded-full">
+                            <BookOpen className="h-5 w-5 text-gray-500" />
+                          </div>
+                          <div>
+                            <h3 className="font-semibold text-gray-900">Not Enrolled</h3>
+                            <p className="text-sm text-gray-500">
+                              You are not enrolled in this course yet
+                            </p>
+                          </div>
+                        </div>
+                    ) : courseEnrollment.status === 'completed' ? (
+                      <div className="flex items-center space-x-3">
+                        <div className="flex items-center justify-center w-10 h-10 bg-green-100 rounded-full">
+                          <CheckCircle className="h-5 w-5 text-green-600" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-green-900">Course Completed! 🎉</h3>
+                          <p className="text-sm text-green-600">
+                            Completed on {courseEnrollment.completedAt 
+                              ? new Date(courseEnrollment.completedAt).toLocaleDateString()
+                              : 'Recently'
+                            }
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center space-x-3">
+                        <div className="flex items-center justify-center w-10 h-10 bg-blue-100 rounded-full">
+                          <BookOpen className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-blue-900">Enrolled & In Progress</h3>
+                          <p className="text-sm text-blue-600">
+                            Progress: {courseEnrollment.progressPercentage || 0}% complete
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Button */}
+                  <div className="flex items-center space-x-3">
+                    {courseEnrollment && courseEnrollment.status !== 'completed' && (
+                      <Button
+                        onClick={() => markCourseCompleteMutation.mutate()}
+                        disabled={markCourseCompleteMutation.isPending}
+                        className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        data-testid="button-mark-complete"
+                      >
+                        {markCourseCompleteMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Completing...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Mark Complete
+                          </>
+                        )}
+                      </Button>
+                    )}
+                    
+                    {courseEnrollment && courseEnrollment.status === 'completed' && (
+                      <div className="flex items-center space-x-2 px-4 py-2 bg-green-50 border border-green-200 rounded-md">
+                        <CheckCircle className="h-4 w-4 text-green-600" />
+                        <span className="text-sm font-medium text-green-800">
+                          Activity Tracked
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Progress Bar for Enrolled Users */}
+                  {courseEnrollment && courseEnrollment.status !== 'completed' && (
+                    <div className="mt-4">
+                      <div className="flex items-center justify-between text-sm text-gray-600 mb-2">
+                        <span>Course Progress</span>
+                        <span>{courseEnrollment.progressPercentage || 0}%</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
+                          style={{ width: `${courseEnrollment.progressPercentage || 0}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Skills and Objectives Cards - Top row */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-6">
