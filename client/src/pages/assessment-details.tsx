@@ -572,15 +572,17 @@ export default function AssessmentDetailsPage() {
 
   const handleCsvDataImport = (data: any) => {
     setIsImporting(true);
-    importQuestionsMutation.mutate({
-      questions: data.questions,
-      learningPathIds: data.learningPathIds,
-      // Also update other metadata if provided by the CSV import form
-      title: data.title,
-      description: data.description,
-      maxRespondents: data.maxRespondents,
-      responseDeadline: data.responseDeadline,
-    });
+    const payload = {
+        questions: data.questions,
+        learningPathIds: data.learningPathIds,
+        // Also update other metadata if provided by the CSV import form
+        title: data.title,
+        description: data.description,
+        maxRespondents: data.maxRespondents,
+        responseDeadline: data.responseDeadline,
+      }
+      console.log("Payload:", payload);
+    importQuestionsMutation.mutate(payload);
   };
 
   const onSubmit = (data: AssessmentFormValues) => {
@@ -656,8 +658,7 @@ export default function AssessmentDetailsPage() {
     );
   }
 
-  console.log("Assessment data:", assessment);
-  // If we're redirecting to an external assessment, use our centralized redirect approach
+   // If we're redirecting to an external assessment, use our centralized redirect approach
   if (redirectToExternal && assessment?.type === "external" && assignmentId) {
     // Use our centralized external assessment redirect
     React.useEffect(() => {

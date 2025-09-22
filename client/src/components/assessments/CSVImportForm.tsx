@@ -75,6 +75,7 @@ export default function CSVImportForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
+  console.log("assessment", assessment, selectedLearningPaths);
   // Fetch learning paths
   const { data: learningPaths = [], isLoading: loadingLearningPaths } =
     useQuery<LearningPath[]>({
@@ -99,7 +100,11 @@ export default function CSVImportForm({
       }
     });
   };
-
+  useEffect(() => {
+    if (assessment) {
+      setSelectedLearningPaths(assessment?.learningPathIds);
+    }
+  }, [assessment]);
   const handleImport = async () => {
     // if (!file) {
     //   toast({
@@ -140,7 +145,7 @@ export default function CSVImportForm({
       // onDataPrepared(assessmentData);
       onDataPrepared({
         questions,
-        learningPaths: selectedLearningPaths,
+        learningPathIds: selectedLearningPaths,
         title: assessment?.title,
         description: assessment?.description,
         maxRespondents: 5,
@@ -286,10 +291,10 @@ const formSchema = z.object({
   questions: z.array(
     z.object({
       id: z.number(),
-      type: z.enum(["multiple-choice", "likert-scale"]),
+      type: z.enum(["multiple-choice", "likert-scale", "descriptive"]),
       question: z.string(),
       points: z.number(),
-      options: z.array(z.string()),
+      options: z.array(z.string()).optional(),
       correctAnswer: z.string().optional(),
       competency: z.string().optional(),
       category: z.string().optional(),
@@ -304,7 +309,7 @@ export function QuestionBuilder({
   setQuestions,
   assessment = {},
 }: {
-  questionType: "multiple-choice" | "likert-scale";
+  questionType: "multiple-choice" | "likert-scale" | "descriptive";
   setQuestions: React.Dispatch<React.SetStateAction<FormValues["questions"]>>;
   assessment?: Record<string, any>;
 }) {
@@ -358,7 +363,9 @@ export function QuestionBuilder({
       options:
         questionType === "multiple-choice"
           ? ["", "", "", ""]
-          : ["1", "2", "3", "4", "5"],
+          : questionType === "likert-scale"
+            ? ["1", "2", "3", "4", "5"]
+            : [],
       correctAnswer: "",
       competency: "",
       category: "",
@@ -386,17 +393,20 @@ export function QuestionBuilder({
               question?.options ||
               (type === "multiple-choice"
                 ? ["", "", "", ""]
-                : ["1", "2", "3", "4", "5"]);
-              return (
-                
+                : type === "likert-scale"
+                  ? ["1", "2", "3", "4", "5"]
+                  : []);
+            return (
               <Accordion
                 type="single"
                 collapsible
                 key={q.id}
                 className="border rounded-xl bg-card shadow-sm"
-                defaultValue={question?.question?"":`question-${fields?.length}`}
+                defaultValue={
+                  question?.question ? "" : `question-${fields?.length}`
+                }
               >
-                <AccordionItem value={`question-${index+1}`}>
+                <AccordionItem value={`question-${index + 1}`}>
                   {/* Header with Question label */}
                   <AccordionTrigger className="px-4 py-2 flex justify-between items-center capitalize">
                     <span>
@@ -424,7 +434,10 @@ export function QuestionBuilder({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Type</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select type" />
@@ -434,7 +447,12 @@ export function QuestionBuilder({
                               <SelectItem value="multiple-choice">
                                 Multiple Choice
                               </SelectItem>
-                              <SelectItem value="likert-scale">Likert Scale</SelectItem>
+                              <SelectItem value="likert-scale">
+                                Likert Scale
+                              </SelectItem>
+                              <SelectItem value="descriptive">
+                                Descriptive
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -450,7 +468,10 @@ export function QuestionBuilder({
                         <FormItem>
                           <FormLabel>Question</FormLabel>
                           <FormControl>
-                            <Textarea {...field} placeholder="Enter question text" />
+                            <Textarea
+                              {...field}
+                              placeholder="Enter question text"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -469,7 +490,9 @@ export function QuestionBuilder({
                               type="number"
                               {...field}
                               onChange={(e) =>
-                                field.onChange(parseInt(e.target.value, 10) || 0)
+                                field.onChange(
+                                  parseInt(e.target.value, 10) || 0,
+                                )
                               }
                             />
                           </FormControl>
@@ -509,14 +532,18 @@ export function QuestionBuilder({
                             <FormItem>
                               <FormLabel>Correct Answer</FormLabel>
                               <FormControl>
-                                <Select onValueChange={field.onChange} value={field.value}>
+                                <Select
+                                  onValueChange={field.onChange}
+                                  value={field.value}
+                                >
                                   <SelectTrigger>
                                     <SelectValue placeholder="Select correct option" />
                                   </SelectTrigger>
                                   <SelectContent>
                                     {options.map((opt, i) => (
                                       <SelectItem key={i} value={String(i)}>
-                                        {opt || `Option ${String.fromCharCode(65 + i)}`}
+                                        {opt ||
+                                          `Option ${String.fromCharCode(65 + i)}`}
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
