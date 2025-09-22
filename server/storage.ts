@@ -713,6 +713,9 @@ export interface IStorage {
     courseId: number,
     employeeId: string,
   ): Promise<typeof courseEnrollments.$inferSelect | undefined>;
+  getCourseEnrollmentById(
+    id: number,
+  ): Promise<typeof courseEnrollments.$inferSelect | undefined>;
   getCourseEnrollments(
     courseId: number,
   ): Promise<(typeof courseEnrollments.$inferSelect)[]>;
@@ -10270,6 +10273,22 @@ Format your response as a structured JSON with the following fields:
       return enrollment;
     } catch (error) {
       console.error("Error getting course enrollment:", error);
+      throw error;
+    }
+  }
+
+  async getCourseEnrollmentById(
+    id: number,
+  ): Promise<typeof courseEnrollments.$inferSelect | undefined> {
+    try {
+      const [enrollment] = await db
+        .select()
+        .from(courseEnrollments)
+        .where(eq(courseEnrollments.id, id));
+
+      return enrollment;
+    } catch (error) {
+      console.error("Error getting course enrollment by ID:", error);
       throw error;
     }
   }

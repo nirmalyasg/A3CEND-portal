@@ -29,6 +29,7 @@ import migrateCoachAvailabilityRouter from "./routes/migrate-coach-availability"
 import { registerNoteTemplateRoutes } from "./routes/note-templates";
 import coachingCompanyManagementRouter from "./routes/coaching-company-management";
 import currencyPreferencesRouter from "./routes/currency-preferences";
+import contentProgressRouter from "./routes/content-progress";
 const app = express();
 
 // Basic middleware
@@ -123,6 +124,12 @@ app.use("/api/avatar", avatarSimulator);
 
 // Add coaching company management routes
 app.use("/api/coaching-company", coachingCompanyManagementRouter);
+
+// Add currency preferences routes
+app.use("/api/currency-preferences", currencyPreferencesRouter);
+
+// Add content progress tracking routes
+app.use("/api/content-progress", contentProgressRouter);
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {
