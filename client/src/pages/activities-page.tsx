@@ -431,7 +431,7 @@ export default function ActivitiesPage() {
                           )}
                           
                           <div className="text-xs text-gray-500 mt-3">
-                            Connected on {format(new Date(mapping.createdAt), "MMM d, yyyy")}
+                            Connected on {formatTimestamp(mapping.createdAt)}
                           </div>
                         </div>
                       );
