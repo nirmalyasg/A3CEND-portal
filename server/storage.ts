@@ -162,6 +162,16 @@ import {
   AiWeeklySnapshot,
   aiAssistantSettings,
   AiAssistantSettings,
+  // Activity Tracking imports
+  userActivities,
+  UserActivity,
+  goalActivityMappings,
+  GoalActivityMapping,
+  activityAIProcessingQueue,
+  ActivityAIProcessingQueue,
+  InsertUserActivity,
+  InsertGoalActivityMapping,
+  InsertActivityAIProcessingQueue,
   InsertAiSessionSummary,
   InsertAiReflectiveQuestion,
   InsertAiNudge,
@@ -1099,6 +1109,45 @@ export interface IStorage {
     displayName: string;
     email: string;
   }>>;
+
+  // Activity Tracking Methods
+  createUserActivity(activity: InsertUserActivity): Promise<UserActivity>;
+  getUserActivities(userId: number, limit?: number): Promise<UserActivity[]>;
+  getUserActivitiesByType(userId: number, activityType: string): Promise<UserActivity[]>;
+  getUserActivitiesByDateRange(userId: number, startDate: Date, endDate: Date): Promise<UserActivity[]>;
+  updateUserActivity(id: number, data: Partial<UserActivity>): Promise<UserActivity>;
+  deleteUserActivity(id: number): Promise<void>;
+  
+  // Goal-Activity Mapping Methods
+  createGoalActivityMapping(mapping: InsertGoalActivityMapping): Promise<GoalActivityMapping>;
+  getGoalActivityMappings(goalId: number): Promise<GoalActivityMapping[]>;
+  getActivityGoalMappings(activityId: number): Promise<GoalActivityMapping[]>;
+  updateGoalActivityMapping(id: number, data: Partial<GoalActivityMapping>): Promise<GoalActivityMapping>;
+  deleteGoalActivityMapping(id: number): Promise<void>;
+  bulkCreateGoalActivityMappings(mappings: InsertGoalActivityMapping[]): Promise<GoalActivityMapping[]>;
+  
+  // AI Processing Queue Methods
+  addActivityToAIProcessingQueue(queueItem: InsertActivityAIProcessingQueue): Promise<ActivityAIProcessingQueue>;
+  getNextActivitiesForAIProcessing(limit?: number): Promise<ActivityAIProcessingQueue[]>;
+  updateAIProcessingQueueStatus(id: number, status: string, error?: string): Promise<ActivityAIProcessingQueue>;
+  markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity>;
+  
+  // Activity Analytics Methods
+  getUserActivitySummary(userId: number, period: 'day' | 'week' | 'month'): Promise<{
+    totalActivities: number;
+    activityBreakdown: Array<{ type: string; count: number }>;
+    goalProgress: Array<{ goalId: number; goalTitle: string; contributionScore: number }>;
+    mostActiveDay: string;
+    learningStreak: number;
+  }>;
+  
+  getGoalProgressFromActivities(goalId: number): Promise<{
+    totalActivities: number;
+    totalContributionScore: number;
+    averageContribution: number;
+    lastActivityDate: Date | null;
+    progressPercentage: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -14541,6 +14590,281 @@ Format your response as a structured JSON with the following fields:
       needsAssistance: false,
     }).returning();
     return created;
+  }
+
+  // ===============================
+  // Activity Tracking Methods
+  // ===============================
+
+  async createUserActivity(activity: InsertUserActivity): Promise<UserActivity> {
+    const [created] = await db.insert(userActivities).values({
+      ...activity,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    
+    // Queue activity for AI processing
+    await this.addActivityToAIProcessingQueue({
+      activityId: created.id,
+      userId: created.userId,
+      processingStatus: 'pending',
+      priority: 5,
+      processingAttempts: 0,
+      maxRetries: 3,
+      scheduledAt: new Date(),
+    });
+    
+    return created;
+  }
+
+  async getUserActivities(userId: number, limit: number = 50): Promise<UserActivity[]> {
+    return await db.select()
+      .from(userActivities)
+      .where(eq(userActivities.userId, userId))
+      .orderBy(desc(userActivities.createdAt))
+      .limit(limit);
+  }
+
+  async getUserActivitiesByType(userId: number, activityType: string): Promise<UserActivity[]> {
+    return await db.select()
+      .from(userActivities)
+      .where(and(
+        eq(userActivities.userId, userId),
+        eq(userActivities.activityType, activityType)
+      ))
+      .orderBy(desc(userActivities.createdAt));
+  }
+
+  async getUserActivitiesByDateRange(userId: number, startDate: Date, endDate: Date): Promise<UserActivity[]> {
+    return await db.select()
+      .from(userActivities)
+      .where(and(
+        eq(userActivities.userId, userId),
+        sql`${userActivities.createdAt} >= ${startDate}`,
+        sql`${userActivities.createdAt} <= ${endDate}`
+      ))
+      .orderBy(desc(userActivities.createdAt));
+  }
+
+  async updateUserActivity(id: number, data: Partial<UserActivity>): Promise<UserActivity> {
+    const [updated] = await db.update(userActivities)
+      .set({
+        ...data,
+        updatedAt: new Date(),
+      })
+      .where(eq(userActivities.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteUserActivity(id: number): Promise<void> {
+    await db.delete(userActivities).where(eq(userActivities.id, id));
+  }
+
+  // Goal-Activity Mapping Methods
+  async createGoalActivityMapping(mapping: InsertGoalActivityMapping): Promise<GoalActivityMapping> {
+    const [created] = await db.insert(goalActivityMappings).values({
+      ...mapping,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    return created;
+  }
+
+  async getGoalActivityMappings(goalId: number): Promise<GoalActivityMapping[]> {
+    return await db.select()
+      .from(goalActivityMappings)
+      .where(eq(goalActivityMappings.goalId, goalId))
+      .orderBy(desc(goalActivityMappings.createdAt));
+  }
+
+  async getActivityGoalMappings(activityId: number): Promise<GoalActivityMapping[]> {
+    return await db.select()
+      .from(goalActivityMappings)
+      .where(eq(goalActivityMappings.activityId, activityId))
+      .orderBy(desc(goalActivityMappings.createdAt));
+  }
+
+  async updateGoalActivityMapping(id: number, data: Partial<GoalActivityMapping>): Promise<GoalActivityMapping> {
+    const [updated] = await db.update(goalActivityMappings)
+      .set({
+        ...data,
+        updatedAt: new Date(),
+      })
+      .where(eq(goalActivityMappings.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteGoalActivityMapping(id: number): Promise<void> {
+    await db.delete(goalActivityMappings).where(eq(goalActivityMappings.id, id));
+  }
+
+  async bulkCreateGoalActivityMappings(mappings: InsertGoalActivityMapping[]): Promise<GoalActivityMapping[]> {
+    const mappingsWithTimestamps = mappings.map(mapping => ({
+      ...mapping,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+    
+    return await db.insert(goalActivityMappings).values(mappingsWithTimestamps).returning();
+  }
+
+  // AI Processing Queue Methods
+  async addActivityToAIProcessingQueue(queueItem: InsertActivityAIProcessingQueue): Promise<ActivityAIProcessingQueue> {
+    const [created] = await db.insert(activityAIProcessingQueue).values({
+      ...queueItem,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    return created;
+  }
+
+  async getNextActivitiesForAIProcessing(limit: number = 10): Promise<ActivityAIProcessingQueue[]> {
+    return await db.select()
+      .from(activityAIProcessingQueue)
+      .where(eq(activityAIProcessingQueue.processingStatus, 'pending'))
+      .orderBy(activityAIProcessingQueue.priority, activityAIProcessingQueue.scheduledAt)
+      .limit(limit);
+  }
+
+  async updateAIProcessingQueueStatus(id: number, status: string, error?: string): Promise<ActivityAIProcessingQueue> {
+    const updateData: any = {
+      processingStatus: status as any,
+      updatedAt: new Date(),
+    };
+    
+    if (status === 'processing') {
+      updateData.startedAt = new Date();
+    } else if (status === 'completed') {
+      updateData.completedAt = new Date();
+    } else if (status === 'failed' || status === 'retrying') {
+      updateData.processingAttempts = sql`${activityAIProcessingQueue.processingAttempts} + 1`;
+      if (error) {
+        updateData.lastError = error;
+      }
+    }
+
+    const [updated] = await db.update(activityAIProcessingQueue)
+      .set(updateData)
+      .where(eq(activityAIProcessingQueue.id, id))
+      .returning();
+    return updated;
+  }
+
+  async markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity> {
+    const [updated] = await db.update(userActivities)
+      .set({
+        isProcessedByAI: true,
+        aiProcessedAt: new Date(),
+        aiInsights: insights,
+        updatedAt: new Date(),
+      })
+      .where(eq(userActivities.id, activityId))
+      .returning();
+    return updated;
+  }
+
+  // Activity Analytics Methods
+  async getUserActivitySummary(userId: number, period: 'day' | 'week' | 'month'): Promise<{
+    totalActivities: number;
+    activityBreakdown: Array<{ type: string; count: number }>;
+    goalProgress: Array<{ goalId: number; goalTitle: string; contributionScore: number }>;
+    mostActiveDay: string;
+    learningStreak: number;
+  }> {
+    const now = new Date();
+    let startDate: Date;
+    
+    switch (period) {
+      case 'day':
+        startDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+        break;
+      case 'week':
+        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        break;
+      case 'month':
+        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        break;
+    }
+    
+    // Get activities for the period
+    const activities = await this.getUserActivitiesByDateRange(userId, startDate, now);
+    
+    // Calculate activity breakdown
+    const activityBreakdown: Record<string, number> = {};
+    activities.forEach(activity => {
+      activityBreakdown[activity.activityType] = (activityBreakdown[activity.activityType] || 0) + 1;
+    });
+    
+    // Get goal progress from activity mappings
+    const goalProgressQuery = await db.select({
+      goalId: goalActivityMappings.goalId,
+      goalTitle: developmentGoals.title,
+      contributionScore: sql<number>`SUM(${goalActivityMappings.contributionScore})`.as('contributionScore'),
+    })
+    .from(goalActivityMappings)
+    .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
+    .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
+    .where(and(
+      eq(userActivities.userId, userId),
+      sql`${userActivities.createdAt} >= ${startDate}`
+    ))
+    .groupBy(goalActivityMappings.goalId, developmentGoals.title);
+    
+    // Calculate most active day (simplified)
+    const dayActivity: Record<string, number> = {};
+    activities.forEach(activity => {
+      const day = activity.createdAt?.toISOString().split('T')[0] || '';
+      dayActivity[day] = (dayActivity[day] || 0) + 1;
+    });
+    
+    const mostActiveDay = Object.entries(dayActivity).reduce((a, b) => a[1] > b[1] ? a : b, ['', 0])[0];
+    
+    return {
+      totalActivities: activities.length,
+      activityBreakdown: Object.entries(activityBreakdown).map(([type, count]) => ({ type, count })),
+      goalProgress: goalProgressQuery.map(g => ({
+        goalId: g.goalId,
+        goalTitle: g.goalTitle,
+        contributionScore: g.contributionScore
+      })),
+      mostActiveDay,
+      learningStreak: 0, // TODO: Calculate learning streak
+    };
+  }
+
+  async getGoalProgressFromActivities(goalId: number): Promise<{
+    totalActivities: number;
+    totalContributionScore: number;
+    averageContribution: number;
+    lastActivityDate: Date | null;
+    progressPercentage: number;
+  }> {
+    const mappings = await db.select({
+      contributionScore: goalActivityMappings.contributionScore,
+      activityDate: userActivities.createdAt,
+    })
+    .from(goalActivityMappings)
+    .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
+    .where(eq(goalActivityMappings.goalId, goalId))
+    .orderBy(desc(userActivities.createdAt));
+    
+    const totalActivities = mappings.length;
+    const totalContributionScore = mappings.reduce((sum, m) => sum + (m.contributionScore || 0), 0);
+    const averageContribution = totalActivities > 0 ? totalContributionScore / totalActivities : 0;
+    const lastActivityDate = mappings.length > 0 ? mappings[0].activityDate : null;
+    
+    // Calculate progress percentage based on contribution scores (scale 0-100)
+    const progressPercentage = Math.min(100, Math.round(totalContributionScore / 10)); // Adjust scaling as needed
+    
+    return {
+      totalActivities,
+      totalContributionScore,
+      averageContribution,
+      lastActivityDate,
+      progressPercentage,
+    };
   }
 }
 
