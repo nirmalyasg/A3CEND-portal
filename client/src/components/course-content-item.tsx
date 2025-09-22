@@ -23,7 +23,8 @@ import {
   Trash2,
   Play,
   Pause,
-  Square
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 interface ContentProgress {
@@ -67,9 +68,11 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
   
   // Progress tracking state
   const [watchTime, setWatchTime] = useState(0);
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isVideoVisible, setIsVideoVisible] = useState(false);
+  const [isTrackingActive, setIsTrackingActive] = useState(false);
   const [localProgress, setLocalProgress] = useState(0);
   const videoRef = useRef<HTMLIFrameElement>(null);
+  const videoContainerRef = useRef<HTMLDivElement>(null);
   const watchTimeIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastProgressUpdateRef = useRef(0);
   
@@ -136,10 +139,10 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
     }
   });
   
-  // Video tracking functions
+  // Automatic video tracking with intersection observer
   const startVideoTracking = () => {
     if (content.contentType === 'video' && !watchTimeIntervalRef.current) {
-      setIsVideoPlaying(true);
+      setIsTrackingActive(true);
       watchTimeIntervalRef.current = setInterval(() => {
         setWatchTime(prev => {
           const newTime = prev + 1;
@@ -164,12 +167,49 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
   };
   
   const stopVideoTracking = () => {
-    setIsVideoPlaying(false);
+    setIsTrackingActive(false);
     if (watchTimeIntervalRef.current) {
       clearInterval(watchTimeIntervalRef.current);
       watchTimeIntervalRef.current = null;
     }
   };
+
+  // Automatic video visibility tracking
+  useEffect(() => {
+    if (!videoContainerRef.current || content.contentType !== 'video') {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const isVisible = entry.isIntersecting && entry.intersectionRatio >= 0.6;
+          setIsVideoVisible(isVisible);
+          
+          if (isVisible && !isTrackingActive) {
+            // Auto-start tracking when video is 60% visible
+            startVideoTracking();
+            console.log(`Auto-started tracking video: ${content.title}`);
+          } else if (!isVisible && isTrackingActive) {
+            // Auto-stop tracking when video goes out of view
+            stopVideoTracking();
+            console.log(`Auto-stopped tracking video: ${content.title}, Watch time: ${watchTime} seconds`);
+          }
+        });
+      },
+      {
+        threshold: [0, 0.6, 1.0], // Track when 60% or more is visible
+        rootMargin: '-50px' // Require video to be clearly in view
+      }
+    );
+
+    observer.observe(videoContainerRef.current);
+
+    return () => {
+      observer.disconnect();
+      stopVideoTracking();
+    };
+  }, [content.contentType, content.title]);
   
   // Handle content access tracking
   const handleContentAccess = () => {
@@ -724,7 +764,10 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
           {/* Display embedded video for video content type */}
           {content.contentType === 'video' && content.url && (
             <div className="mt-4 w-full">
-              <div className="relative w-full pt-[56.25%] overflow-hidden rounded-lg shadow-md">
+              <div 
+                ref={videoContainerRef}
+                className="relative w-full pt-[56.25%] overflow-hidden rounded-lg shadow-md"
+              >
                 <iframe
                   ref={videoRef}
                   src={getEmbedUrl(content.url || '')}
@@ -741,29 +784,29 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                 ></iframe>
               </div>
               
-              {/* Video Controls and Info */}
+              {/* Automatic Video Tracking Status */}
               <div className="mt-3 bg-gray-50 p-3 rounded-lg space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      variant={isVideoPlaying ? "secondary" : "default"}
-                      size="sm"
-                      onClick={isVideoPlaying ? stopVideoTracking : startVideoTracking}
-                      className="text-xs"
-                      data-testid="button-video-tracking"
-                    >
-                      {isVideoPlaying ? (
-                        <>
-                          <Pause className="h-3 w-3 mr-1" />
-                          Stop Tracking
-                        </>
+                  <div className="flex items-center space-x-3">
+                    {/* Auto-tracking status indicator */}
+                    <div className="flex items-center space-x-2">
+                      {isTrackingActive ? (
+                        <div className="flex items-center text-green-600">
+                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse mr-2"></div>
+                          <span className="text-xs font-medium">Auto-tracking active</span>
+                        </div>
+                      ) : isVideoVisible ? (
+                        <div className="flex items-center text-blue-600">
+                          <Eye className="h-3 w-3 mr-2" />
+                          <span className="text-xs">Video visible</span>
+                        </div>
                       ) : (
-                        <>
-                          <Play className="h-3 w-3 mr-1" />
-                          Start Tracking
-                        </>
+                        <div className="flex items-center text-gray-500">
+                          <EyeOff className="h-3 w-3 mr-2" />
+                          <span className="text-xs">Scroll video into view to start tracking</span>
+                        </div>
                       )}
-                    </Button>
+                    </div>
                     
                     <Button
                       variant="outline"
@@ -775,27 +818,19 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                       Open in New Tab
                     </Button>
                   </div>
-                  
-                  <div className="text-xs text-gray-500">
-                    {isVideoPlaying ? (
-                      <span className="flex items-center text-blue-600">
-                        <Play className="h-3 w-3 mr-1 animate-pulse" />
-                        Tracking active
-                      </span>
-                    ) : (
-                      'Click "Start Tracking" while watching'
-                    )}
-                  </div>
                 </div>
                 
                 {/* Watch time display */}
-                {(currentProgress.watchTime > 0 || isVideoPlaying) && (
+                {(currentProgress.watchTime > 0 || watchTime > 0) && (
                   <div className="text-xs text-gray-600 bg-white p-2 rounded border">
                     <div className="flex items-center justify-between">
-                      <span>Watch time: {Math.floor((currentProgress.watchTime + watchTime) / 60)}m {(currentProgress.watchTime + watchTime) % 60}s</span>
-                      {isVideoPlaying && (
-                        <span className="text-blue-600 font-medium">Recording...</span>
+                      <span>Total watch time: {Math.floor((currentProgress.watchTime + watchTime) / 60)}m {(currentProgress.watchTime + watchTime) % 60}s</span>
+                      {isTrackingActive && (
+                        <span className="text-green-600 font-medium">⏱️ Recording...</span>
                       )}
+                    </div>
+                    <div className="text-xs text-gray-400 mt-1">
+                      Watch time is tracked automatically when video is visible
                     </div>
                   </div>
                 )}
