@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, queryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,6 +71,7 @@ const ACTIVITY_CONFIGS = {
 
 export default function ActivitiesPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
 
   // Fetch user activities
@@ -87,6 +90,34 @@ export default function ActivitiesPage() {
   const { data: weeklySummary } = useQuery({
     queryKey: ["/api/activity-tracking/summary/week"],
     enabled: !!user?.id,
+  });
+
+  // AI Processing mutation
+  const aiProcessingMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/activity-tracking/process-pending-activities', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "AI Processing Complete!",
+        description: `Successfully processed ${data.data?.totalProcessed || 0} activities with intelligent goal connections.`,
+        variant: "default"
+      });
+      
+      // Refresh the goal mappings to show new AI connections
+      queryClient.invalidateQueries({ queryKey: ["/api/activity-tracking/goal-mappings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/activity-tracking/activities"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "AI Processing Failed",
+        description: error.message || "Unable to process activities with AI",
+        variant: "destructive"
+      });
+    },
   });
 
   // Extract the actual data arrays from the API responses
@@ -346,12 +377,46 @@ export default function ActivitiesPage() {
           </TabsContent>
 
           <TabsContent value="goal-links" className="space-y-4">
+            {/* AI Processing Trigger */}
+            <Card className="border-dashed border-2 border-orange-200 bg-orange-50">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-orange-900 mb-1">
+                      Generate Intelligent Goal Connections
+                    </h3>
+                    <p className="text-sm text-orange-700">
+                      Let AI analyze your activities and automatically create smart connections to your development goals
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => aiProcessingMutation.mutate()}
+                    disabled={aiProcessingMutation.isPending}
+                    className="ml-4 bg-orange-600 hover:bg-orange-700"
+                    data-testid="button-process-ai"
+                  >
+                    {aiProcessingMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="h-4 w-4 mr-2" />
+                        Process with AI
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Goal Connections View */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
-                  <Zap className="h-5 w-5 mr-2 text-yellow-500" />
-                  AI-Generated Goal Connections
+                  <Brain className="h-5 w-5 mr-2 text-blue-500" />
+                  Current AI Goal Connections
                 </CardTitle>
                 <p className="text-sm text-gray-600">
                   See how your activities automatically contribute to your development goals through AI analysis
