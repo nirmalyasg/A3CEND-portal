@@ -305,6 +305,31 @@ router.post("/goal-mapping", requireAuth, async (req, res) => {
   }
 });
 
+// Get all goal-activity mappings for the current user
+router.get("/goal-mappings", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const mappings = await storage.getAllGoalActivityMappingsForUser(userId);
+    
+    res.json({
+      success: true,
+      data: mappings,
+      count: mappings.length
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching user goal mappings:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch goal mappings",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
 // Get goal-activity mappings for a specific goal
 router.get("/goal/:goalId/mappings", requireAuth, async (req, res) => {
   try {
