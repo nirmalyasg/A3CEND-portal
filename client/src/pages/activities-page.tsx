@@ -72,13 +72,13 @@ export default function ActivitiesPage() {
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
 
   // Fetch user activities
-  const { data: activities, isLoading: isLoadingActivities } = useQuery<UserActivity[]>({
+  const { data: activitiesResponse, isLoading: isLoadingActivities } = useQuery<{success: boolean; data: UserActivity[]}>({
     queryKey: ["/api/activity-tracking/activities"],
     enabled: !!user?.id,
   });
 
   // Fetch goal mappings for activities
-  const { data: goalMappings, isLoading: isLoadingMappings } = useQuery<GoalMapping[]>({
+  const { data: goalMappingsResponse, isLoading: isLoadingMappings } = useQuery<{success: boolean; data: GoalMapping[]}>({
     queryKey: ["/api/activity-tracking/goal-mappings"],
     enabled: !!user?.id,
   });
@@ -88,6 +88,10 @@ export default function ActivitiesPage() {
     queryKey: ["/api/activity-tracking/summary/week"],
     enabled: !!user?.id,
   });
+
+  // Extract the actual data arrays from the API responses
+  const activities = activitiesResponse?.data || [];
+  const goalMappings = goalMappingsResponse?.data || [];
 
   // Combine activities with their goal mappings
   const activitiesWithGoals: ActivityWithGoals[] = (activities || []).map(activity => ({
