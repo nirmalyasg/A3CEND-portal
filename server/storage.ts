@@ -14708,18 +14708,7 @@ Format your response as a structured JSON with the following fields:
   }
 
   async getAllGoalActivityMappingsForUser(userId: number): Promise<GoalActivityMapping[]> {
-    return await db.select({
-      id: goalActivityMappings.id,
-      goalId: goalActivityMappings.goalId,
-      activityId: goalActivityMappings.activityId,
-      connectionReason: goalActivityMappings.connectionReason,
-      confidenceScore: goalActivityMappings.confidenceScore,
-      contributionScore: goalActivityMappings.contributionScore,
-      aiInsights: goalActivityMappings.aiInsights,
-      mappedAt: goalActivityMappings.mappedAt,
-      createdAt: goalActivityMappings.createdAt,
-      updatedAt: goalActivityMappings.updatedAt
-    })
+    return await db.select()
       .from(goalActivityMappings)
       .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
       .where(eq(userActivities.userId, userId))
