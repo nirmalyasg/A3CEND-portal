@@ -1131,6 +1131,15 @@ export interface IStorage {
   getNextActivitiesForAIProcessing(limit?: number): Promise<ActivityAIProcessingQueue[]>;
   updateAIProcessingQueueStatus(id: number, status: string, error?: string): Promise<ActivityAIProcessingQueue>;
   markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity>;
+
+  // Additional Activity Methods for AI Service
+  getUserActivityById(activityId: number): Promise<UserActivity | undefined>;
+  
+  // Development Goal Methods for AI Service
+  getDevelopmentGoalById(goalId: number): Promise<typeof developmentGoals.$inferSelect | undefined>;
+  getDevelopmentPlansByUserId(userId: number): Promise<Array<typeof developmentPlans.$inferSelect & {goals?: Array<typeof developmentGoals.$inferSelect>}>>;
+  updateDevelopmentGoalProgress(goalId: number, progress: number): Promise<typeof developmentGoals.$inferSelect>;
+  updateDevelopmentGoalStatus(goalId: number, status: string): Promise<typeof developmentGoals.$inferSelect>;
   
   // Activity Analytics Methods
   getUserActivitySummary(userId: number, period: 'day' | 'week' | 'month'): Promise<{
@@ -14761,6 +14770,77 @@ Format your response as a structured JSON with the following fields:
         updatedAt: new Date(),
       })
       .where(eq(userActivities.id, activityId))
+      .returning();
+    return updated;
+  }
+
+  // Additional Activity Methods for AI Service
+  async getUserActivityById(activityId: number): Promise<UserActivity | undefined> {
+    const [activity] = await db.select()
+      .from(userActivities)
+      .where(eq(userActivities.id, activityId))
+      .limit(1);
+    return activity;
+  }
+
+  // Development Goal Methods for AI Service
+  async getDevelopmentGoalById(goalId: number): Promise<typeof developmentGoals.$inferSelect | undefined> {
+    const [goal] = await db.select()
+      .from(developmentGoals)
+      .where(eq(developmentGoals.id, goalId))
+      .limit(1);
+    return goal;
+  }
+
+  async getDevelopmentPlansByUserId(userId: number): Promise<Array<typeof developmentPlans.$inferSelect & {goals?: Array<typeof developmentGoals.$inferSelect>}>> {
+    try {
+      // Get user's development plans
+      const plans = await db.select()
+        .from(developmentPlans)
+        .where(eq(developmentPlans.userId, userId))
+        .orderBy(desc(developmentPlans.createdAt));
+
+      // Get goals for each plan
+      const plansWithGoals = await Promise.all(
+        plans.map(async (plan) => {
+          const goals = await db.select()
+            .from(developmentGoals)
+            .where(eq(developmentGoals.planId, plan.id))
+            .orderBy(desc(developmentGoals.createdAt));
+          
+          return {
+            ...plan,
+            goals
+          };
+        })
+      );
+
+      return plansWithGoals;
+    } catch (error) {
+      console.error(`[Storage] Error fetching development plans for user ${userId}:`, error);
+      return [];
+    }
+  }
+
+  async updateDevelopmentGoalProgress(goalId: number, progress: number): Promise<typeof developmentGoals.$inferSelect> {
+    const [updated] = await db.update(developmentGoals)
+      .set({
+        progress: Math.min(Math.max(progress, 0), 1), // Clamp between 0 and 1
+        updatedAt: new Date(),
+      })
+      .where(eq(developmentGoals.id, goalId))
+      .returning();
+    return updated;
+  }
+
+  async updateDevelopmentGoalStatus(goalId: number, status: string): Promise<typeof developmentGoals.$inferSelect> {
+    const [updated] = await db.update(developmentGoals)
+      .set({
+        status: status as any,
+        updatedAt: new Date(),
+        ...(status === 'completed' ? { completedAt: new Date() } : {})
+      })
+      .where(eq(developmentGoals.id, goalId))
       .returning();
     return updated;
   }

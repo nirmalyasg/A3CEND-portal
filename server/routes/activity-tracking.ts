@@ -3,6 +3,11 @@ import { storage } from "../storage";
 import { requireAuth, requireCoach } from "../middleware/auth";
 import { insertUserActivitySchema, insertGoalActivityMappingSchema } from "@shared/schema";
 import { z } from "zod";
+import { 
+  processActivityImmediate, 
+  processActivityQueue, 
+  getGoalActivityInsights 
+} from "../services/activity-ai-service";
 
 // Validation schemas for query parameters
 const goalIdSchema = z.object({
@@ -257,6 +262,22 @@ router.post("/goal-mapping", requireAuth, async (req, res) => {
       return res.status(403).json({
         success: false,
         message: "Access denied. You do not have permission to create mappings for this goal."
+      });
+    }
+
+    // SECURITY: Verify activity ownership before creating mapping
+    const activity = await storage.getUserActivityById(validated.activityId);
+    if (!activity) {
+      return res.status(404).json({
+        success: false,
+        message: "Activity not found."
+      });
+    }
+    
+    if (activity.userId !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. This activity does not belong to you."
       });
     }
 
@@ -553,6 +574,118 @@ router.patch("/activity/:activityId/ai-processed", requireAuth, async (req, res)
       success: false,
       message: "Failed to mark activity as AI processed",
       error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// AI Processing Endpoints
+
+// Process activity immediately with AI
+router.post("/process-activity/:activityId", requireAuth, async (req, res) => {
+  try {
+    const activityId = Number(req.params.activityId);
+    if (isNaN(activityId)) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid activity ID"
+      });
+    }
+
+    // Verify activity ownership
+    const activity = await storage.getUserActivityById(activityId);
+    if (!activity) {
+      return res.status(404).json({
+        success: false,
+        error: "Activity not found"
+      });
+    }
+
+    if (activity.userId !== req.user!.id) {
+      return res.status(403).json({
+        success: false,
+        error: "Access denied. This activity does not belong to you."
+      });
+    }
+
+    const result = await processActivityImmediate(req.user!.id, activityId);
+    
+    res.json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    console.error('[API] Error processing activity:', error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to process activity"
+    });
+  }
+});
+
+// Process AI queue (admin only)
+router.post("/process-queue", requireCoach, async (req, res) => {
+  try {
+    const { limit = 10 } = req.body;
+    
+    const result = await processActivityQueue(limit);
+    
+    res.json({
+      success: true,
+      data: result,
+      message: `Processed ${result.processed} activities, ${result.errors} failed`
+    });
+  } catch (error) {
+    console.error('[API] Error processing AI queue:', error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to process queue"
+    });
+  }
+});
+
+// Get goal activity insights
+router.get("/goal-insights/:goalId", requireAuth, async (req, res) => {
+  try {
+    const goalId = Number(req.params.goalId);
+    if (isNaN(goalId)) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid goal ID"
+      });
+    }
+
+    // Verify goal ownership by checking if it belongs to user's plans
+    const goal = await storage.getDevelopmentGoalById(goalId);
+    if (!goal) {
+      return res.status(404).json({
+        success: false,
+        error: "Goal not found"
+      });
+    }
+
+    // Get the goal's plan to verify ownership
+    const userPlans = await storage.getDevelopmentPlansByUserId(req.user!.id);
+    const userGoals = userPlans.flatMap(plan => plan.goals || []);
+    const hasAccess = userGoals.some(userGoal => userGoal.id === goalId);
+
+    if (!hasAccess) {
+      return res.status(403).json({
+        success: false,
+        error: "Access denied. This goal does not belong to you."
+      });
+    }
+
+    const insights = await getGoalActivityInsights(goalId);
+    
+    res.json({
+      success: true,
+      data: insights
+    });
+  } catch (error) {
+    console.error('[API] Error getting goal insights:', error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to get goal insights"
     });
   }
 });
