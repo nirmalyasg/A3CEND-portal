@@ -59,7 +59,7 @@ console.log(`⚡ OpenAI API Configuration Status: ${openaiKeyValid ? 'VALID' : '
 // Initialize OpenAI with API key from environment variable with error handling
 let openai: OpenAI;
 try {
-  console.log('🔄 Initializing OpenAI client...',process.env.OPENAI_API_KEY);
+  console.log('🔄 Initializing OpenAI client...');
   openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY
   });
