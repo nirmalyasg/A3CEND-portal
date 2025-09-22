@@ -116,7 +116,20 @@ export default function ActivitiesPage() {
   };
 
   const formatTimestamp = (timestamp: string) => {
-    return format(new Date(timestamp), "MMM d, yyyy 'at' h:mm a");
+    if (!timestamp) {
+      return "Date not available";
+    }
+    
+    try {
+      const date = new Date(timestamp);
+      if (isNaN(date.getTime())) {
+        return "Invalid date";
+      }
+      return format(date, "MMM d, yyyy 'at' h:mm a");
+    } catch (error) {
+      console.warn("Error formatting timestamp:", timestamp, error);
+      return "Date not available";
+    }
   };
 
   if (isLoadingActivities || isLoadingMappings) {
