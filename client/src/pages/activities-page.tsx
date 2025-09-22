@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, queryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -62,7 +62,7 @@ interface ActivityWithGoals extends UserActivity {
 // Activity type configurations
 const ACTIVITY_CONFIGS = {
   login: { icon: Users, color: "bg-blue-100 text-blue-800", label: "Login" },
-  course_completion: { icon: BookOpen, color: "bg-green-100 text-green-800", label: "Course Completed" },
+  course_complete: { icon: BookOpen, color: "bg-green-100 text-green-800", label: "Course Completed" },
   assessment_complete: { icon: CheckCircle, color: "bg-purple-100 text-purple-800", label: "Assessment Completed" },
   webinar_attend: { icon: Video, color: "bg-orange-100 text-orange-800", label: "Webinar Attended" },
   webinar_complete: { icon: Video, color: "bg-orange-100 text-orange-800", label: "Webinar Completed" },
@@ -72,6 +72,7 @@ const ACTIVITY_CONFIGS = {
 export default function ActivitiesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
 
   // Fetch user activities
@@ -107,9 +108,10 @@ export default function ActivitiesPage() {
         variant: "default"
       });
       
-      // Refresh the goal mappings to show new AI connections
+      // Refresh the goal mappings and activity data to show new AI connections
       queryClient.invalidateQueries({ queryKey: ["/api/activity-tracking/goal-mappings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/activity-tracking/activities"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/activity-tracking/summary/week"] });
     },
     onError: (error: any) => {
       toast({
@@ -191,7 +193,7 @@ export default function ActivitiesPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-gray-600">This Week</p>
-                    <p className="text-2xl font-bold">{weeklySummary.totalActivities || 0}</p>
+                    <p className="text-2xl font-bold">{weeklySummary?.data?.totalActivities || 0}</p>
                   </div>
                   <Activity className="h-8 w-8 text-blue-500" />
                 </div>
@@ -203,7 +205,7 @@ export default function ActivitiesPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-gray-600">Goals Updated</p>
-                    <p className="text-2xl font-bold">{weeklySummary.goalsUpdated || 0}</p>
+                    <p className="text-2xl font-bold">{weeklySummary?.data?.goalsUpdated || 0}</p>
                   </div>
                   <Target className="h-8 w-8 text-green-500" />
                 </div>
@@ -215,7 +217,7 @@ export default function ActivitiesPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-gray-600">Learning Hours</p>
-                    <p className="text-2xl font-bold">{Math.round((weeklySummary.totalDuration || 0) / 60)}</p>
+                    <p className="text-2xl font-bold">{Math.round((weeklySummary?.data?.totalDuration || 0) / 60)}</p>
                   </div>
                   <Clock className="h-8 w-8 text-purple-500" />
                 </div>
