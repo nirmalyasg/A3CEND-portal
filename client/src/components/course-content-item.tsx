@@ -826,6 +826,20 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                       )}
                     </div>
                     
+                    {/* Manual pause button for when video is paused but still tracking */}
+                    {isTrackingActive && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={stopVideoTracking}
+                        className="text-xs text-orange-600 hover:text-orange-700"
+                        data-testid="button-pause-tracking"
+                      >
+                        <Pause className="h-3 w-3 mr-1" />
+                        Pause Tracking
+                      </Button>
+                    )}
+                    
                     <Button
                       variant="outline"
                       size="sm"
@@ -848,7 +862,7 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                       )}
                     </div>
                     <div className="text-xs text-gray-400 mt-1">
-                      Watch time is tracked automatically when video is visible
+                      Watch time is tracked automatically when video is visible. If the video is paused, click "Pause Tracking" to stop.
                     </div>
                   </div>
                 )}
