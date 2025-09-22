@@ -2492,11 +2492,10 @@ export const goalActivityMappings = pgTable("goal_activity_mappings", {
     .notNull()
     .references(() => userActivities.id),
   contributionScore: integer("contribution_score").notNull().default(0), // 0-100 how much this activity contributes to goal progress
-  aiConfidence: integer("ai_confidence").notNull().default(0), // 0-100 confidence in the mapping
-  isManuallyApproved: boolean("is_manually_approved").default(false),
+  confidenceScore: integer("confidence_score").notNull().default(0), // 0-100 confidence in the mapping
+  relevanceReason: text("relevance_reason"), // AI-generated reason for the connection
   approvedBy: integer("approved_by").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
 });
 
 // AI Processing Queue for Activities
@@ -3689,6 +3688,10 @@ export const scenarios = pgTable("scenarios", {
   avatarName: varchar("avatar_name"),
   avatarRole: varchar("avatar_role"),
   difficulty: text("difficulty"),
+});
+export const scenarioSkills = pgTable("scenario_skills", {
+  scenarioId: integer("scenario_id").references(() => scenarios.id).notNull(),
+  skillId: integer("skill_id").references(() => skills.id).notNull(),
 });
 export const assessmentRecommendedScenarios = pgTable(
   "assessment_recommended_scenarios",
