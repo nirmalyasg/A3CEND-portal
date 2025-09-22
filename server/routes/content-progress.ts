@@ -232,7 +232,7 @@ async function getContentProgressForCourse(courseId: number, employeeId: string)
           and(
             eq(learningPathComponentProgress.employeeId, employeeId),
             eq(learningPathComponentProgress.componentType, 'content'),
-            eq(learningPathComponentProgress.componentId, content.id)
+            eq(learningPathComponentProgress.componentId, String(content.id))
           )
         );
 
@@ -344,7 +344,7 @@ async function updateCourseProgress(courseId: number, employeeId: string) {
           and(
             eq(learningPathComponentProgress.employeeId, employeeId),
             eq(learningPathComponentProgress.componentType, 'content'),
-            eq(learningPathComponentProgress.componentId, content.id)
+            eq(learningPathComponentProgress.componentId, String(content.id))
           )
         );
       
