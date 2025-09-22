@@ -186,14 +186,15 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
           const isVisible = entry.isIntersecting && entry.intersectionRatio >= 0.6;
           setIsVideoVisible(isVisible);
           
-          if (isVisible && !isTrackingActive) {
-            // Auto-start tracking when video is 60% visible
+          // Use watchTimeIntervalRef to check active state instead of stale React state
+          if (isVisible && !watchTimeIntervalRef.current) {
+            // Auto-start tracking when video is 60% visible and not already tracking
             startVideoTracking();
             console.log(`Auto-started tracking video: ${content.title}`);
-          } else if (!isVisible && isTrackingActive) {
-            // Auto-stop tracking when video goes out of view
+          } else if (!isVisible && watchTimeIntervalRef.current) {
+            // Auto-stop tracking when video goes out of view and currently tracking
             stopVideoTracking();
-            console.log(`Auto-stopped tracking video: ${content.title}, Watch time: ${watchTime} seconds`);
+            console.log(`Auto-stopped tracking video: ${content.title}`);
           }
         });
       },
@@ -210,6 +211,23 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
       stopVideoTracking();
     };
   }, [content.contentType, content.title]);
+  
+  // Handle page visibility changes to pause tracking when tab is not active
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden && watchTimeIntervalRef.current) {
+        // Pause tracking when tab becomes hidden
+        stopVideoTracking();
+        console.log(`Paused video tracking due to tab becoming hidden: ${content.title}`);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [content.title]);
   
   // Handle content access tracking
   const handleContentAccess = () => {
@@ -637,10 +655,10 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
               {content.contentType === 'video' && currentProgress.watchTime > 0 && (
                 <div className="text-xs text-gray-500">
                   Watch time: {Math.floor(currentProgress.watchTime / 60)}m {currentProgress.watchTime % 60}s
-                  {isVideoPlaying && (
+                  {isTrackingActive && (
                     <span className="ml-2 inline-flex items-center">
-                      <Play className="h-3 w-3 mr-1 text-blue-500" />
-                      Playing
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse mr-1"></div>
+                      Auto-tracking
                     </span>
                   )}
                 </div>
