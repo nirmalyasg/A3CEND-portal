@@ -1,0 +1,560 @@
+import { Router } from "express";
+import { storage } from "../storage";
+import { requireAuth, requireCoach } from "../middleware/auth";
+import { insertUserActivitySchema, insertGoalActivityMappingSchema } from "@shared/schema";
+import { z } from "zod";
+
+// Validation schemas for query parameters
+const goalIdSchema = z.object({
+  goalId: z.coerce.number().int().positive()
+});
+
+const activityTypeSchema = z.object({
+  activityType: z.enum([
+    "login", "logout", "course_start", "course_complete", "course_progress",
+    "assessment_start", "assessment_complete", "webinar_attend", "webinar_complete",
+    "coaching_session_attend", "goal_created", "goal_updated", "goal_completed",
+    "profile_updated", "learning_path_enrolled", "learning_path_completed",
+    "content_viewed", "content_downloaded", "practice_session", "reflection_entry",
+    "peer_interaction", "mentor_session", "skill_assessment", "feedback_given",
+    "feedback_received", "badge_earned", "milestone_reached", "study_group_join",
+    "study_group_participate", "forum_post", "forum_comment", "search_activity",
+    "recommendation_followed", "reminder_set", "reminder_completed", "note_created",
+    "note_updated", "calendar_event_created", "calendar_event_attended", "other"
+  ])
+});
+
+const dateRangeSchema = z.object({
+  startDate: z.string().refine((date) => !isNaN(new Date(date).getTime()), {
+    message: "Invalid start date format"
+  }).transform((date) => new Date(date)),
+  endDate: z.string().refine((date) => !isNaN(new Date(date).getTime()), {
+    message: "Invalid end date format"
+  }).transform((date) => new Date(date))
+});
+
+const limitSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50)
+});
+
+const periodSchema = z.object({
+  period: z.enum(["day", "week", "month"])
+});
+
+// Helper function to check if user has access to a goal
+async function checkGoalAccess(userId: number, goalId: number): Promise<boolean> {
+  try {
+    const goal = await storage.getDevelopmentGoal(goalId);
+    if (!goal) return false;
+    
+    // Check if user owns the goal
+    if (goal.userId === userId) return true;
+    
+    // Check if user is a coach with access to this learner's goals
+    // This would need additional implementation based on your coach-learner relationship model
+    // For now, only allow goal owners
+    return false;
+  } catch (error) {
+    console.error("[Activity Tracking] Error checking goal access:", error);
+    return false;
+  }
+}
+
+const router = Router();
+
+// ===============================
+// User Activity Tracking Routes
+// ===============================
+
+// Track a new user activity
+router.post("/activity", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = insertUserActivitySchema.parse({
+      ...req.body,
+      userId,
+    });
+
+    const activity = await storage.createUserActivity(validated);
+    
+    res.json({
+      success: true,
+      data: activity,
+      message: "Activity tracked successfully"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error creating activity:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid activity data",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to track activity",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get user activities with pagination
+router.get("/activities", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = limitSchema.parse(req.query);
+    const activities = await storage.getUserActivities(userId, validated.limit);
+    
+    res.json({
+      success: true,
+      data: activities,
+      count: activities.length
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching activities:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid limit parameter",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch activities",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get user activities by type
+router.get("/activities/type/:activityType", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = activityTypeSchema.parse(req.params);
+    const activities = await storage.getUserActivitiesByType(userId, validated.activityType);
+    
+    res.json({
+      success: true,
+      data: activities,
+      count: activities.length,
+      activityType: validated.activityType
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching activities by type:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid activity type",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch activities by type",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get user activities by date range
+router.get("/activities/date-range", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = dateRangeSchema.parse(req.query);
+    const activities = await storage.getUserActivitiesByDateRange(userId, validated.startDate, validated.endDate);
+    
+    res.json({
+      success: true,
+      data: activities,
+      count: activities.length,
+      dateRange: { startDate: validated.startDate, endDate: validated.endDate }
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching activities by date range:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid date format. Use ISO date strings.",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch activities by date range",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get user activity summary for a period
+router.get("/summary/:period", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = periodSchema.parse(req.params);
+    const summary = await storage.getUserActivitySummary(userId, validated.period);
+    
+    res.json({
+      success: true,
+      data: summary,
+      period: validated.period
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching activity summary:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid period. Must be 'day', 'week', or 'month'.",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch activity summary",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// ===============================
+// Goal-Activity Mapping Routes
+// ===============================
+
+// Create goal-activity mapping
+router.post("/goal-mapping", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = insertGoalActivityMappingSchema.parse(req.body);
+    
+    // Check if user has access to this goal
+    const hasAccess = await checkGoalAccess(userId, validated.goalId);
+    if (!hasAccess) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You do not have permission to create mappings for this goal."
+      });
+    }
+
+    const mapping = await storage.createGoalActivityMapping(validated);
+    
+    res.json({
+      success: true,
+      data: mapping,
+      message: "Goal-activity mapping created successfully"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error creating goal mapping:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid mapping data",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to create goal-activity mapping",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get goal-activity mappings for a specific goal
+router.get("/goal/:goalId/mappings", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = goalIdSchema.parse(req.params);
+    const goalId = validated.goalId;
+    
+    // Check if user has access to this goal
+    const hasAccess = await checkGoalAccess(userId, goalId);
+    if (!hasAccess) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You do not have permission to view this goal's mappings."
+      });
+    }
+
+    const mappings = await storage.getGoalActivityMappings(goalId);
+    
+    res.json({
+      success: true,
+      data: mappings,
+      count: mappings.length,
+      goalId
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching goal mappings:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid goal ID",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch goal mappings",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get goal progress from activities
+router.get("/goal/:goalId/progress", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = goalIdSchema.parse(req.params);
+    const goalId = validated.goalId;
+    
+    // Check if user has access to this goal
+    const hasAccess = await checkGoalAccess(userId, goalId);
+    if (!hasAccess) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You do not have permission to view this goal's progress."
+      });
+    }
+
+    const progress = await storage.getGoalProgressFromActivities(goalId);
+    
+    res.json({
+      success: true,
+      data: progress,
+      goalId
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching goal progress:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid goal ID",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch goal progress",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Bulk create goal-activity mappings
+router.post("/goal-mappings/bulk", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const mappingsData = z.array(insertGoalActivityMappingSchema).parse(req.body.mappings);
+    
+    // Check access for all goals being mapped
+    const goalIds = [...new Set(mappingsData.map(m => m.goalId))];
+    for (const goalId of goalIds) {
+      const hasAccess = await checkGoalAccess(userId, goalId);
+      if (!hasAccess) {
+        return res.status(403).json({
+          success: false,
+          message: `Access denied. You do not have permission to create mappings for goal ID ${goalId}.`
+        });
+      }
+    }
+
+    const mappings = await storage.bulkCreateGoalActivityMappings(mappingsData);
+    
+    res.json({
+      success: true,
+      data: mappings,
+      count: mappings.length,
+      message: "Goal-activity mappings created successfully"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error creating bulk goal mappings:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid mapping data",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to create goal-activity mappings",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// ===============================
+// AI Processing Queue Routes
+// ===============================
+
+// Get next activities for AI processing (ADMIN/SYSTEM ONLY)
+router.get("/ai-queue/next", requireAuth, async (req, res) => {
+  try {
+    // Restrict to admin users only - check user type
+    const userType = req.user?.userType;
+    if (userType !== 'admin' && userType !== 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. This endpoint is restricted to administrators."
+      });
+    }
+
+    const validated = limitSchema.parse(req.query);
+    const activities = await storage.getNextActivitiesForAIProcessing(validated.limit);
+    
+    res.json({
+      success: true,
+      data: activities,
+      count: activities.length
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching AI queue:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid limit parameter",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch AI processing queue",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Update AI processing status (ADMIN/SYSTEM ONLY)
+router.patch("/ai-queue/:queueId/status", requireAuth, async (req, res) => {
+  try {
+    // Restrict to admin users only
+    const userType = req.user?.userType;
+    if (userType !== 'admin' && userType !== 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. This endpoint is restricted to administrators."
+      });
+    }
+
+    const queueIdSchema = z.object({
+      queueId: z.string().transform((val) => {
+        const num = parseInt(val);
+        if (isNaN(num) || num <= 0) {
+          throw new Error("Invalid queue ID");
+        }
+        return num;
+      })
+    });
+    
+    const validated = queueIdSchema.parse(req.params);
+    const { status, error } = req.body;
+    const updatedQueue = await storage.updateAIProcessingQueueStatus(validated.queueId, status, error);
+    
+    res.json({
+      success: true,
+      data: updatedQueue,
+      message: "AI processing status updated"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error updating AI queue status:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid queue ID",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to update AI processing status",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Mark activity as AI processed (ADMIN/SYSTEM ONLY)
+router.patch("/activity/:activityId/ai-processed", requireAuth, async (req, res) => {
+  try {
+    // Restrict to admin users only
+    const userType = req.user?.userType;
+    if (userType !== 'admin' && userType !== 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. This endpoint is restricted to administrators."
+      });
+    }
+
+    const activityIdSchema = z.object({
+      activityId: z.string().transform((val) => {
+        const num = parseInt(val);
+        if (isNaN(num) || num <= 0) {
+          throw new Error("Invalid activity ID");
+        }
+        return num;
+      })
+    });
+    
+    const validated = activityIdSchema.parse(req.params);
+    const { insights } = req.body;
+    const updatedActivity = await storage.markActivityAsAIProcessed(validated.activityId, insights);
+    
+    res.json({
+      success: true,
+      data: updatedActivity,
+      message: "Activity marked as AI processed"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error marking activity as AI processed:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid activity ID",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to mark activity as AI processed",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+export const activityTrackingRouter = router;

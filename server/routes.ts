@@ -124,6 +124,7 @@ import { getFileContentFromS3 } from "./utils/s3";
 import { feedbackRouter } from "./routes/feedback";
 import engagementManagementRouter from "./routes/engagement-management";
 import coachingCompaniesRouter from "./routes/coaching-companies";
+import { activityTrackingRouter } from "./routes/activity-tracking";
 import { coachingCompanyNotesRouter } from "./routes/coaching-company-notes";
 import coachingCompanyManagementRouter from "./routes/coaching-company-management";
 import { paymentGatewayRouter } from "./routes/payment-gateway"; // Payment gateway integration routes
@@ -237,6 +238,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes
+  app.use("/api/activity-tracking", activityTrackingRouter); // Activity tracking routes
   // Mount 360 assessment router - adding path parameter to avoid Express path collision
   app.use(
     "/api/assessments-360",
