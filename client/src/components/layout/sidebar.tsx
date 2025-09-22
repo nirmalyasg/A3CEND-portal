@@ -28,7 +28,8 @@ import {
   Clock,
   UserCircle,
   User,
-  Target
+  Target,
+  Activity
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,11 @@ const navItems: NavItemType[] = [
     title: "My Development Plan",
     icon: Target,
     href: "/development-plan",
+  },
+  {
+    title: "My Activities",
+    icon: Activity,
+    href: "/activities",
   },
   {
     title: "Skills & Competencies",

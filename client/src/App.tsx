@@ -83,6 +83,7 @@ import ActionDetailsPage from "@/pages/coaching/action-details";
 import NotFound from "@/pages/not-found";
 import UserProfile from "@/pages/user-profile";
 import DevelopmentPlanPage from "@/pages/development-plan-page";
+import ActivitiesPage from "@/pages/activities-page";
 import EmployeeManagementPage from "@/pages/employee-management";
 import EmployeeCohorts from "@/pages/employee-cohorts";
 import EmployeeCohortDetails from "@/pages/employee-cohort-details";
@@ -661,6 +662,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <DevelopmentPlanDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/activities"
+        element={
+          <ProtectedRoute>
+            <ActivitiesPage />
           </ProtectedRoute>
         }
       />
