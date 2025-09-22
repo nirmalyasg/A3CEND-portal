@@ -313,14 +313,14 @@ export default function ActivitiesPage() {
                                     <div key={mapping.id} className="bg-blue-50 border border-blue-200 rounded p-3">
                                       <div className="flex items-center justify-between mb-2">
                                         <span className="font-medium text-blue-900">
-                                          {mapping.goal?.title || `Goal #${mapping.goalId}`}
+                                          {mapping.goalTitle || `Goal #${mapping.goalId}`}
                                         </span>
                                         <div className="flex items-center space-x-2">
                                           <Badge variant="outline" className="text-xs bg-white">
-                                            {mapping.relevanceScore}% relevance
+                                            {mapping.confidenceScore || 0}% confidence
                                           </Badge>
                                           <Badge variant="outline" className="text-xs bg-white">
-                                            +{mapping.progressContribution}% progress
+                                            +{mapping.contributionScore || 0}% progress
                                           </Badge>
                                         </div>
                                       </div>
@@ -377,17 +377,17 @@ export default function ActivitiesPage() {
                           <div className="flex items-start justify-between mb-3">
                             <div>
                               <h3 className="font-semibold text-gray-900 mb-1">
-                                {mapping.goal?.title || `Development Goal #${mapping.goalId}`}
+                                {mapping.goalTitle || `Development Goal #${mapping.goalId}`}
                               </h3>
                               <p className="text-sm text-gray-600">
-                                {mapping.goal?.description}
+                                {mapping.goalDescription}
                               </p>
                             </div>
                             <Badge 
-                              variant={mapping.goal?.priority === 'high' ? 'destructive' : 'secondary'}
+                              variant={mapping.goalPriority === 'high' ? 'destructive' : 'secondary'}
                               className="ml-2"
                             >
-                              {mapping.goal?.priority || 'medium'} priority
+                              {mapping.goalPriority || 'medium'} priority
                             </Badge>
                           </div>
                           
@@ -403,28 +403,28 @@ export default function ActivitiesPage() {
                           
                           <div className="grid grid-cols-3 gap-4 mb-3">
                             <div className="text-center">
-                              <div className="text-lg font-bold text-blue-600">{mapping.relevanceScore}%</div>
-                              <div className="text-xs text-gray-500">Relevance</div>
+                              <div className="text-lg font-bold text-blue-600">{mapping.confidenceScore || 0}%</div>
+                              <div className="text-xs text-gray-500">Confidence</div>
                             </div>
                             <div className="text-center">
-                              <div className="text-lg font-bold text-green-600">+{mapping.progressContribution}%</div>
+                              <div className="text-lg font-bold text-green-600">+{mapping.contributionScore || 0}%</div>
                               <div className="text-xs text-gray-500">Progress</div>
                             </div>
                             <div className="text-center">
                               <div className="text-lg font-bold text-purple-600">
-                                {mapping.mappingSource === 'ai_generated' ? 'AI' : 'Manual'}
+                                AI
                               </div>
                               <div className="text-xs text-gray-500">Source</div>
                             </div>
                           </div>
                           
-                          {mapping.aiInsights && (
+                          {mapping.relevanceReason && (
                             <div className="bg-blue-50 border border-blue-200 rounded p-3">
                               <div className="flex items-start space-x-2">
                                 <Brain className="h-4 w-4 text-blue-600 mt-0.5" />
                                 <div>
                                   <div className="text-sm font-medium text-blue-800 mb-1">AI Insight:</div>
-                                  <p className="text-sm text-blue-700">{mapping.aiInsights}</p>
+                                  <p className="text-sm text-blue-700">{mapping.relevanceReason}</p>
                                 </div>
                               </div>
                             </div>

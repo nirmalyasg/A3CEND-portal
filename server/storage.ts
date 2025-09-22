@@ -14707,10 +14707,28 @@ Format your response as a structured JSON with the following fields:
       .orderBy(desc(goalActivityMappings.createdAt));
   }
 
-  async getAllGoalActivityMappingsForUser(userId: number): Promise<GoalActivityMapping[]> {
-    return await db.select()
+  async getAllGoalActivityMappingsForUser(userId: number): Promise<any[]> {
+    return await db.select({
+      id: goalActivityMappings.id,
+      goalId: goalActivityMappings.goalId,
+      activityId: goalActivityMappings.activityId,
+      confidenceScore: goalActivityMappings.confidenceScore,
+      contributionScore: goalActivityMappings.contributionScore,
+      relevanceReason: goalActivityMappings.relevanceReason,
+      approvedBy: goalActivityMappings.approvedBy,
+      createdAt: goalActivityMappings.createdAt,
+      // Goal details
+      goalTitle: developmentGoals.title,
+      goalDescription: developmentGoals.description,
+      goalPriority: developmentGoals.priority,
+      goalStatus: developmentGoals.status,
+      // Activity details
+      activityType: userActivities.activityType,
+      activityDescription: userActivities.description
+    })
       .from(goalActivityMappings)
       .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
+      .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
       .where(eq(userActivities.userId, userId))
       .orderBy(desc(goalActivityMappings.createdAt));
   }
