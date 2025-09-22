@@ -574,6 +574,17 @@ const getEnhancedNavigationConfig = (user: any) => {
         description: "Track your growth objectives",
       });
 
+      // Add Activities tracking for learners
+      if (user?.userType === "learner") {
+        baseItems.push({
+          to: "/activities",
+          label: "My Activities",
+          icon: BarChart2,
+          description: "Track all your learning activities and goal connections",
+          badge: "NEW"
+        });
+      }
+
       // Add AI Insights to Dashboard for learners
       if (user?.userType === "learner") {
         baseItems.push({
