@@ -358,6 +358,21 @@ router.put("/webinars/:id", async (req, res) => {
       return res.status(400).json({ error: "Invalid enrollment ID" });
     }
     
+    // Get current enrollment for comparison and authorization
+    const currentEnrollment = await storage.getWebinarEnrollmentById(enrollmentId);
+    if (!currentEnrollment) {
+      return res.status(404).json({ error: "Webinar enrollment not found" });
+    }
+    
+    // AUTHORIZATION: Check if user can update this enrollment
+    const employee = await storage.getEmployeeByUserId(userId);
+    const isOwnEnrollment = employee && employee.employeeId === currentEnrollment.employeeId;
+    const isAdminOrCoach = req.user.userType === 'admin' || req.user.userType === 'coach';
+    
+    if (!isOwnEnrollment && !isAdminOrCoach) {
+      return res.status(403).json({ error: "Access denied. You can only update your own enrollments." });
+    }
+    
     // Validate input
     const enrollmentData = z.object({
       status: z.string().optional(),
@@ -366,9 +381,98 @@ router.put("/webinars/:id", async (req, res) => {
     }).parse(req.body);
     
     // Update enrollment
-    const enrollment = await storage.updateWebinarEnrollment(enrollmentId, enrollmentData);
+    const updatedEnrollment = await storage.updateWebinarEnrollment(enrollmentId, enrollmentData);
     
-    return res.json(enrollment);
+    // ACTIVITY TRACKING: Track webinar attendance status changes
+    try {
+      // Get the learner's user ID for proper attribution
+      const employee = await storage.getEmployeeById(currentEnrollment.employeeId);
+      if (!employee) {
+        throw new Error(`Employee not found for employeeId: ${currentEnrollment.employeeId}`);
+      }
+      const learnerUserId = employee.userId;
+      
+      // Check if attendance status changed to 'attended' using persisted state
+      const wasAttended = currentEnrollment.attendanceStatus === 'attended';
+      const isNowAttended = updatedEnrollment.attendanceStatus === 'attended';
+      
+      if (!wasAttended && isNowAttended) {
+        // Get webinar details for activity metadata
+        const webinar = await storage.getWebinarById(currentEnrollment.webinarId);
+        
+        const activityData = {
+          userId: learnerUserId,
+          activityType: 'webinar_attend',
+          description: `Attended webinar: ${webinar?.title || 'Unknown Webinar'}`,
+          metadata: {
+            webinarId: currentEnrollment.webinarId,
+            webinarTitle: webinar?.title,
+            enrollmentId: enrollmentId,
+            attendanceStatus: updatedEnrollment.attendanceStatus,
+            duration: webinar?.duration,
+            scheduledDate: webinar?.scheduledAt,
+            attendanceDate: new Date().toISOString(),
+            feedbackProvided: updatedEnrollment.feedbackProvided || false,
+            updatedBy: userId !== learnerUserId ? userId : undefined // Track if admin/coach updated
+          },
+          duration: webinar?.duration || 0,
+          sourceSystem: 'webinar_enrollment'
+        };
+        
+        // Create activity record
+        const createdActivity = await storage.createUserActivity(activityData);
+        
+        // Queue for AI processing to map to development goals
+        await storage.addToAIProcessingQueue(learnerUserId, createdActivity.id);
+        
+        console.log(`[Activity Tracking] Webinar attendance activity created for learner ${learnerUserId}, webinar ${currentEnrollment.webinarId}`);
+      }
+      
+      // Check if status changed to 'completed' using persisted state
+      const wasCompleted = currentEnrollment.status === 'completed';
+      const isNowCompleted = updatedEnrollment.status === 'completed' || 
+                            (updatedEnrollment.attendanceStatus === 'attended' && updatedEnrollment.feedbackProvided === true);
+      
+      if (!wasCompleted && isNowCompleted) {
+        // Get webinar details for activity metadata
+        const webinar = await storage.getWebinarById(currentEnrollment.webinarId);
+        
+        const activityData = {
+          userId: learnerUserId,
+          activityType: 'webinar_complete',
+          description: `Completed webinar: ${webinar?.title || 'Unknown Webinar'}`,
+          metadata: {
+            webinarId: currentEnrollment.webinarId,
+            webinarTitle: webinar?.title,
+            enrollmentId: enrollmentId,
+            completionStatus: 'completed',
+            duration: webinar?.duration,
+            scheduledDate: webinar?.scheduledAt,
+            completionDate: new Date().toISOString(),
+            attendanceStatus: updatedEnrollment.attendanceStatus,
+            feedbackProvided: updatedEnrollment.feedbackProvided || false,
+            completionMethod: updatedEnrollment.status === 'completed' ? 'status_updated' : 'attended_with_feedback',
+            updatedBy: userId !== learnerUserId ? userId : undefined // Track if admin/coach updated
+          },
+          duration: webinar?.duration || 0,
+          sourceSystem: 'webinar_enrollment'
+        };
+        
+        // Create activity record
+        const createdActivity = await storage.createUserActivity(activityData);
+        
+        // Queue for AI processing to map to development goals
+        await storage.addToAIProcessingQueue(learnerUserId, createdActivity.id);
+        
+        console.log(`[Activity Tracking] Webinar completion activity created for learner ${learnerUserId}, webinar ${currentEnrollment.webinarId}`);
+      }
+      
+    } catch (activityError) {
+      // Don't fail the enrollment update if activity tracking fails
+      console.error("[Activity Tracking] Error creating webinar activity:", activityError);
+    }
+    
+    return res.json(updatedEnrollment);
   } catch (error) {
     console.error("Error updating webinar enrollment:", error);
     

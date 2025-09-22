@@ -2,6 +2,7 @@ import { Express, Request, Response } from "express";
 import { db, pool } from "../db";
 import { sessionNotes, users, insertSessionNoteSchema } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
+import { storage } from "../storage";
 
 export function registerSessionNotesRoutes(app: Express) {
   // Create structured coaching session notes with specific progress stage
@@ -226,6 +227,65 @@ export function registerSessionNotesRoutes(app: Express) {
             success: false,
             message: "Failed to create structured note - no data returned",
           });
+        }
+
+        // ACTIVITY TRACKING: Track coaching session completion when notes are created
+        try {
+          if (sessionResult.rows.length > 0) {
+            const { coachId, userId } = sessionResult.rows[0];
+            
+            // Get coaching session details for activity metadata
+            const sessionDetailsResult = await db.execute(sql`
+              SELECT 
+                cs.*, 
+                c.name as coach_name,
+                u.display_name as user_name
+              FROM coaching_sessions cs
+              LEFT JOIN coaches c ON cs.coach_id = c.id
+              LEFT JOIN users u ON cs.user_id = u.id
+              WHERE cs.id = ${sessionIdNum}
+              LIMIT 1
+            `);
+            
+            if (sessionDetailsResult.rows.length > 0) {
+              const sessionDetails = sessionDetailsResult.rows[0];
+              
+              const activityData = {
+                userId: userId,
+                activityType: 'coaching_session_attend',
+                description: `Completed coaching session with ${sessionDetails.coach_name || 'Coach'}`,
+                metadata: {
+                  coachingSessionId: sessionIdNum,
+                  coachId: coachId,
+                  coachName: sessionDetails.coach_name,
+                  sessionTitle: sessionDetails.title || 'Coaching Session',
+                  progressStage: progressStage,
+                  stageLabel: stageLabel,
+                  sessionCount: sessionCount || progressStage,
+                  noteType: noteType,
+                  sessionDate: sessionDetails.scheduled_at || sessionDetails.created_at,
+                  completionDate: new Date().toISOString(),
+                  sessionDuration: sessionDetails.duration || 60,
+                  hasActionPlan: !!actionPlan,
+                  hasGoals: !!goals || !!newGoal,
+                  hasProjectReview: progressStage === 5 && !!projectReview
+                },
+                duration: sessionDetails.duration || 60,
+                sourceSystem: 'coaching_session_notes'
+              };
+              
+              // Create activity record for the learner/user
+              const createdActivity = await storage.createUserActivity(activityData);
+              
+              // Queue for AI processing to map to development goals
+              await storage.addToAIProcessingQueue(userId, createdActivity.id);
+              
+              console.log(`[Activity Tracking] Coaching session completion activity created for user ${userId}, session ${sessionIdNum}, stage ${progressStage}`);
+            }
+          }
+        } catch (activityError) {
+          // Don't fail the note creation if activity tracking fails
+          console.error("[Activity Tracking] Error creating coaching session activity:", activityError);
         }
 
         // Return the created note
