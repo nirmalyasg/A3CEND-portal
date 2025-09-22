@@ -45,7 +45,7 @@ router.get("/content/:contentId", async (req, res) => {
         and(
           eq(learningPathComponentProgress.employeeId, employee.employeeId),
           eq(learningPathComponentProgress.componentType, 'content'),
-          eq(learningPathComponentProgress.componentId, contentId)
+          eq(learningPathComponentProgress.componentId, String(contentId))
         )
       );
 
