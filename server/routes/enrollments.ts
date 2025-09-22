@@ -157,17 +157,91 @@ router.put("/courses/:id", async (req, res) => {
       return res.status(400).json({ error: "Invalid enrollment ID" });
     }
     
-    // Validate input
+    // Get current enrollment state for comparison
+    const currentEnrollment = await storage.getCourseEnrollmentById(enrollmentId);
+    if (!currentEnrollment) {
+      return res.status(404).json({ error: "Enrollment not found" });
+    }
+    
+    // SECURITY: Verify user has permission to update this enrollment
+    const employee = await storage.getEmployeeByUserId(userId);
+    if (!employee || employee.employeeId !== currentEnrollment.employeeId) {
+      // Check if user has admin/coach role that allows updating others' enrollments
+      const userRole = req.user?.userType || 'learner';
+      if (userRole !== 'admin' && userRole !== 'coach') {
+        return res.status(403).json({ error: "Access denied. You can only update your own enrollments." });
+      }
+    }
+    
+    // Validate input with robust coercion
     const enrollmentData = z.object({
       status: z.string().optional(),
-      progressPercentage: z.number().min(0).max(100).optional(),
-      completedAt: z.date().optional().nullable(),
+      progressPercentage: z.coerce.number().min(0).max(100).optional(),
+      completedAt: z.coerce.date().nullable().optional(),
     }).parse(req.body);
     
     // Update enrollment
-    const enrollment = await storage.updateCourseEnrollment(enrollmentId, enrollmentData);
+    const updatedEnrollment = await storage.updateCourseEnrollment(enrollmentId, enrollmentData);
     
-    return res.json(enrollment);
+    // ACTIVITY TRACKING: Check if course was just completed using final persisted state
+    const wasCompleted = currentEnrollment.status === 'completed' || 
+                        currentEnrollment.progressPercentage === 100 ||
+                        currentEnrollment.completedAt !== null;
+    
+    const isNowCompleted = updatedEnrollment.status === 'completed' || 
+                          updatedEnrollment.progressPercentage === 100 ||
+                          updatedEnrollment.completedAt !== null;
+    
+    // Track course completion activity
+    if (!wasCompleted && isNowCompleted) {
+      try {
+        // Get course details for activity metadata
+        const course = await storage.getCourseById(currentEnrollment.courseId);
+        
+        // CRITICAL: Always resolve learner user ID from enrollment's employee ID
+        const enrolledEmployee = await storage.getEmployeeById(currentEnrollment.employeeId);
+        if (!enrolledEmployee || !enrolledEmployee.userId) {
+          console.error(`[Activity Tracking] Cannot find user ID for employee ${currentEnrollment.employeeId}`);
+          throw new Error("Cannot determine learner user ID for activity tracking");
+        }
+        
+        const learnerUserId = enrolledEmployee.userId;
+        
+        const activityData = {
+          userId: learnerUserId, // Attribute to actual learner, not requester
+          activityType: 'course_completion',
+          description: `Completed course: ${course?.title || 'Unknown Course'}`,
+          metadata: {
+            courseId: currentEnrollment.courseId,
+            courseTitle: course?.title,
+            enrollmentId: enrollmentId,
+            finalProgress: updatedEnrollment.progressPercentage,
+            completionStatus: updatedEnrollment.status,
+            completedAt: updatedEnrollment.completedAt,
+            duration: course?.duration,
+            difficulty: course?.difficulty,
+            category: course?.category,
+            updatedBy: userId !== learnerUserId ? userId : undefined // Track who made the update if different from learner
+          },
+          duration: 0, // Course completion is an instant event
+          sourceSystem: 'course_enrollment'
+        };
+        
+        // Create activity record attributed to the actual learner
+        const createdActivity = await storage.createUserActivity(activityData);
+        
+        // Queue for AI processing to map to development goals (for the learner)
+        await storage.addToAIProcessingQueue(learnerUserId, createdActivity.id);
+        
+        console.log(`[Activity Tracking] Course completion activity created for learner ${learnerUserId}, course ${currentEnrollment.courseId}, updated by user ${userId}`);
+        
+      } catch (activityError) {
+        // Don't fail the enrollment update if activity tracking fails
+        console.error("[Activity Tracking] Error creating course completion activity:", activityError);
+      }
+    }
+    
+    return res.json(updatedEnrollment);
   } catch (error) {
     console.error("Error updating course enrollment:", error);
     
