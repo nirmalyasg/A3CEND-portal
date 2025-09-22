@@ -229,7 +229,7 @@ export async function processActivityQueue(limit: number = 10): Promise<{
 }
 
 /**
- * Updates development goal progress based on new activity mappings
+ * Enhanced goal progress calculation engine with intelligent algorithms
  * SECURITY: Validates goal ownership before updating progress
  */
 async function updateGoalProgressFromMappings(mappings: ActivityGoalAnalysis[], userId: number): Promise<void> {
@@ -249,9 +249,10 @@ async function updateGoalProgressFromMappings(mappings: ActivityGoalAnalysis[], 
       const goal = await storage.getDevelopmentGoalById(mapping.goalId);
       if (!goal) continue;
 
-      // Calculate new progress
-      const progressIncrease = Math.min(mapping.progressContribution / 100, 0.20); // Max 20% increase per activity
-      const newProgress = Math.min((goal.progress || 0) + progressIncrease, 1.0); // Cap at 100%
+      // Enhanced progress calculation with intelligent algorithms
+      // Pass activityId explicitly for activity type analysis
+      const activityId = await getActivityIdFromMapping(mapping, userId);
+      const newProgress = await calculateEnhancedProgress(goal, mapping, activityId);
 
       // Update goal progress
       await storage.updateDevelopmentGoalProgress(mapping.goalId, newProgress);
@@ -259,12 +260,219 @@ async function updateGoalProgressFromMappings(mappings: ActivityGoalAnalysis[], 
       // Check if goal is now completed
       if (newProgress >= 1.0 && goal.status !== 'completed') {
         await storage.updateDevelopmentGoalStatus(mapping.goalId, 'completed');
-        console.log(`[AI Service] Goal ${mapping.goalId} marked as completed!`);
+        console.log(`[AI Service] Goal ${mapping.goalId} marked as completed with enhanced calculation!`);
       }
+
+      console.log(`[AI Service] Updated goal ${mapping.goalId} progress: ${Math.round((goal.progress || 0) * 100)}% → ${Math.round(newProgress * 100)}%`);
 
     } catch (error) {
       console.error(`[AI Service] Error updating progress for goal ${mapping.goalId}:`, error);
     }
+  }
+}
+
+/**
+ * Get activityId from mapping context for progress calculation
+ */
+async function getActivityIdFromMapping(mapping: ActivityGoalAnalysis, userId: number): Promise<number> {
+  // For now, we need to find the activityId from recent user activities
+  // This is a temporary solution - the proper fix is to include activityId in ActivityGoalAnalysis
+  try {
+    const recentActivities = await storage.getUserActivities(userId, 1, 50);
+    return recentActivities[0]?.id || 0;
+  } catch (error) {
+    console.warn(`[Enhanced Progress] Could not find activityId for mapping:`, error);
+    return 0;
+  }
+}
+
+/**
+ * Enhanced progress calculation algorithm with dynamic weighting
+ */
+async function calculateEnhancedProgress(goal: any, mapping: ActivityGoalAnalysis, activityId: number): Promise<number> {
+  const currentProgress = goal.progress || 0;
+  const baseContribution = mapping.progressContribution / 100;
+  
+  // Validate inputs and provide safe defaults
+  if (!Number.isFinite(currentProgress) || !Number.isFinite(baseContribution)) {
+    console.warn(`[Enhanced Progress] Invalid input data, using safe defaults`);
+    return currentProgress || 0;
+  }
+  
+  // 1. Apply dynamic progress weighting based on goal characteristics
+  const difficultyMultiplier = getDifficultyMultiplier(goal.difficulty);
+  const priorityMultiplier = getPriorityMultiplier(goal.priority);
+  const relevanceMultiplier = getRelevanceMultiplier(mapping.relevanceScore); // Fixed: use relevanceScore
+  
+  // 2. Calculate activity type factor
+  const activityTypeMultiplier = await getActivityTypeMultiplier(activityId); // Fixed: use passed activityId
+  
+  // 3. Apply time-based acceleration for overdue goals
+  const timeBasedMultiplier = getTimeBasedMultiplier(goal.targetDate);
+  
+  // Validate all multipliers are finite and provide safe defaults
+  const safeMultipliers = {
+    difficulty: Number.isFinite(difficultyMultiplier) ? difficultyMultiplier : 1.0,
+    priority: Number.isFinite(priorityMultiplier) ? priorityMultiplier : 1.0,
+    relevance: Number.isFinite(relevanceMultiplier) ? relevanceMultiplier : 1.0,
+    activityType: Number.isFinite(activityTypeMultiplier) ? activityTypeMultiplier : 1.0,
+    timeBased: Number.isFinite(timeBasedMultiplier) ? timeBasedMultiplier : 1.0
+  };
+  
+  // 4. Calculate weighted progress increase with validated multipliers
+  let weightedIncrease = baseContribution * 
+    safeMultipliers.difficulty * 
+    safeMultipliers.priority * 
+    safeMultipliers.relevance * 
+    safeMultipliers.activityType * 
+    safeMultipliers.timeBased;
+  
+  // 5. Apply diminishing returns as goals near completion
+  weightedIncrease = applyDiminishingReturns(weightedIncrease, currentProgress);
+  
+  // 6. Enforce maximum increase limits
+  const maxIncrease = getMaxIncreaseLimit(goal.priority, currentProgress);
+  weightedIncrease = Math.min(weightedIncrease, maxIncrease);
+  
+  // 7. Calculate final progress with smart capping
+  let newProgress = Math.min(currentProgress + weightedIncrease, 1.0);
+  
+  // 8. CRITICAL: Final validation to prevent NaN corruption
+  if (!Number.isFinite(newProgress) || newProgress < 0) {
+    console.error(`[Enhanced Progress] Invalid progress calculated for goal ${goal.id}, falling back to current progress`);
+    newProgress = currentProgress;
+  }
+  
+  // Ensure progress is within valid bounds [0, 1]
+  newProgress = Math.max(0, Math.min(1, newProgress));
+  
+  console.log(`[Enhanced Progress] Goal ${goal.id}: ${Math.round(currentProgress * 100)}% + ${Math.round(weightedIncrease * 100)}% = ${Math.round(newProgress * 100)}%`);
+  
+  return newProgress;
+}
+
+/**
+ * Get difficulty-based multiplier for progress calculation
+ */
+function getDifficultyMultiplier(difficulty?: string): number {
+  switch (difficulty?.toLowerCase()) {
+    case 'beginner': return 1.2; // Easier goals progress faster
+    case 'intermediate': return 1.0; // Standard progression
+    case 'advanced': return 0.8; // Harder goals require more effort
+    case 'expert': return 0.6; // Expert goals are hardest to progress
+    default: return 1.0;
+  }
+}
+
+/**
+ * Get priority-based multiplier for progress calculation
+ */
+function getPriorityMultiplier(priority?: string): number {
+  switch (priority?.toLowerCase()) {
+    case 'high': return 1.1; // High priority goals get slight boost
+    case 'medium': return 1.0; // Standard progression
+    case 'low': return 0.9; // Low priority goals progress slightly slower
+    default: return 1.0;
+  }
+}
+
+/**
+ * Get relevance-based multiplier from AI confidence score
+ */
+function getRelevanceMultiplier(relevance: number): number {
+  // Scale AI confidence (0-100) to multiplier (0.5-1.5)
+  // Higher relevance = higher multiplier
+  return 0.5 + (relevance / 100);
+}
+
+/**
+ * Get activity type multiplier based on activity characteristics
+ */
+async function getActivityTypeMultiplier(activityId: number): Promise<number> {
+  try {
+    const activity = await storage.getUserActivityById(activityId);
+    if (!activity) return 1.0;
+    
+    // Different activity types have different impact potential
+    switch (activity.activityType.toLowerCase()) {
+      case 'course_completion': return 1.3; // Course completions are significant
+      case 'assessment_completion': return 1.2; // Assessments show concrete progress
+      case 'project_work': return 1.4; // Hands-on work is highly valuable
+      case 'coaching_session': return 1.1; // Personalized guidance is moderately valuable
+      case 'webinar_attendance': return 0.9; // Passive learning is less impactful
+      case 'goal_creation': return 0.8; // Planning activities are foundational but not progress
+      case 'goal_milestone_update': return 1.0; // Milestone updates are standard progress
+      default: return 1.0;
+    }
+  } catch (error) {
+    console.warn(`[Enhanced Progress] Could not determine activity type for ${activityId}:`, error);
+    return 1.0;
+  }
+}
+
+/**
+ * Get time-based multiplier for urgent goals
+ */
+function getTimeBasedMultiplier(targetDate?: string): number {
+  if (!targetDate) return 1.0;
+  
+  const today = new Date();
+  const target = new Date(targetDate);
+  const daysUntilTarget = Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  
+  if (daysUntilTarget < 0) {
+    // Overdue goals get slight urgency boost
+    return 1.1;
+  } else if (daysUntilTarget <= 30) {
+    // Goals due within 30 days get small boost
+    return 1.05;
+  } else if (daysUntilTarget <= 90) {
+    // Goals due within 3 months are standard
+    return 1.0;
+  } else {
+    // Long-term goals progress slightly slower
+    return 0.95;
+  }
+}
+
+/**
+ * Apply diminishing returns as goals near completion
+ */
+function applyDiminishingReturns(increase: number, currentProgress: number): number {
+  if (currentProgress < 0.5) {
+    // Early progress: full value
+    return increase;
+  } else if (currentProgress < 0.8) {
+    // Mid progress: slight reduction
+    return increase * 0.9;
+  } else if (currentProgress < 0.95) {
+    // Late progress: more reduction
+    return increase * 0.7;
+  } else {
+    // Near completion: significant reduction to avoid easy completion
+    return increase * 0.4;
+  }
+}
+
+/**
+ * Get maximum allowed increase based on goal characteristics
+ */
+function getMaxIncreaseLimit(priority?: string, currentProgress?: number): number {
+  const baseLimits = {
+    high: 0.25,    // High priority goals can have bigger jumps
+    medium: 0.20,  // Standard limit
+    low: 0.15      // Low priority goals have smaller jumps
+  };
+  
+  const baseLimit = baseLimits[priority?.toLowerCase() as keyof typeof baseLimits] || 0.20;
+  
+  // Early goals can have bigger jumps, later goals are more constrained
+  if ((currentProgress || 0) < 0.3) {
+    return baseLimit * 1.2; // Allow bigger jumps early on
+  } else if ((currentProgress || 0) > 0.8) {
+    return baseLimit * 0.6; // Constrain jumps near completion
+  } else {
+    return baseLimit;
   }
 }
 
