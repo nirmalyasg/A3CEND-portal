@@ -13,6 +13,61 @@ const contentProgressSchema = z.object({
   lastAccessedAt: z.coerce.date().optional(),
 });
 
+// Get progress for a specific content item
+router.get("/content/:contentId", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    const userId = req.user.id;
+    const contentId = parseInt(req.params.contentId);
+
+    if (isNaN(contentId)) {
+      return res.status(400).json({ error: "Invalid content ID" });
+    }
+
+    // Get employee by user ID
+    const employee = await storage.getEmployeeByUserId(userId);
+    if (!employee) {
+      return res.status(404).json({ error: "Employee not found" });
+    }
+
+    // Get content progress
+    const { db } = await import('../db');
+    const { learningPathComponentProgress } = await import('@shared/schema');
+    const { eq, and } = await import('drizzle-orm');
+
+    const [progress] = await db
+      .select()
+      .from(learningPathComponentProgress)
+      .where(
+        and(
+          eq(learningPathComponentProgress.employeeId, employee.employeeId),
+          eq(learningPathComponentProgress.componentType, 'content'),
+          eq(learningPathComponentProgress.componentId, contentId)
+        )
+      );
+
+    const contentProgress = progress ? {
+      progressPercentage: progress.progressPercentage || 0,
+      watchTime: progress.watchTime || 0,
+      completed: progress.completed || false,
+      lastAccessedAt: progress.lastAccessedAt,
+    } : {
+      progressPercentage: 0,
+      watchTime: 0,
+      completed: false,
+      lastAccessedAt: null,
+    };
+
+    return res.json({ success: true, data: contentProgress });
+  } catch (error) {
+    console.error("Error getting content progress:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // Get content progress for a specific course for the current user
 router.get("/courses/:courseId", async (req, res) => {
   try {

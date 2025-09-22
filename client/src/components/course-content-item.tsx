@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { getEmbedUrl } from '@/lib/video-utils';
+import { apiRequest } from '@/lib/queryClient';
 import { 
   File, 
   FileText, 
@@ -18,8 +20,18 @@ import {
   FileX,
   ChevronDown,
   ChevronUp,
-  Trash2
+  Trash2,
+  Play,
+  Pause,
+  Square
 } from 'lucide-react';
+
+interface ContentProgress {
+  progressPercentage: number;
+  watchTime: number;
+  completed: boolean;
+  lastAccessedAt: string | null;
+}
 
 interface ContentItemProps {
   content: {
@@ -52,6 +64,137 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
   const [showFullSummary, setShowFullSummary] = useState(false);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const pollCountRef = useRef(0);
+  
+  // Progress tracking state
+  const [watchTime, setWatchTime] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [localProgress, setLocalProgress] = useState(0);
+  const videoRef = useRef<HTMLIFrameElement>(null);
+  const watchTimeIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastProgressUpdateRef = useRef(0);
+  
+  // Fetch content progress
+  const { data: progressData, isLoading: progressLoading } = useQuery({
+    queryKey: [`/api/content-progress/content/${content.id}`],
+    enabled: true,
+  });
+  
+  const currentProgress: ContentProgress = progressData?.data || {
+    progressPercentage: 0,
+    watchTime: 0,
+    completed: false,
+    lastAccessedAt: null,
+  };
+  
+  // Update progress mutation
+  const updateProgressMutation = useMutation({
+    mutationFn: async (progressData: { progressPercentage: number; watchTime?: number; completed?: boolean }) => {
+      return await apiRequest(`/api/content-progress/content/${content.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          contentId: content.id,
+          ...progressData,
+        }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/content-progress/content/${content.id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}`] });
+    },
+    onError: (error) => {
+      console.error('Error updating progress:', error);
+      toast({
+        title: 'Progress Update Failed',
+        description: 'Could not update your progress. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  });
+  
+  // Mark complete mutation
+  const markCompleteMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest(`/api/content-progress/content/${content.id}/complete`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/content-progress/content/${content.id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}`] });
+      toast({
+        title: 'Content Completed',
+        description: 'Great job! You have completed this content.',
+      });
+    },
+    onError: (error) => {
+      console.error('Error marking complete:', error);
+      toast({
+        title: 'Completion Failed',
+        description: 'Could not mark content as complete. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  });
+  
+  // Video tracking functions
+  const startVideoTracking = () => {
+    if (content.contentType === 'video' && !watchTimeIntervalRef.current) {
+      setIsVideoPlaying(true);
+      watchTimeIntervalRef.current = setInterval(() => {
+        setWatchTime(prev => {
+          const newTime = prev + 1;
+          
+          // Update progress every 30 seconds of watch time
+          if (newTime - lastProgressUpdateRef.current >= 30) {
+            const estimatedDuration = content.metadata?.estimatedDuration || 600; // 10 minutes default
+            const progressPercentage = Math.min(100, Math.round((newTime / estimatedDuration) * 100));
+            
+            updateProgressMutation.mutate({
+              progressPercentage,
+              watchTime: newTime,
+            });
+            
+            lastProgressUpdateRef.current = newTime;
+          }
+          
+          return newTime;
+        });
+      }, 1000);
+    }
+  };
+  
+  const stopVideoTracking = () => {
+    setIsVideoPlaying(false);
+    if (watchTimeIntervalRef.current) {
+      clearInterval(watchTimeIntervalRef.current);
+      watchTimeIntervalRef.current = null;
+    }
+  };
+  
+  // Handle content access tracking
+  const handleContentAccess = () => {
+    if (currentProgress.progressPercentage === 0) {
+      updateProgressMutation.mutate({
+        progressPercentage: 5, // Mark as started
+        watchTime: 0,
+      });
+    }
+  };
+  
+  // Initialize watch time from saved progress
+  useEffect(() => {
+    if (currentProgress.watchTime > 0) {
+      setWatchTime(currentProgress.watchTime);
+      setLocalProgress(currentProgress.progressPercentage);
+    }
+  }, [currentProgress.watchTime, currentProgress.progressPercentage]);
+  
+  // Clean up intervals on unmount
+  useEffect(() => {
+    return () => {
+      stopVideoTracking();
+    };
+  }, []);
   
   // Function to truncate text with character count
   const truncateText = (text: string, maxLength: number = 300) => {
@@ -323,6 +466,19 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
             <div className="flex items-center space-x-2">
+              {/* Progress Badge */}
+              {currentProgress.completed ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                  <CheckCircle className="h-3 w-3 mr-1" />
+                  Completed
+                </span>
+              ) : currentProgress.progressPercentage > 0 ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                  <Play className="h-3 w-3 mr-1" />
+                  {currentProgress.progressPercentage}%
+                </span>
+              ) : null}
+              
               {getStatusBadge()}
 
               {/* Access content button */}
@@ -333,6 +489,7 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                     variant="outline"
                     size="sm"
                     className="h-8 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100"
+                    onClick={handleContentAccess}
                   >
                     <a
                       href={content.url}
@@ -348,6 +505,7 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                     variant="outline"
                     size="sm"
                     className="h-8 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100"
+                    onClick={handleContentAccess}
                   >
                     <a
                       href={content.url}
@@ -363,6 +521,7 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                     variant="outline"
                     size="sm"
                     className="h-8 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100"
+                    onClick={handleContentAccess}
                   >
                     <a
                       href={`/api/content/${content.id}/download`}
@@ -371,6 +530,27 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                     >
                       <File className="h-3.5 w-3.5" />
                     </a>
+                  </Button>
+                )}
+                
+                {/* Mark Complete Button */}
+                {!currentProgress.completed && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => markCompleteMutation.mutate()}
+                    disabled={markCompleteMutation.isPending}
+                    className="h-8 px-3 bg-green-50 text-green-600 hover:bg-green-100"
+                    data-testid="button-mark-complete"
+                  >
+                    {markCompleteMutation.isPending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <>
+                        <CheckCircle className="h-3.5 w-3.5 mr-1" />
+                        Mark Complete
+                      </>
+                    )}
                   </Button>
                 )}
 
@@ -400,6 +580,32 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
           
           {content.description && (
             <p className="mt-1 text-sm text-gray-500">{content.description}</p>
+          )}
+          
+          {/* Progress Bar */}
+          {(currentProgress.progressPercentage > 0 || currentProgress.watchTime > 0) && (
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center justify-between text-xs text-gray-600">
+                <span>Progress</span>
+                <span>{currentProgress.progressPercentage}%</span>
+              </div>
+              <Progress 
+                value={currentProgress.progressPercentage} 
+                className="h-2"
+                data-testid="progress-bar"
+              />
+              {content.contentType === 'video' && currentProgress.watchTime > 0 && (
+                <div className="text-xs text-gray-500">
+                  Watch time: {Math.floor(currentProgress.watchTime / 60)}m {currentProgress.watchTime % 60}s
+                  {isVideoPlaying && (
+                    <span className="ml-2 inline-flex items-center">
+                      <Play className="h-3 w-3 mr-1 text-blue-500" />
+                      Playing
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           )}
           
           {/* Display document summary if available, or show a placeholder during processing */}
@@ -520,12 +726,79 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
             <div className="mt-4 w-full">
               <div className="relative w-full pt-[56.25%] overflow-hidden rounded-lg shadow-md">
                 <iframe
+                  ref={videoRef}
                   src={getEmbedUrl(content.url || '')}
                   className="absolute top-0 left-0 w-full h-full border-0"
                   title={content.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
+                  onLoad={() => {
+                    // Note: Due to iframe cross-origin restrictions, 
+                    // we can't directly listen to video events.
+                    // Watch time tracking will be based on user interaction.
+                    console.log(`Video loaded for content: ${content.title}`);
+                  }}
                 ></iframe>
+              </div>
+              
+              {/* Video Controls and Info */}
+              <div className="mt-3 bg-gray-50 p-3 rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      variant={isVideoPlaying ? "secondary" : "default"}
+                      size="sm"
+                      onClick={isVideoPlaying ? stopVideoTracking : startVideoTracking}
+                      className="text-xs"
+                      data-testid="button-video-tracking"
+                    >
+                      {isVideoPlaying ? (
+                        <>
+                          <Pause className="h-3 w-3 mr-1" />
+                          Stop Tracking
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3 w-3 mr-1" />
+                          Start Tracking
+                        </>
+                      )}
+                    </Button>
+                    
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => window.open(content.url, '_blank')}
+                      className="text-xs"
+                    >
+                      <LinkIcon className="h-3 w-3 mr-1" />
+                      Open in New Tab
+                    </Button>
+                  </div>
+                  
+                  <div className="text-xs text-gray-500">
+                    {isVideoPlaying ? (
+                      <span className="flex items-center text-blue-600">
+                        <Play className="h-3 w-3 mr-1 animate-pulse" />
+                        Tracking active
+                      </span>
+                    ) : (
+                      'Click "Start Tracking" while watching'
+                    )}
+                  </div>
+                </div>
+                
+                {/* Watch time display */}
+                {(currentProgress.watchTime > 0 || isVideoPlaying) && (
+                  <div className="text-xs text-gray-600 bg-white p-2 rounded border">
+                    <div className="flex items-center justify-between">
+                      <span>Watch time: {Math.floor((currentProgress.watchTime + watchTime) / 60)}m {(currentProgress.watchTime + watchTime) % 60}s</span>
+                      {isVideoPlaying && (
+                        <span className="text-blue-600 font-medium">Recording...</span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -588,11 +861,16 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
             )}
           </div>
         </div>
-        {content.isRequired && (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
-            Required
-          </span>
-        )}
+        <div className="flex items-center space-x-2">
+          {content.isRequired && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+              Required
+            </span>
+          )}
+          {progressLoading && (
+            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+          )}
+        </div>
       </div>
     </div>
   );
