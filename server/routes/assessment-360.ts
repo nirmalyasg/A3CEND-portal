@@ -2073,6 +2073,42 @@ assessment360Router.post(
 
       // Submit the response
       const response = await storage.submitAssessmentResponse(responseData);
+      
+      // ACTIVITY TRACKING: Track assessment completion (only for final submissions, not drafts)
+      if (!isDraft) {
+        try {
+          const activityData = {
+            userId: userId,
+            activityType: 'assessment_completion',
+            description: `Completed self-assessment: ${assignment?.assessment?.title || 'Unknown Assessment'}`,
+            metadata: {
+              assessmentId: assignment.assessmentId,
+              assessmentTitle: assignment?.assessment?.title,
+              assessmentAssignmentId: assignmentId,
+              assessmentType: 'self_assessment',
+              responseCount: answers.length,
+              validResponseCount: answers.filter((a: any) => a.answer > 0).length,
+              completionDate: new Date().toISOString(),
+              comments: req.body.comments || null
+            },
+            duration: 0, // Assessment completion is an instant event
+            sourceSystem: 'assessment_360'
+          };
+          
+          // Create activity record
+          const createdActivity = await storage.createUserActivity(activityData);
+          
+          // Queue for AI processing to map to development goals
+          await storage.addToAIProcessingQueue(userId, createdActivity.id);
+          
+          console.log(`[Activity Tracking] Self-assessment completion activity created for user ${userId}, assignment ${assignmentId}`);
+          
+        } catch (activityError) {
+          // Don't fail the assessment submission if activity tracking fails
+          console.error("[Activity Tracking] Error creating self-assessment completion activity:", activityError);
+        }
+      }
+      
       const assignedByUser = assignment?.assignedByUser;
       console.log("assignment", JSON.stringify(assignment, null, 2));
       if (assignedByUser?.userType === "coach") {
@@ -2292,6 +2328,62 @@ assessment360Router.post(
       console.log(
         `[360 Router] Successfully submitted response, ID: ${response.id}`,
       );
+      
+      // ACTIVITY TRACKING: Track assessment completion (only for final submissions, not drafts)
+      if (!isDraft) {
+        try {
+          // For respondent assessments, we need to check if the respondent has a user ID
+          // If not, we should track the activity for the assignment's assigned user (the person being assessed)
+          let activityUserId = null;
+          
+          // Try to get user ID from the respondent first (if they're a platform user)
+          if (respondent.respondentUserId) {
+            activityUserId = respondent.respondentUserId;
+          } else {
+            // For external respondents, track the activity for the person being assessed
+            activityUserId = respondent.assessmentAssignment.assignedToUserId;
+          }
+          
+          if (activityUserId) {
+            const activityData = {
+              userId: activityUserId,
+              activityType: 'assessment_completion',
+              description: `${respondent.respondentUserId ? 'Completed' : 'Received feedback for'} assessment: ${assessmentWithQuestions?.title || 'Unknown Assessment'}`,
+              metadata: {
+                assessmentId: respondent.assessmentAssignment.assessmentId,
+                assessmentTitle: assessmentWithQuestions?.title,
+                assessmentAssignmentId: respondent.assessmentAssignment.id,
+                assessmentType: respondent.relationship === 'self' ? 'self_assessment' : 'respondent_feedback',
+                respondentId: respondent.id,
+                respondentName: respondent.respondentName,
+                respondentEmail: respondent.respondentEmail,
+                respondentRelationship: respondent.relationship,
+                responseCount: answers.length,
+                validResponseCount: answers.filter((a: any) => a.answer > 0).length,
+                completionDate: new Date().toISOString(),
+                comments: req.body.comments || null,
+                isExternalRespondent: !respondent.respondentUserId
+              },
+              duration: 0, // Assessment completion is an instant event
+              sourceSystem: 'assessment_360'
+            };
+            
+            // Create activity record
+            const createdActivity = await storage.createUserActivity(activityData);
+            
+            // Queue for AI processing to map to development goals
+            await storage.addToAIProcessingQueue(activityUserId, createdActivity.id);
+            
+            console.log(`[Activity Tracking] Assessment completion activity created for user ${activityUserId}, respondent ${respondent.id}, assignment ${respondent.assessmentAssignment.id}`);
+          } else {
+            console.log(`[Activity Tracking] Could not determine user ID for assessment activity tracking, respondent ${respondent.id}`);
+          }
+          
+        } catch (activityError) {
+          // Don't fail the assessment submission if activity tracking fails
+          console.error("[Activity Tracking] Error creating assessment completion activity:", activityError);
+        }
+      }
 
       // Only update respondent status to completed for final submissions
       // Status is already managed properly in the storage.submitAssessmentResponse method
