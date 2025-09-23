@@ -157,7 +157,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(isAllowed ? "all" : "assigned");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState<string>('');
+  const [assessmentTypeFilter, setAssessmentTypeFilter] = useState<string>("");
   // Get user's direct 360-degree assessment assignments
   const { data: assessmentAssignments, isLoading: isLoadingAssignments } =
     useQuery<{ success: boolean; data: AssessmentAssignment[] }>({
@@ -914,7 +914,8 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
               <Select
                 value={assessmentTypeFilter}
                 onValueChange={setAssessmentTypeFilter}
-                className="capitalize">
+                className="capitalize"
+              >
                 <SelectTrigger className="w-[220px]">
                   <SelectValue placeholder="Filter by type" />
                 </SelectTrigger>
@@ -942,10 +943,19 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 {assessmentAssignments?.data &&
                   assessmentAssignments.data
                     .filter((assignment) => {
-                      console.log('assessmentTypeFilter',assessmentTypeFilter,assignment?.assessment?.type)
-                        if (assessmentTypeFilter&&assessmentTypeFilter !== "all") {
-                        
-                        if (assignment?.assessment?.type !== assessmentTypeFilter) return false;
+                      console.log(
+                        "assessmentTypeFilter",
+                        assessmentTypeFilter,
+                        assignment?.assessment?.type,
+                      );
+                      if (
+                        assessmentTypeFilter &&
+                        assessmentTypeFilter !== "all"
+                      ) {
+                        if (
+                          assignment?.assessment?.type !== assessmentTypeFilter
+                        )
+                          return false;
                       }
                       if (statusFilter === "all") return true;
                       if (statusFilter === "not_started")
@@ -1040,9 +1050,14 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     ) // First exclude micro-assessments
                     .filter((assignment) => {
                       // Then filter by status
-                        if (assessmentTypeFilter&&assessmentTypeFilter !== "all") {
-
-                        if (assignment?.assessment?.type !== assessmentTypeFilter) return false;
+                      if (
+                        assessmentTypeFilter &&
+                        assessmentTypeFilter !== "all"
+                      ) {
+                        if (
+                          assignment?.assessment?.type !== assessmentTypeFilter
+                        )
+                          return false;
                       }
                       if (statusFilter === "all") return true;
                       if (statusFilter === "not_started")
