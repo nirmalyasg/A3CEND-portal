@@ -744,7 +744,7 @@ router.post("/process-pending-activities", requireAuth, async (req, res) => {
     console.log(`[Activity Tracking] Found ${pendingQueue.length} pending activities for user ${userId}`);
 
     // Import the AI processing service
-    const { processActivityImmediately } = await import("../services/activity-ai-service");
+    const { processActivityImmediate } = await import("../services/activity-ai-service");
     
     const processedResults = [];
     const errors = [];
@@ -754,7 +754,7 @@ router.post("/process-pending-activities", requireAuth, async (req, res) => {
       try {
         console.log(`[Activity Tracking] Processing activity ${queueItem.activityId} for user ${userId}`);
         
-        const result = await processActivityImmediately(userId, queueItem.activityId);
+        const result = await processActivityImmediate(userId, queueItem.activityId);
         processedResults.push({
           activityId: queueItem.activityId,
           success: true,
