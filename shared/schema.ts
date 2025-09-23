@@ -2507,19 +2507,12 @@ export const activityAIProcessingQueue = pgTable("activity_ai_processing_queue",
   userId: integer("user_id")
     .notNull()
     .references(() => users.id),
-  processingStatus: text("processing_status")
+  status: text("status")
     .$type<"pending" | "processing" | "completed" | "failed" | "retrying">()
     .notNull()
     .default("pending"),
-  priority: integer("priority").notNull().default(5), // 1-10, lower = higher priority
-  processingAttempts: integer("processing_attempts").notNull().default(0),
-  maxRetries: integer("max_retries").notNull().default(3),
-  lastError: text("last_error"),
-  scheduledAt: timestamp("scheduled_at").defaultNow(),
-  startedAt: timestamp("started_at"),
-  completedAt: timestamp("completed_at"),
+  processedAt: timestamp("processed_at"),
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
 });
 
 // User development goals (legacy)

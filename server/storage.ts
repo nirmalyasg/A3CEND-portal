@@ -14638,11 +14638,7 @@ Format your response as a structured JSON with the following fields:
     await this.addActivityToAIProcessingQueue({
       activityId: created.id,
       userId: created.userId,
-      processingStatus: 'pending',
-      priority: 5,
-      processingAttempts: 0,
-      maxRetries: 3,
-      scheduledAt: new Date(),
+      status: 'pending',
     });
     
     return created;
@@ -14780,26 +14776,18 @@ Format your response as a structured JSON with the following fields:
   async getNextActivitiesForAIProcessing(limit: number = 10): Promise<ActivityAIProcessingQueue[]> {
     return await db.select()
       .from(activityAIProcessingQueue)
-      .where(eq(activityAIProcessingQueue.processingStatus, 'pending'))
-      .orderBy(activityAIProcessingQueue.priority, activityAIProcessingQueue.scheduledAt)
+      .where(eq(activityAIProcessingQueue.status, 'pending'))
+      .orderBy(activityAIProcessingQueue.createdAt)
       .limit(limit);
   }
 
   async updateAIProcessingQueueStatus(id: number, status: string, error?: string): Promise<ActivityAIProcessingQueue> {
     const updateData: any = {
-      processingStatus: status as any,
-      updatedAt: new Date(),
+      status: status as any,
     };
     
-    if (status === 'processing') {
-      updateData.startedAt = new Date();
-    } else if (status === 'completed') {
-      updateData.completedAt = new Date();
-    } else if (status === 'failed' || status === 'retrying') {
-      updateData.processingAttempts = sql`${activityAIProcessingQueue.processingAttempts} + 1`;
-      if (error) {
-        updateData.lastError = error;
-      }
+    if (status === 'completed') {
+      updateData.processedAt = new Date();
     }
 
     const [updated] = await db.update(activityAIProcessingQueue)
@@ -14821,17 +14809,26 @@ Format your response as a structured JSON with the following fields:
       .where(
         and(
           eq(userActivities.userId, userId),
-          eq(activityAIProcessingQueue.processingStatus, 'pending'),
+          eq(activityAIProcessingQueue.status, 'pending'),
         ),
       )
-      .orderBy(
-        activityAIProcessingQueue.priority,
-        activityAIProcessingQueue.scheduledAt,
-      );
+      .orderBy(activityAIProcessingQueue.createdAt);
   }
 
   async markActivityQueueItemProcessed(queueId: number): Promise<ActivityAIProcessingQueue> {
-    return await this.updateAIProcessingQueueStatus(queueId, 'completed');
+    const [updated] = await db.update(activityAIProcessingQueue)
+      .set({
+        status: 'completed',
+        processedAt: new Date(),
+      })
+      .where(eq(activityAIProcessingQueue.id, queueId))
+      .returning();
+
+    if (!updated) {
+      throw new Error(`AI processing queue item ${queueId} not found`);
+    }
+
+    return updated;
   }
 
   async markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity> {
