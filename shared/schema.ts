@@ -2345,8 +2345,10 @@ export const developmentPlans = pgTable("development_plans", {
     .$type<"draft" | "in_progress" | "completed">()
     .notNull()
     .default("draft"),
+  progressPercent: integer("progress_percent").notNull().default(0), // 0-100 calculated from goal progress
   startDate: timestamp("start_date"),
   targetCompletionDate: timestamp("target_completion_date"),
+  completedDate: timestamp("completed_date"), // When plan was completed
   duration: integer("duration"), // Duration in days
   focusAreas: text("focus_areas").array().default([]), // Primary skill/competency focus areas
   // AI-powered personalization fields
@@ -2493,10 +2495,17 @@ export const goalActivityMappings = pgTable("goal_activity_mappings", {
     .references(() => userActivities.id),
   contributionScore: integer("contribution_score").notNull().default(0), // 0-100 how much this activity contributes to goal progress
   confidenceScore: integer("confidence_score").notNull().default(0), // 0-100 confidence in the mapping
+  relevanceScore: integer("relevance_score").notNull().default(0), // 0-100 how relevant this activity is to the goal
+  progressContribution: integer("progress_contribution").notNull().default(0), // 0-100 progress this activity represents
   relevanceReason: text("relevance_reason"), // AI-generated reason for the connection
+  aiInsights: text("ai_insights"), // AI-generated insights about the connection
+  suggestedMilestone: text("suggested_milestone"), // AI-suggested milestone
   approvedBy: integer("approved_by").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  // Unique constraint to prevent duplicate mappings
+  uniqueActivityGoalMapping: unique().on(table.activityId, table.goalId),
+}));
 
 // AI Processing Queue for Activities
 export const activityAIProcessingQueue = pgTable("activity_ai_processing_queue", {

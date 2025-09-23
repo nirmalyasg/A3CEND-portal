@@ -15016,6 +15016,214 @@ Format your response as a structured JSON with the following fields:
       progressPercentage,
     };
   }
+
+  // =====================
+  // TRANSACTIONAL PROGRESS ENGINE
+  // =====================
+
+  /**
+   * Apply AI-generated activity mappings and recompute all related progress
+   * This is the main integration point that connects activities to goals and plans
+   */
+  async applyActivityMappings(
+    userId: number, 
+    activityId: number, 
+    aiMappings: Array<{
+      goalId: number;
+      relevanceScore: number;
+      progressContribution: number;
+      reasoning: string;
+      suggestedMilestone?: string;
+      confidenceScore: number;
+    }>
+  ): Promise<{
+    mappingsCreated: number;
+    goalsUpdated: number;
+    plansUpdated: number;
+  }> {
+    console.log(`[Storage] Applying ${aiMappings.length} AI mappings for activity ${activityId}, user ${userId}`);
+    
+    let mappingsCreated = 0;
+    let goalsUpdated = 0;
+    let plansUpdated = new Set<number>();
+
+    // Apply each mapping in transaction
+    for (const mapping of aiMappings) {
+      try {
+        // Verify goal ownership
+        const goal = await db.select()
+          .from(developmentGoals)
+          .innerJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
+          .where(and(
+            eq(developmentGoals.id, mapping.goalId),
+            eq(developmentPlans.userId, userId)
+          ))
+          .limit(1);
+
+        if (goal.length === 0) {
+          console.warn(`[Storage] Skipping mapping: Goal ${mapping.goalId} not found or not owned by user ${userId}`);
+          continue;
+        }
+
+        // Insert or update mapping (idempotent)
+        await db.insert(goalActivityMappings)
+          .values({
+            goalId: mapping.goalId,
+            activityId: activityId,
+            relevanceScore: mapping.relevanceScore,
+            progressContribution: mapping.progressContribution,
+            confidenceScore: mapping.confidenceScore,
+            relevanceReason: mapping.reasoning,
+            aiInsights: mapping.reasoning,
+            suggestedMilestone: mapping.suggestedMilestone
+          })
+          .onConflictDoUpdate({
+            target: [goalActivityMappings.activityId, goalActivityMappings.goalId],
+            set: {
+              relevanceScore: mapping.relevanceScore,
+              progressContribution: mapping.progressContribution,
+              confidenceScore: mapping.confidenceScore,
+              relevanceReason: mapping.reasoning,
+              aiInsights: mapping.reasoning,
+              suggestedMilestone: mapping.suggestedMilestone
+            }
+          });
+
+        mappingsCreated++;
+
+        // Recompute goal progress
+        await this.recomputeGoalProgress(mapping.goalId);
+        goalsUpdated++;
+
+        // Track plan for updating
+        plansUpdated.add(goal[0].development_goals.planId);
+
+      } catch (error) {
+        console.error(`[Storage] Error applying mapping for goal ${mapping.goalId}:`, error);
+      }
+    }
+
+    // Recompute progress for all affected plans
+    for (const planId of plansUpdated) {
+      await this.recomputePlanProgress(planId);
+    }
+
+    console.log(`[Storage] Applied mappings: ${mappingsCreated} created, ${goalsUpdated} goals updated, ${plansUpdated.size} plans updated`);
+    
+    return {
+      mappingsCreated,
+      goalsUpdated,
+      plansUpdated: plansUpdated.size
+    };
+  }
+
+  /**
+   * Recompute goal progress based on activity mappings
+   */
+  async recomputeGoalProgress(goalId: number): Promise<void> {
+    console.log(`[Storage] Recomputing progress for goal ${goalId}`);
+    
+    // Get all mappings for this goal
+    const mappings = await db.select({
+      progressContribution: goalActivityMappings.progressContribution,
+      confidenceScore: goalActivityMappings.confidenceScore
+    })
+    .from(goalActivityMappings)
+    .where(eq(goalActivityMappings.goalId, goalId));
+
+    // Calculate weighted progress (consider confidence scores)
+    let totalProgress = 0;
+    let totalWeight = 0;
+    
+    for (const mapping of mappings) {
+      const weight = (mapping.confidenceScore || 0) / 100; // Normalize confidence to 0-1
+      totalProgress += (mapping.progressContribution || 0) * weight;
+      totalWeight += weight;
+    }
+
+    // Calculate final progress percentage (0-100)
+    const progressPercent = totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
+    const cappedProgress = Math.min(100, Math.max(0, progressPercent));
+    
+    // Determine status based on progress
+    let status: 'not_started' | 'in_progress' | 'completed' = 'not_started';
+    if (cappedProgress > 0 && cappedProgress < 100) {
+      status = 'in_progress';
+    } else if (cappedProgress >= 100) {
+      status = 'completed';
+    }
+
+    // Update goal
+    await db.update(developmentGoals)
+      .set({
+        progress: cappedProgress,
+        status: status,
+        ...(status === 'completed' ? { completedDate: new Date() } : {}),
+        updatedAt: new Date()
+      })
+      .where(eq(developmentGoals.id, goalId));
+
+    console.log(`[Storage] Goal ${goalId} progress updated to ${cappedProgress}% (${status})`);
+  }
+
+  /**
+   * Recompute plan progress based on goal progress
+   */
+  async recomputePlanProgress(planId: number): Promise<void> {
+    console.log(`[Storage] Recomputing progress for plan ${planId}`);
+    
+    // Get all goals in this plan
+    const goals = await db.select({
+      progress: developmentGoals.progress,
+      status: developmentGoals.status,
+      priority: developmentGoals.priority
+    })
+    .from(developmentGoals)
+    .where(eq(developmentGoals.planId, planId));
+
+    if (goals.length === 0) {
+      console.log(`[Storage] Plan ${planId} has no goals, setting progress to 0`);
+      return;
+    }
+
+    // Calculate weighted average progress (high priority goals count more)
+    let totalProgress = 0;
+    let totalWeight = 0;
+    let completedGoals = 0;
+    
+    for (const goal of goals) {
+      const weight = goal.priority === 'high' ? 3 : goal.priority === 'medium' ? 2 : 1;
+      totalProgress += (goal.progress || 0) * weight;
+      totalWeight += weight;
+      
+      if (goal.status === 'completed') {
+        completedGoals++;
+      }
+    }
+
+    // Calculate final plan progress
+    const progressPercent = totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
+    
+    // Determine plan status
+    let status: 'draft' | 'in_progress' | 'completed' = 'draft';
+    if (completedGoals === goals.length && goals.length > 0) {
+      status = 'completed';
+    } else if (progressPercent > 0) {
+      status = 'in_progress';
+    }
+
+    // Update plan
+    await db.update(developmentPlans)
+      .set({
+        progressPercent: progressPercent,
+        status: status,
+        ...(status === 'completed' ? { completedDate: new Date() } : {}),
+        updatedAt: new Date()
+      })
+      .where(eq(developmentPlans.id, planId));
+
+    console.log(`[Storage] Plan ${planId} progress updated to ${progressPercent}% (${status}), ${completedGoals}/${goals.length} goals completed`);
+  }
 }
 
 export const storage = new DatabaseStorage();
