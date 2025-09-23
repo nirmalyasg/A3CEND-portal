@@ -15285,6 +15285,321 @@ Format your response as a structured JSON with the following fields:
       await this.recomputePlanProgressInTransaction(tx, planId);
     });
   }
+
+  // =====================
+  // UNIFIED PROGRESS API METHODS
+  // =====================
+
+  /**
+   * Get user activities with their AI-generated goal mappings and progress contributions
+   */
+  async getUserActivitiesWithProgress(userId: number, limit: number = 50): Promise<any[]> {
+    console.log(`[Storage] Getting ${limit} activities with progress for user ${userId}`);
+    
+    const activities = await db.select({
+      // Activity fields
+      id: userActivities.id,
+      activityType: userActivities.activityType,
+      description: userActivities.description,
+      metadata: userActivities.metadata,
+      timestamp: userActivities.timestamp,
+      isAIProcessed: userActivities.isAIProcessed,
+      aiInsights: userActivities.aiInsights,
+      
+      // Goal mapping fields (if exists)
+      mappingId: goalActivityMappings.id,
+      goalId: goalActivityMappings.goalId,
+      relevanceScore: goalActivityMappings.relevanceScore,
+      progressContribution: goalActivityMappings.progressContribution,
+      confidenceScore: goalActivityMappings.confidenceScore,
+      mappingAIInsights: goalActivityMappings.aiInsights,
+      suggestedMilestone: goalActivityMappings.suggestedMilestone,
+      mappingSource: goalActivityMappings.mappingSource,
+      
+      // Goal details (if exists)
+      goalTitle: developmentGoals.title,
+      goalProgress: developmentGoals.progress,
+      goalStatus: developmentGoals.status,
+      
+      // Plan details (if exists)
+      planId: developmentPlans.id,
+      planTitle: developmentPlans.title
+    })
+    .from(userActivities)
+    .leftJoin(goalActivityMappings, eq(userActivities.id, goalActivityMappings.activityId))
+    .leftJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
+    .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
+    .where(eq(userActivities.userId, userId))
+    .orderBy(desc(userActivities.timestamp))
+    .limit(limit);
+
+    // Group activities with their mappings
+    const activitiesMap = new Map();
+    
+    for (const row of activities) {
+      if (!activitiesMap.has(row.id)) {
+        activitiesMap.set(row.id, {
+          id: row.id,
+          activityType: row.activityType,
+          description: row.description,
+          metadata: row.metadata,
+          timestamp: row.timestamp,
+          isAIProcessed: row.isAIProcessed,
+          aiInsights: row.aiInsights,
+          goalMappings: []
+        });
+      }
+      
+      // Add goal mapping if exists
+      if (row.mappingId) {
+        activitiesMap.get(row.id).goalMappings.push({
+          mappingId: row.mappingId,
+          goalId: row.goalId,
+          goalTitle: row.goalTitle,
+          goalProgress: row.goalProgress,
+          goalStatus: row.goalStatus,
+          planId: row.planId,
+          planTitle: row.planTitle,
+          relevanceScore: row.relevanceScore,
+          progressContribution: row.progressContribution,
+          confidenceScore: row.confidenceScore,
+          aiInsights: row.mappingAIInsights,
+          suggestedMilestone: row.suggestedMilestone,
+          mappingSource: row.mappingSource
+        });
+      }
+    }
+
+    return Array.from(activitiesMap.values());
+  }
+
+  /**
+   * Get comprehensive progress analytics for a user
+   */
+  async getUserProgressAnalytics(userId: number): Promise<any> {
+    console.log(`[Storage] Getting progress analytics for user ${userId}`);
+    
+    // Get user's development plans with goals
+    const userPlans = await this.getDevelopmentPlansByUserId(userId);
+    
+    // Get total activity count
+    const totalActivities = await db.select({ count: sql<number>`count(*)` })
+      .from(userActivities)
+      .where(eq(userActivities.userId, userId));
+
+    // Get AI processed activities count
+    const aiProcessedActivities = await db.select({ count: sql<number>`count(*)` })
+      .from(userActivities)
+      .where(and(
+        eq(userActivities.userId, userId),
+        eq(userActivities.isAIProcessed, true)
+      ));
+
+    // Get total goal mappings count
+    const totalMappings = await db.select({ count: sql<number>`count(*)` })
+      .from(goalActivityMappings)
+      .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
+      .where(eq(userActivities.userId, userId));
+
+    // Calculate plan and goal statistics
+    const planStats = {
+      total: userPlans.length,
+      draft: 0,
+      in_progress: 0,
+      completed: 0,
+      averageProgress: 0
+    };
+
+    const goalStats = {
+      total: 0,
+      not_started: 0,
+      in_progress: 0,
+      completed: 0,
+      averageProgress: 0
+    };
+
+    let totalPlanProgress = 0;
+    let totalGoalProgress = 0;
+
+    for (const plan of userPlans) {
+      // Plan statistics
+      if (plan.status === 'draft') planStats.draft++;
+      else if (plan.status === 'in_progress') planStats.in_progress++;
+      else if (plan.status === 'completed') planStats.completed++;
+      
+      totalPlanProgress += plan.progressPercent || 0;
+
+      // Goal statistics
+      for (const goal of plan.goals || []) {
+        goalStats.total++;
+        if (goal.status === 'not_started') goalStats.not_started++;
+        else if (goal.status === 'in_progress') goalStats.in_progress++;
+        else if (goal.status === 'completed') goalStats.completed++;
+        
+        totalGoalProgress += goal.progress || 0;
+      }
+    }
+
+    planStats.averageProgress = planStats.total > 0 ? Math.round(totalPlanProgress / planStats.total) : 0;
+    goalStats.averageProgress = goalStats.total > 0 ? Math.round(totalGoalProgress / goalStats.total) : 0;
+
+    return {
+      totalActivities: totalActivities[0]?.count || 0,
+      aiProcessedActivities: aiProcessedActivities[0]?.count || 0,
+      totalGoalMappings: totalMappings[0]?.count || 0,
+      planStats,
+      goalStats,
+      lastUpdated: new Date()
+    };
+  }
+
+  /**
+   * Get AI-powered insights and recommendations for a user
+   */
+  async getUserProgressInsights(userId: number): Promise<any> {
+    console.log(`[Storage] Getting progress insights for user ${userId}`);
+    
+    // Get recent AI insights from activity mappings
+    const recentInsights = await db.select({
+      goalId: goalActivityMappings.goalId,
+      goalTitle: developmentGoals.title,
+      aiInsights: goalActivityMappings.aiInsights,
+      suggestedMilestone: goalActivityMappings.suggestedMilestone,
+      confidenceScore: goalActivityMappings.confidenceScore,
+      timestamp: goalActivityMappings.createdAt
+    })
+    .from(goalActivityMappings)
+    .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
+    .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
+    .where(and(
+      eq(userActivities.userId, userId),
+      not(isNull(goalActivityMappings.aiInsights))
+    ))
+    .orderBy(desc(goalActivityMappings.createdAt))
+    .limit(10);
+
+    // Get goals that need attention (low progress or stalled)
+    const userPlans = await this.getDevelopmentPlansByUserId(userId);
+    const goalsNeedingAttention = [];
+    
+    for (const plan of userPlans) {
+      for (const goal of plan.goals || []) {
+        if (goal.progress < 30 || goal.status === 'not_started') {
+          goalsNeedingAttention.push({
+            goalId: goal.id,
+            goalTitle: goal.title,
+            planTitle: plan.title,
+            progress: goal.progress,
+            status: goal.status,
+            reason: goal.progress === 0 ? 'No progress made' : 'Low progress'
+          });
+        }
+      }
+    }
+
+    // Get recent activity patterns
+    const activityTypePattern = await db.select({
+      activityType: userActivities.activityType,
+      count: sql<number>`count(*)`,
+      lastActivity: sql<Date>`max(${userActivities.timestamp})`
+    })
+    .from(userActivities)
+    .where(and(
+      eq(userActivities.userId, userId),
+      gt(userActivities.timestamp, sql`now() - interval '30 days'`)
+    ))
+    .groupBy(userActivities.activityType)
+    .orderBy(desc(sql`count(*)`));
+
+    return {
+      recentAIInsights: recentInsights,
+      goalsNeedingAttention: goalsNeedingAttention.slice(0, 5),
+      activityPatterns: activityTypePattern,
+      recommendations: [
+        ...(goalsNeedingAttention.length > 0 ? ["Focus on goals with low progress to maintain momentum"] : []),
+        ...(recentInsights.length === 0 ? ["Complete more activities to get AI-powered insights"] : []),
+        ...(activityTypePattern.length === 0 ? ["Start tracking your learning activities"] : [])
+      ],
+      lastUpdated: new Date()
+    };
+  }
+
+  /**
+   * Get goal mappings for a specific activity
+   */
+  async getActivityGoalMappings(activityId: number): Promise<any[]> {
+    console.log(`[Storage] Getting goal mappings for activity ${activityId}`);
+    
+    return await db.select({
+      mappingId: goalActivityMappings.id,
+      goalId: goalActivityMappings.goalId,
+      goalTitle: developmentGoals.title,
+      goalDescription: developmentGoals.description,
+      goalProgress: developmentGoals.progress,
+      goalStatus: developmentGoals.status,
+      planId: developmentPlans.id,
+      planTitle: developmentPlans.title,
+      relevanceScore: goalActivityMappings.relevanceScore,
+      progressContribution: goalActivityMappings.progressContribution,
+      confidenceScore: goalActivityMappings.confidenceScore,
+      aiInsights: goalActivityMappings.aiInsights,
+      suggestedMilestone: goalActivityMappings.suggestedMilestone,
+      mappingSource: goalActivityMappings.mappingSource,
+      createdAt: goalActivityMappings.createdAt
+    })
+    .from(goalActivityMappings)
+    .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
+    .innerJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
+    .where(eq(goalActivityMappings.activityId, activityId))
+    .orderBy(desc(goalActivityMappings.relevanceScore));
+  }
+
+  /**
+   * Get progress summary for all user's development plans
+   */
+  async getUserPlansProgressSummary(userId: number): Promise<any> {
+    console.log(`[Storage] Getting plans progress summary for user ${userId}`);
+    
+    const userPlans = await this.getDevelopmentPlansByUserId(userId);
+    
+    const planSummaries = await Promise.all(userPlans.map(async (plan) => {
+      // Get activity count contributing to this plan
+      const activityCount = await db.select({ count: sql<number>`count(distinct ${goalActivityMappings.activityId})` })
+        .from(goalActivityMappings)
+        .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
+        .where(eq(developmentGoals.planId, plan.id));
+
+      // Calculate goal statistics for this plan
+      const goalStats = {
+        total: plan.goals?.length || 0,
+        completed: plan.goals?.filter(g => g.status === 'completed').length || 0,
+        in_progress: plan.goals?.filter(g => g.status === 'in_progress').length || 0,
+        not_started: plan.goals?.filter(g => g.status === 'not_started').length || 0
+      };
+
+      return {
+        planId: plan.id,
+        title: plan.title,
+        description: plan.description,
+        status: plan.status,
+        progressPercent: plan.progressPercent || 0,
+        goalStats,
+        contributingActivities: activityCount[0]?.count || 0,
+        createdAt: plan.createdAt,
+        updatedAt: plan.updatedAt,
+        completedDate: plan.completedDate
+      };
+    }));
+
+    return {
+      plans: planSummaries,
+      totalPlans: planSummaries.length,
+      averageProgress: planSummaries.length > 0 
+        ? Math.round(planSummaries.reduce((sum, p) => sum + p.progressPercent, 0) / planSummaries.length)
+        : 0,
+      lastUpdated: new Date()
+    };
+  }
 }
 
 export const storage = new DatabaseStorage();

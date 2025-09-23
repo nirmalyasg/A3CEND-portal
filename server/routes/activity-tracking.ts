@@ -716,6 +716,168 @@ router.get("/goal-insights/:goalId", requireAuth, async (req, res) => {
 });
 
 // ===============================
+// UNIFIED PROGRESS API ENDPOINTS
+// ===============================
+
+// Get activities with their goal connections and progress contributions
+router.get("/activities/with-progress", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const validated = limitSchema.parse(req.query);
+    
+    // Get activities with their AI-generated goal mappings
+    const activities = await storage.getUserActivitiesWithProgress(userId, validated.limit);
+    
+    res.json({
+      success: true,
+      data: activities,
+      count: activities.length,
+      message: "Activities with progress data retrieved successfully"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching activities with progress:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid limit parameter",
+        errors: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch activities with progress",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get comprehensive progress analytics for the user
+router.get("/progress/analytics", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    // Get comprehensive progress analytics
+    const analytics = await storage.getUserProgressAnalytics(userId);
+    
+    res.json({
+      success: true,
+      data: analytics,
+      message: "Progress analytics retrieved successfully"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching progress analytics:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch progress analytics",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get real-time AI insights and recommendations for the user
+router.get("/progress/insights", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    // Get AI-powered insights and recommendations
+    const insights = await storage.getUserProgressInsights(userId);
+    
+    res.json({
+      success: true,
+      data: insights,
+      message: "Progress insights retrieved successfully"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching progress insights:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch progress insights",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get activity-to-goal mapping details for a specific activity
+router.get("/activity/:activityId/mappings", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const activityId = Number(req.params.activityId);
+    if (isNaN(activityId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid activity ID"
+      });
+    }
+
+    // Verify activity ownership
+    const activity = await storage.getUserActivityById(activityId);
+    if (!activity || activity.userId !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. This activity does not belong to you."
+      });
+    }
+
+    // Get goal mappings for this activity
+    const mappings = await storage.getActivityGoalMappings(activityId);
+    
+    res.json({
+      success: true,
+      data: mappings,
+      count: mappings.length,
+      activityId
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching activity mappings:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch activity mappings",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get progress summary for all development plans
+router.get("/progress/plans-summary", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    // Get progress summary for all user's development plans
+    const summary = await storage.getUserPlansProgressSummary(userId);
+    
+    res.json({
+      success: true,
+      data: summary,
+      message: "Plans progress summary retrieved successfully"
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching plans progress summary:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch plans progress summary",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// ===============================
 // AI Processing Trigger (USER)
 // ===============================
 
