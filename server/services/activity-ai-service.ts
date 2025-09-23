@@ -154,47 +154,36 @@ export async function processActivityQueue(limit: number = 10): Promise<{
           throw new Error(`Queue item ${queueItem.id} has mismatched activity ownership`);
         }
 
-        // Analyze the activity
+        // Step 1: Get AI analysis of activity-to-goal mappings
         const analysis = await analyzeActivityForGoalMapping(
           queueItem.userId, 
           queueItem.activityId
         );
 
-        // Create goal mappings for high-relevance recommendations
-        // SECURITY: Validate ownership before creating mappings
-        const userPlans = await storage.getDevelopmentPlansByUserId(queueItem.userId);
-        const userGoalIds = new Set(userPlans.flatMap(plan => plan.goals || []).map(goal => goal.id));
+        // Step 2: Filter for high-relevance mappings only (70+ relevance score)
+        const highRelevanceMappings = analysis.recommendedMappings.filter(
+          mapping => mapping.relevanceScore >= 70
+        );
         
-        const createdMappings: InsertGoalActivityMapping[] = [];
-        const validMappings: ActivityGoalAnalysis[] = [];
+        console.log(`[AI Service] Found ${highRelevanceMappings.length} high-relevance mappings for queue activity ${queueItem.activityId}`);
         
-        for (const mapping of analysis.recommendedMappings) {
-          // Verify goal ownership before proceeding
-          if (!userGoalIds.has(mapping.goalId)) {
-            console.warn(`[AI Service] Skipping mapping to goal ${mapping.goalId} - not owned by user ${queueItem.userId}`);
-            continue;
-          }
-          
-          if (mapping.relevanceScore >= 70) { // Only create mappings for high relevance
-            const goalMapping: InsertGoalActivityMapping = {
+        // Step 3: Use transactional progress engine to apply all mappings and update progress
+        if (highRelevanceMappings.length > 0) {
+          const progressResult = await storage.applyActivityMappings(
+            queueItem.userId,
+            queueItem.activityId,
+            highRelevanceMappings.map(mapping => ({
               goalId: mapping.goalId,
-              activityId: queueItem.activityId,
               relevanceScore: mapping.relevanceScore,
               progressContribution: mapping.progressContribution,
-              aiInsights: mapping.reasoning,
-              mappingSource: 'ai_generated',
-              createdAt: new Date(),
-              isActive: true
-            };
-
-            await storage.createGoalActivityMapping(goalMapping);
-            createdMappings.push(goalMapping);
-            validMappings.push(mapping);
-          }
+              reasoning: mapping.reasoning,
+              suggestedMilestone: mapping.suggestedMilestone,
+              confidenceScore: analysis.confidenceScore
+            }))
+          );
+          
+          console.log(`[AI Service] Queue processing applied ${progressResult.mappingsCreated} mappings, updated ${progressResult.goalsUpdated} goals, ${progressResult.plansUpdated} plans`);
         }
-
-        // Update goal progress only for validated mappings
-        await updateGoalProgressFromMappings(validMappings, queueItem.userId);
 
         // Mark as completed with insights
         await storage.markActivityAsAIProcessed(queueItem.activityId, analysis.overallInsights);
@@ -203,7 +192,7 @@ export async function processActivityQueue(limit: number = 10): Promise<{
         results.push(analysis);
         processed++;
 
-        console.log(`[AI Service] Successfully processed activity ${queueItem.activityId} - created ${createdMappings.length} mappings`);
+        console.log(`[AI Service] Successfully processed queue activity ${queueItem.activityId} with real goal/plan progress updates`);
 
       } catch (error) {
         console.error(`[AI Service] Error processing queue item ${queueItem.id}:`, error);
@@ -545,7 +534,7 @@ Consider these activity types and their typical contributions:
 }
 
 /**
- * Processes a single activity immediately (for real-time updates)
+ * Processes a single activity immediately using the transactional progress engine
  */
 export async function processActivityImmediate(
   userId: number, 
@@ -554,48 +543,38 @@ export async function processActivityImmediate(
   try {
     console.log(`[AI Service] Processing activity ${activityId} immediately for user ${userId}`);
     
+    // Step 1: Get AI analysis of activity-to-goal mappings
     const result = await analyzeActivityForGoalMapping(userId, activityId);
     
-    // SECURITY: Validate ownership before creating mappings
-    const userPlans = await storage.getDevelopmentPlansByUserId(userId);
-    const userGoalIds = new Set(userPlans.flatMap(plan => plan.goals || []).map(goal => goal.id));
+    // Step 2: Filter for high-relevance mappings only (70+ relevance score)
+    const highRelevanceMappings = result.recommendedMappings.filter(
+      mapping => mapping.relevanceScore >= 70
+    );
     
-    const createdMappings: InsertGoalActivityMapping[] = [];
-    const validMappings: ActivityGoalAnalysis[] = [];
+    console.log(`[AI Service] Found ${highRelevanceMappings.length} high-relevance mappings for activity ${activityId}`);
     
-    // Create mappings for high-relevance recommendations
-    for (const mapping of result.recommendedMappings) {
-      // Verify goal ownership before proceeding
-      if (!userGoalIds.has(mapping.goalId)) {
-        console.warn(`[AI Service] Skipping mapping to goal ${mapping.goalId} - not owned by user ${userId}`);
-        continue;
-      }
-      
-      if (mapping.relevanceScore >= 70) {
-        const goalMapping: InsertGoalActivityMapping = {
+    // Step 3: Use transactional progress engine to apply all mappings and update progress
+    if (highRelevanceMappings.length > 0) {
+      const progressResult = await storage.applyActivityMappings(
+        userId,
+        activityId,
+        highRelevanceMappings.map(mapping => ({
           goalId: mapping.goalId,
-          activityId: activityId,
           relevanceScore: mapping.relevanceScore,
           progressContribution: mapping.progressContribution,
-          aiInsights: mapping.reasoning,
-          mappingSource: 'ai_generated',
-          createdAt: new Date(),
-          isActive: true
-        };
-
-        await storage.createGoalActivityMapping(goalMapping);
-        createdMappings.push(goalMapping);
-        validMappings.push(mapping);
-      }
+          reasoning: mapping.reasoning,
+          suggestedMilestone: mapping.suggestedMilestone,
+          confidenceScore: result.confidenceScore
+        }))
+      );
+      
+      console.log(`[AI Service] Applied ${progressResult.mappingsCreated} mappings, updated ${progressResult.goalsUpdated} goals, ${progressResult.plansUpdated} plans`);
     }
 
-    // Update goal progress only for validated mappings
-    await updateGoalProgressFromMappings(validMappings, userId);
-
-    // Mark activity as AI processed
+    // Step 4: Mark activity as AI processed
     await storage.markActivityAsAIProcessed(activityId, result.overallInsights);
     
-    console.log(`[AI Service] Successfully processed activity ${activityId} immediately - created ${createdMappings.length} mappings`);
+    console.log(`[AI Service] Successfully processed activity ${activityId} with real goal/plan progress updates`);
 
     return result;
     

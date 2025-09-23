@@ -15024,6 +15024,8 @@ Format your response as a structured JSON with the following fields:
   /**
    * Apply AI-generated activity mappings and recompute all related progress
    * This is the main integration point that connects activities to goals and plans
+   * SECURITY: Enforces strict ownership validation for both activities and goals
+   * CONCURRENCY: Uses transactions and row-level locking to prevent race conditions
    */
   async applyActivityMappings(
     userId: number, 
@@ -15045,86 +15047,127 @@ Format your response as a structured JSON with the following fields:
     
     let mappingsCreated = 0;
     let goalsUpdated = 0;
-    let plansUpdated = new Set<number>();
+    const plansUpdated = new Set<number>();
 
-    // Apply each mapping in transaction
-    for (const mapping of aiMappings) {
-      try {
-        // Verify goal ownership
-        const goal = await db.select()
+    // Process each mapping in transaction for consistency with error isolation
+    return await db.transaction(async (tx) => {
+      // SECURITY: Verify activity ownership with row-level locking (TOCTOU protection)
+      const activity = await tx.select()
+        .from(userActivities)
+        .where(and(
+          eq(userActivities.id, activityId),
+          eq(userActivities.userId, userId)
+        ))
+        .for('update') // Lock activity row to prevent concurrent changes
+        .limit(1);
+
+      if (activity.length === 0) {
+        throw new Error(`SECURITY: Activity ${activityId} not found or not owned by user ${userId}`);
+      }
+
+      // Process each mapping with SAVEPOINT for error isolation
+      for (let i = 0; i < aiMappings.length; i++) {
+        const mapping = aiMappings[i];
+        const savepointName = `mapping_${i}`;
+        
+        try {
+          // Create savepoint for error isolation
+          await tx.execute(sql`SAVEPOINT ${sql.identifier(savepointName)}`);
+
+          // SECURITY: Verify goal ownership with row-level locking
+          const goal = await tx.select({
+            goalId: developmentGoals.id,
+            planId: developmentGoals.planId,
+            userId: developmentPlans.userId
+          })
           .from(developmentGoals)
           .innerJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
           .where(and(
             eq(developmentGoals.id, mapping.goalId),
             eq(developmentPlans.userId, userId)
           ))
+          .for('update') // Row-level lock on goal
           .limit(1);
 
-        if (goal.length === 0) {
-          console.warn(`[Storage] Skipping mapping: Goal ${mapping.goalId} not found or not owned by user ${userId}`);
-          continue;
-        }
+          if (goal.length === 0) {
+            console.warn(`[Storage] SECURITY: Skipping mapping - Goal ${mapping.goalId} not found or not owned by user ${userId}`);
+            await tx.execute(sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`);
+            continue;
+          }
 
-        // Insert or update mapping (idempotent)
-        await db.insert(goalActivityMappings)
-          .values({
-            goalId: mapping.goalId,
-            activityId: activityId,
-            relevanceScore: mapping.relevanceScore,
-            progressContribution: mapping.progressContribution,
-            confidenceScore: mapping.confidenceScore,
-            relevanceReason: mapping.reasoning,
-            aiInsights: mapping.reasoning,
-            suggestedMilestone: mapping.suggestedMilestone
-          })
-          .onConflictDoUpdate({
-            target: [goalActivityMappings.activityId, goalActivityMappings.goalId],
-            set: {
+          // Lock the development plan for this goal to prevent write skew
+          await tx.select()
+            .from(developmentPlans)
+            .where(eq(developmentPlans.id, goal[0].planId))
+            .for('update');
+
+          // Insert or update mapping (idempotent with conflict resolution)
+          await tx.insert(goalActivityMappings)
+            .values({
+              goalId: mapping.goalId,
+              activityId: activityId,
               relevanceScore: mapping.relevanceScore,
               progressContribution: mapping.progressContribution,
               confidenceScore: mapping.confidenceScore,
               relevanceReason: mapping.reasoning,
               aiInsights: mapping.reasoning,
               suggestedMilestone: mapping.suggestedMilestone
-            }
-          });
+            })
+            .onConflictDoUpdate({
+              target: [goalActivityMappings.activityId, goalActivityMappings.goalId],
+              set: {
+                relevanceScore: mapping.relevanceScore,
+                progressContribution: mapping.progressContribution,
+                confidenceScore: mapping.confidenceScore,
+                relevanceReason: mapping.reasoning,
+                aiInsights: mapping.reasoning,
+                suggestedMilestone: mapping.suggestedMilestone
+              }
+            });
 
-        mappingsCreated++;
+          mappingsCreated++;
 
-        // Recompute goal progress
-        await this.recomputeGoalProgress(mapping.goalId);
-        goalsUpdated++;
+          // Recompute goal progress within transaction
+          await this.recomputeGoalProgressInTransaction(tx, mapping.goalId);
+          goalsUpdated++;
 
-        // Track plan for updating
-        plansUpdated.add(goal[0].development_goals.planId);
+          // Track plan for final recomputation
+          plansUpdated.add(goal[0].planId);
 
-      } catch (error) {
-        console.error(`[Storage] Error applying mapping for goal ${mapping.goalId}:`, error);
+          // Release savepoint on success
+          await tx.execute(sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`);
+
+        } catch (error) {
+          console.error(`[Storage] Error applying mapping for goal ${mapping.goalId}:`, error);
+          // Rollback to savepoint to isolate error and continue with other mappings
+          await tx.execute(sql`ROLLBACK TO SAVEPOINT ${sql.identifier(savepointName)}`);
+          await tx.execute(sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`);
+        }
       }
-    }
 
-    // Recompute progress for all affected plans
-    for (const planId of plansUpdated) {
-      await this.recomputePlanProgress(planId);
-    }
+      // Recompute progress for all affected plans within transaction (with locking)
+      for (const planId of plansUpdated) {
+        await this.recomputePlanProgressInTransaction(tx, planId);
+      }
 
-    console.log(`[Storage] Applied mappings: ${mappingsCreated} created, ${goalsUpdated} goals updated, ${plansUpdated.size} plans updated`);
-    
-    return {
-      mappingsCreated,
-      goalsUpdated,
-      plansUpdated: plansUpdated.size
-    };
+      console.log(`[Storage] Transaction completed: ${mappingsCreated} mappings, ${goalsUpdated} goals updated, ${plansUpdated.size} plans updated`);
+      
+      return {
+        mappingsCreated,
+        goalsUpdated,
+        plansUpdated: plansUpdated.size
+      };
+    });
   }
 
   /**
-   * Recompute goal progress based on activity mappings
+   * Recompute goal progress based on activity mappings (transaction-aware)
    */
-  async recomputeGoalProgress(goalId: number): Promise<void> {
-    console.log(`[Storage] Recomputing progress for goal ${goalId}`);
+  async recomputeGoalProgressInTransaction(tx: any, goalId: number): Promise<void> {
+    console.log(`[Storage] Recomputing progress for goal ${goalId} in transaction`);
     
     // Get all mappings for this goal
-    const mappings = await db.select({
+    const mappings = await tx.select({
       progressContribution: goalActivityMappings.progressContribution,
       confidenceScore: goalActivityMappings.confidenceScore
     })
@@ -15153,8 +15196,8 @@ Format your response as a structured JSON with the following fields:
       status = 'completed';
     }
 
-    // Update goal
-    await db.update(developmentGoals)
+    // Update goal within transaction
+    await tx.update(developmentGoals)
       .set({
         progress: cappedProgress,
         status: status,
@@ -15163,17 +15206,17 @@ Format your response as a structured JSON with the following fields:
       })
       .where(eq(developmentGoals.id, goalId));
 
-    console.log(`[Storage] Goal ${goalId} progress updated to ${cappedProgress}% (${status})`);
+    console.log(`[Storage] Goal ${goalId} progress updated to ${cappedProgress}% (${status}) in transaction`);
   }
 
   /**
-   * Recompute plan progress based on goal progress
+   * Recompute plan progress based on goal progress (transaction-aware)
    */
-  async recomputePlanProgress(planId: number): Promise<void> {
-    console.log(`[Storage] Recomputing progress for plan ${planId}`);
+  async recomputePlanProgressInTransaction(tx: any, planId: number): Promise<void> {
+    console.log(`[Storage] Recomputing progress for plan ${planId} in transaction`);
     
     // Get all goals in this plan
-    const goals = await db.select({
+    const goals = await tx.select({
       progress: developmentGoals.progress,
       status: developmentGoals.status,
       priority: developmentGoals.priority
@@ -15182,7 +15225,7 @@ Format your response as a structured JSON with the following fields:
     .where(eq(developmentGoals.planId, planId));
 
     if (goals.length === 0) {
-      console.log(`[Storage] Plan ${planId} has no goals, setting progress to 0`);
+      console.log(`[Storage] Plan ${planId} has no goals, setting progress to 0 in transaction`);
       return;
     }
 
@@ -15212,8 +15255,8 @@ Format your response as a structured JSON with the following fields:
       status = 'in_progress';
     }
 
-    // Update plan
-    await db.update(developmentPlans)
+    // Update plan within transaction
+    await tx.update(developmentPlans)
       .set({
         progressPercent: progressPercent,
         status: status,
@@ -15222,7 +15265,25 @@ Format your response as a structured JSON with the following fields:
       })
       .where(eq(developmentPlans.id, planId));
 
-    console.log(`[Storage] Plan ${planId} progress updated to ${progressPercent}% (${status}), ${completedGoals}/${goals.length} goals completed`);
+    console.log(`[Storage] Plan ${planId} progress updated to ${progressPercent}% (${status}), ${completedGoals}/${goals.length} goals completed in transaction`);
+  }
+
+  /**
+   * Recompute goal progress based on activity mappings (public interface)
+   */
+  async recomputeGoalProgress(goalId: number): Promise<void> {
+    return await db.transaction(async (tx) => {
+      await this.recomputeGoalProgressInTransaction(tx, goalId);
+    });
+  }
+
+  /**
+   * Recompute plan progress based on goal progress (public interface)
+   */
+  async recomputePlanProgress(planId: number): Promise<void> {
+    return await db.transaction(async (tx) => {
+      await this.recomputePlanProgressInTransaction(tx, planId);
+    });
   }
 }
 
