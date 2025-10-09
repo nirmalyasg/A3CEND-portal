@@ -85,6 +85,7 @@ import UserProfile from "@/pages/user-profile";
 import DevelopmentPlanPage from "@/pages/development-plan-page";
 import ActivitiesPage from "@/pages/activities-page";
 import EmployeeManagementPage from "@/pages/employee-management";
+import CompanyManagementPage from "@/pages/company-management";
 import EmployeeCohorts from "@/pages/employee-cohorts";
 import EmployeeCohortDetails from "@/pages/employee-cohort-details";
 import EmployeeDetail from "@/pages/employee-detail";
@@ -146,6 +147,8 @@ import SimpleAICoachPage from "@/pages/simple-ai-coach";
 import DevelopmentPlanDetailsPage from "@/pages/development-plan-page-details";
 import ModernDashboardTest from "@/pages/modern-dashboard-test";
 import AdminAvatarScenarioPage from "@/pages/avatar-simulator/admin/scenarios-page";
+import TonesPage from "@/pages/avatar-simulator/admin/tones-page";
+import PersonasPage from "@/pages/avatar-simulator/admin/personas-page";
 import PracticePage from "@/pages/avatar-simulator/practice/page";
 import AvatarSelectPage from "@/pages/avatar-simulator/practice/avatar-select/page";
 import PreSessionPage from "@/pages/avatar-simulator/practice/pre-session/page";
@@ -335,6 +338,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+   
       <Route
         path="/webinars/:id"
         element={
@@ -929,6 +933,16 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/admin/coaching-companies"
+        element={
+          <ProtectedRoute>
+            <AdminProtectedRoute>
+              <CompanyManagementPage />
+            </AdminProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/employees/:id"
         element={
           <ProtectedRoute>{withRouteParams(EmployeeDetail)()}</ProtectedRoute>
@@ -1234,6 +1248,22 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <AdminAvatarScenarioPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/avatar/personas"
+        element={
+          <ProtectedRoute>
+            <PersonasPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/avatar/tones"
+        element={
+          <ProtectedRoute>
+            <TonesPage />
           </ProtectedRoute>
         }
       />

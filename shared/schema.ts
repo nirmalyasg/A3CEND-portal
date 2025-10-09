@@ -14,6 +14,7 @@ import {
   varchar,
   pgGenerated,
   real,
+  primaryKey,numeric
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { relations, sql } from "drizzle-orm";
@@ -2485,44 +2486,51 @@ export const userActivities = pgTable("user_activities", {
 });
 
 // Goal-Activity Mappings (many-to-many relationship)
-export const goalActivityMappings = pgTable("goal_activity_mappings", {
-  id: serial("id").primaryKey(),
-  goalId: integer("goal_id")
-    .notNull()
-    .references(() => developmentGoals.id),
-  activityId: integer("activity_id")
-    .notNull()
-    .references(() => userActivities.id),
-  contributionScore: integer("contribution_score").notNull().default(0), // 0-100 how much this activity contributes to goal progress
-  confidenceScore: integer("confidence_score").notNull().default(0), // 0-100 confidence in the mapping
-  relevanceScore: integer("relevance_score").notNull().default(0), // 0-100 how relevant this activity is to the goal
-  progressContribution: integer("progress_contribution").notNull().default(0), // 0-100 progress this activity represents
-  relevanceReason: text("relevance_reason"), // AI-generated reason for the connection
-  aiInsights: text("ai_insights"), // AI-generated insights about the connection
-  suggestedMilestone: text("suggested_milestone"), // AI-suggested milestone
-  approvedBy: integer("approved_by").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
-}, (table) => ({
-  // Unique constraint to prevent duplicate mappings
-  uniqueActivityGoalMapping: unique().on(table.activityId, table.goalId),
-}));
+export const goalActivityMappings = pgTable(
+  "goal_activity_mappings",
+  {
+    id: serial("id").primaryKey(),
+    goalId: integer("goal_id")
+      .notNull()
+      .references(() => developmentGoals.id),
+    activityId: integer("activity_id")
+      .notNull()
+      .references(() => userActivities.id),
+    contributionScore: integer("contribution_score").notNull().default(0), // 0-100 how much this activity contributes to goal progress
+    confidenceScore: integer("confidence_score").notNull().default(0), // 0-100 confidence in the mapping
+    relevanceScore: integer("relevance_score").notNull().default(0), // 0-100 how relevant this activity is to the goal
+    progressContribution: integer("progress_contribution").notNull().default(0), // 0-100 progress this activity represents
+    relevanceReason: text("relevance_reason"), // AI-generated reason for the connection
+    aiInsights: text("ai_insights"), // AI-generated insights about the connection
+    suggestedMilestone: text("suggested_milestone"), // AI-suggested milestone
+    approvedBy: integer("approved_by").references(() => users.id),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (table) => ({
+    // Unique constraint to prevent duplicate mappings
+    uniqueActivityGoalMapping: unique().on(table.activityId, table.goalId),
+  }),
+);
 
 // AI Processing Queue for Activities
-export const activityAIProcessingQueue = pgTable("activity_ai_processing_queue", {
-  id: serial("id").primaryKey(),
-  activityId: integer("activity_id")
-    .notNull()
-    .references(() => userActivities.id),
-  userId: integer("user_id")
-    .notNull()
-    .references(() => users.id),
-  status: text("status")
-    .$type<"pending" | "processing" | "completed" | "failed" | "retrying">()
-    .notNull()
-    .default("pending"),
-  processedAt: timestamp("processed_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export const activityAIProcessingQueue = pgTable(
+  "activity_ai_processing_queue",
+  {
+    id: serial("id").primaryKey(),
+    activityId: integer("activity_id")
+      .notNull()
+      .references(() => userActivities.id),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: text("status")
+      .$type<"pending" | "processing" | "completed" | "failed" | "retrying">()
+      .notNull()
+      .default("pending"),
+    processedAt: timestamp("processed_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+);
 
 // User development goals (legacy)
 // 360 Assessment related tables
@@ -3690,10 +3698,33 @@ export const scenarios = pgTable("scenarios", {
   avatarName: varchar("avatar_name"),
   avatarRole: varchar("avatar_role"),
   difficulty: text("difficulty"),
+  duration: numeric("duration")
 });
-export const scenarioSkills = pgTable("scenario_skills", {
-  scenarioId: integer("scenario_id").references(() => scenarios.id).notNull(),
-  skillId: integer("skill_id").references(() => skills.id).notNull(),
+
+export const scenarioSkills = pgTable(
+  "scenario_skills",
+  {
+    scenarioId: integer("scenario_id")
+      .references(() => scenarios.id, { onDelete: "cascade" })
+      .notNull(),
+    skillId: integer("skill_id")
+      .references(() => skills.id, { onDelete: "cascade" })
+      .notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.scenarioId, t.skillId] }),
+  }),
+);
+export const personas = pgTable("personas", {
+  id: serial("id").primaryKey(),
+  persona: varchar("persona").notNull(),
+  description: text("description"),
+});
+
+export const tones = pgTable("tones", {
+  id: serial("id").primaryKey(),
+  tone: varchar("tone").notNull(),
+  description: text("description"),
 });
 export const assessmentRecommendedScenarios = pgTable(
   "assessment_recommended_scenarios",
@@ -3705,7 +3736,7 @@ export const assessmentRecommendedScenarios = pgTable(
     userId: integer("user_id")
       .notNull()
       .references(() => assessmentReports.id, { onDelete: "cascade" }),
-    sessionId:integer("session_id"),
+    sessionId: integer("session_id"),
     scenarioId: integer("scenario_id")
       .notNull()
       .references(() => scenarios.id, { onDelete: "cascade" }),
@@ -6002,21 +6033,31 @@ export type InsertAiAssistantSettings = z.infer<
 export const insertUserActivitySchema = createInsertSchema(userActivities);
 export const updateUserActivitySchema = insertUserActivitySchema.partial();
 
-export const insertGoalActivityMappingSchema = createInsertSchema(goalActivityMappings);
-export const updateGoalActivityMappingSchema = insertGoalActivityMappingSchema.partial();
+export const insertGoalActivityMappingSchema =
+  createInsertSchema(goalActivityMappings);
+export const updateGoalActivityMappingSchema =
+  insertGoalActivityMappingSchema.partial();
 
-export const insertActivityAIProcessingQueueSchema = createInsertSchema(activityAIProcessingQueue);
-export const updateActivityAIProcessingQueueSchema = insertActivityAIProcessingQueueSchema.partial();
+export const insertActivityAIProcessingQueueSchema = createInsertSchema(
+  activityAIProcessingQueue,
+);
+export const updateActivityAIProcessingQueueSchema =
+  insertActivityAIProcessingQueueSchema.partial();
 
 // Type exports for Activity Tracking
 export type UserActivity = typeof userActivities.$inferSelect;
 export type InsertUserActivity = z.infer<typeof insertUserActivitySchema>;
 
 export type GoalActivityMapping = typeof goalActivityMappings.$inferSelect;
-export type InsertGoalActivityMapping = z.infer<typeof insertGoalActivityMappingSchema>;
+export type InsertGoalActivityMapping = z.infer<
+  typeof insertGoalActivityMappingSchema
+>;
 
-export type ActivityAIProcessingQueue = typeof activityAIProcessingQueue.$inferSelect;
-export type InsertActivityAIProcessingQueue = z.infer<typeof insertActivityAIProcessingQueueSchema>;
+export type ActivityAIProcessingQueue =
+  typeof activityAIProcessingQueue.$inferSelect;
+export type InsertActivityAIProcessingQueue = z.infer<
+  typeof insertActivityAIProcessingQueueSchema
+>;
 
 // Micro Assessment Insert Types
 export type PsychologicalFrameworkInsert = z.infer<

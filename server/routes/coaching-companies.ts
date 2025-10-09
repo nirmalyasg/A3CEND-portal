@@ -11,7 +11,8 @@ const router = Router();
 // Get all coaching companies (admin only)
 router.get("/", requireAuth, async (req, res) => {
   try {
-    const companies = await storage.getAllCoachingCompanies();
+    // const companies = await storage.getAllCoachingCompanies();
+    const companies = await storage.getCoachingCompaniesWithUser();
     res.json({ success: true, data: companies });
   } catch (error) {
     console.error("Error fetching coaching companies:", error);

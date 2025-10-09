@@ -82,19 +82,37 @@ export default function SessionAnalysisPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading your sessions analysis...</p>
+      <ModernDashboardLayout>
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-muted-foreground">
+              Loading your sessions analysis...
+            </p>
+          </div>
         </div>
-      </div>
+      </ModernDashboardLayout>
     );
   }
-  console.log("data",data)
+  if (error) {
+    console.log("error", error);
+    return (
+      <ModernDashboardLayout>
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-red-500">
+              Error loading your sessions analysis...
+            </p>
+          </div>
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+  console.log("data", data);
   function toSessionData(input) {
     // const { session, transcript, analysis } = input;
     const {
-      transcript: session={},
+      transcript: session = {},
       transcriptMessage: transcript,
       analysis,
     } = input;
@@ -174,6 +192,7 @@ export default function SessionAnalysisPage() {
 
     return sessionData;
   }
+
   const sessionData = toSessionData(data);
 
   console.log("session data", sessionData, "data", data);

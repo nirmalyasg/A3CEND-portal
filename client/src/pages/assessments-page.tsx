@@ -878,8 +878,27 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
         {activeTab === "assigned" && !isAllowed && (
           <div className="mt-6">
             <div className="flex justify-between mb-4">
-              <h2 className="text-xl font-semibold">Your Assessments</h2>
-              {/* <Tabs
+              {/* <h2 className="text-xl font-semibold">Your Assessments</h2> */}
+             
+              <Select
+                value={assessmentTypeFilter}
+                onValueChange={setAssessmentTypeFilter}
+                className="capitalize"
+              >
+                <SelectTrigger className="w-[220px]">
+                  <SelectValue placeholder="Filter by type" />
+                </SelectTrigger>
+                <SelectContent className="capitalize">
+                  {/* "All" option */}
+                  <SelectItem value="all">All</SelectItem>
+                  {ASSESSMENT_TYPES.map((type) => (
+                    <SelectItem key={type} value={type} className="capitalize">
+                      {type.replace("-", " ")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Tabs
                 defaultValue="all"
                 className="w-auto"
                 onValueChange={setStatusFilter}
@@ -910,25 +929,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     Completed
                   </TabsTrigger>
                 </TabsList>
-              </Tabs> */}
-              <Select
-                value={assessmentTypeFilter}
-                onValueChange={setAssessmentTypeFilter}
-                className="capitalize"
-              >
-                <SelectTrigger className="w-[220px]">
-                  <SelectValue placeholder="Filter by type" />
-                </SelectTrigger>
-                <SelectContent className="capitalize">
-                  {/* "All" option */}
-                  <SelectItem value="all">All</SelectItem>
-                  {ASSESSMENT_TYPES.map((type) => (
-                    <SelectItem key={type} value={type} className="capitalize">
-                      {type.replace("-", " ")}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              </Tabs>
             </div>
 
             {isLoadingAssignments ||

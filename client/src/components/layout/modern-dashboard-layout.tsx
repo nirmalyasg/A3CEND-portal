@@ -39,7 +39,8 @@ import {
   Bell,
   X,
   Handshake,
-  Receipt,Medal
+  Receipt,
+  Medal,
 } from "lucide-react";
 import {
   Avatar,
@@ -111,7 +112,7 @@ const PrimaryNavigation = ({
   onToggleCollapse: () => void;
 }) => {
   const { user, logout } = useAuth();
-  console.log('user modern dashboard',navSections)
+  console.log("user modern dashboard", navSections);
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -153,72 +154,77 @@ const PrimaryNavigation = ({
       {/* Navigation sections */}
       <ScrollArea className="flex-1 px-2 py-4">
         <div className="space-y-2">
-          {navSections.filter((section) => {
+          {navSections
+            .filter((section) => {
               // skip "avatar" section if feature disabled
               if (section.id === "avatar" && !user?.isAIAvatarEnabled) {
                 return false;
               }
               return true;
-            }).map((section) => (
-            <button
-              key={section.id}
-              onClick={() => {
-                console.log("Primary sidebar clicked, section:", section.id);
-                onSectionChange(section.id);
-                // For coaching company dashboard, navigate to the first item automatically
-                if (section.items?.[0]?.to) {
-                  console.log("Navigating to first item:", section.items[0].to);
-                  navigate(section.items[0].to);
-                  // Also trigger onClick if available
-                  if (section.items[0].onClick) {
-                    section.items[0].onClick();
+            })
+            .map((section) => (
+              <button
+                key={section.id}
+                onClick={() => {
+                  console.log("Primary sidebar clicked, section:", section.id);
+                  onSectionChange(section.id);
+                  // For coaching company dashboard, navigate to the first item automatically
+                  if (section.items?.[0]?.to) {
+                    console.log(
+                      "Navigating to first item:",
+                      section.items[0].to,
+                    );
+                    navigate(section.items[0].to);
+                    // Also trigger onClick if available
+                    if (section.items[0].onClick) {
+                      section.items[0].onClick();
+                    }
+                  } else if (section.to) {
+                    navigate(section.to);
                   }
-                } else if (section.to) {
-                  navigate(section.to);
-                }
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
-                activeSection === section.id
-                  ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
-                  : "text-white hover:bg-white/10 hover:text-white",
-              )}
-            >
-              <section.icon className="h-5 w-5 flex-shrink-0" />
-              {!isCollapsed && (
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">{section.label}</span>
-                    {section.badge && (
-                      <Badge
-                        variant="secondary"
+                }}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
+                  activeSection === section.id
+                    ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
+                    : "text-white hover:bg-white/10 hover:text-white",
+                )}
+              >
+                <section.icon className="h-5 w-5 flex-shrink-0" />
+                {!isCollapsed && (
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">{section.label}</span>
+                      {section.badge && (
+                        <Badge
+                          variant="secondary"
+                          className={cn(
+                            "text-xs",
+                            activeSection === section.id
+                              ? "bg-white/20 text-white border-white/30"
+                              : "bg-white/10 text-white/90 border-white/20",
+                          )}
+                        >
+                          {section.badge}
+                        </Badge>
+                      )}
+                    </div>
+                    {section.description && (
+                      <p
                         className={cn(
-                          "text-xs",
+                          "text-xs mt-1",
                           activeSection === section.id
-                            ? "bg-white/20 text-white border-white/30"
-                            : "bg-white/10 text-white/90 border-white/20",
+                            ? "text-white/90"
+                            : "text-white/60",
                         )}
                       >
-                        {section.badge}
-                      </Badge>
+                        {section.description}
+                      </p>
                     )}
                   </div>
-                  {section.description && (
-                    <p
-                      className={cn(
-                        "text-xs mt-1",
-                        activeSection === section.id
-                          ? "text-white/90"
-                          : "text-white/60",
-                      )}
-                    >
-                      {section.description}
-                    </p>
-                  )}
-                </div>
-              )}
-            </button>
-          ))}
+                )}
+              </button>
+            ))}
         </div>
       </ScrollArea>
 
@@ -232,11 +238,11 @@ const PrimaryNavigation = ({
 const SecondaryNavigation = ({
   currentSection,
   isCollapsed,
-  activeItem
+  activeItem,
 }: {
   currentSection: NavSection | null;
   isCollapsed: boolean;
-  activeItem?:string;
+  activeItem?: string;
 }) => {
   const location = useLocation();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
@@ -250,8 +256,8 @@ const SecondaryNavigation = ({
   };
 
   const isActiveItem = (item: NavItem) => {
-    if(activeItem){
-      return item.to.includes(activeItem)
+    if (activeItem) {
+      return item.to.includes(activeItem);
     }
     // Check if the item has an explicit active property (for tab-based navigation)
     if (item.active !== undefined) {
@@ -289,6 +295,7 @@ const SecondaryNavigation = ({
   if (!currentSection || isCollapsed) {
     return null;
   }
+  console.log("currentSection", currentSection, isCollapsed, activeItem,!currentSection || isCollapsed);
 
   return (
     <div className="w-80 bg-white border-l border-gray-200 flex flex-col h-full">
@@ -470,67 +477,69 @@ const MobileNavigation = ({
       {/* Navigation */}
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-6">
-          {navSections.filter((section) => {
+          {navSections
+            .filter((section) => {
               // skip "avatar" section if feature disabled
               if (section.id === "avatar" && !user?.isAIAvatarEnabled) {
                 return false;
               }
               return true;
-            }).map((section) => (
-            <div key={section.id} className="space-y-3">
-              <button
-                onClick={() => onSectionChange(section.id)}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
-                  activeSection === section.id
-                    ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                    : "text-slate-700 hover:bg-slate-50",
-                )}
-              >
-                <section.icon className="h-5 w-5 flex-shrink-0" />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">{section.label}</span>
-                    {section.badge && (
-                      <Badge variant="secondary" className="text-xs">
-                        {section.badge}
-                      </Badge>
+            })
+            .map((section) => (
+              <div key={section.id} className="space-y-3">
+                <button
+                  onClick={() => onSectionChange(section.id)}
+                  className={cn(
+                    "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
+                    activeSection === section.id
+                      ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
+                      : "text-slate-700 hover:bg-slate-50",
+                  )}
+                >
+                  <section.icon className="h-5 w-5 flex-shrink-0" />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">{section.label}</span>
+                      {section.badge && (
+                        <Badge variant="secondary" className="text-xs">
+                          {section.badge}
+                        </Badge>
+                      )}
+                    </div>
+                    {section.description && (
+                      <p className="text-xs text-slate-500 mt-1">
+                        {section.description}
+                      </p>
                     )}
                   </div>
-                  {section.description && (
-                    <p className="text-xs text-slate-500 mt-1">
-                      {section.description}
-                    </p>
-                  )}
-                </div>
-              </button>
+                </button>
 
-              {/* Show items for active section */}
-              {activeSection === section.id && (
-                <div className="ml-6 space-y-1">
-                  {section.items.map((item) => (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      onClick={() => {
-                        item.onClick?.();
-                        onClose();
-                      }}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
-                        isActiveItem(item)
-                          ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                          : "text-slate-600 hover:bg-slate-50",
-                      )}
-                    >
-                      <item.icon className="h-4 w-4 flex-shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+                {/* Show items for active section */}
+                {activeSection === section.id && (
+                  <div className="ml-6 space-y-1">
+                    {section.items.map((item) => (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => {
+                          item.onClick?.();
+                          onClose();
+                        }}
+                        className={cn(
+                          "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
+                          isActiveItem(item)
+                            ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
+                            : "text-slate-600 hover:bg-slate-50",
+                        )}
+                      >
+                        <item.icon className="h-4 w-4 flex-shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
         </div>
       </ScrollArea>
     </div>
@@ -553,7 +562,7 @@ const getEnhancedNavigationConfig = (user: any) => {
 
     const baseItems = [
       {
-        to: "/",
+        to: "/dashboard",
         label: "My Dashboard",
         icon: Home,
         description: "Your personalized homepage",
@@ -580,20 +589,21 @@ const getEnhancedNavigationConfig = (user: any) => {
           to: "/activities",
           label: "My Activities",
           icon: BarChart2,
-          description: "Track all your learning activities and goal connections",
-          badge: "NEW"
+          description:
+            "Track all your learning activities and goal connections",
+          badge: "NEW",
         });
       }
 
       // Add AI Insights to Dashboard for learners
-      if (user?.userType === "learner") {
-        baseItems.push({
-          to: "/simple-ai-coach",
-          label: "AI Insights",
-          icon: Brain,
-          description: "Get personalized AI insights and nudges",
-        });
-      }
+      // if (user?.userType === "learner") {
+      //   baseItems.push({
+      //     to: "/simple-ai-coach",
+      //     label: "AI Insights",
+      //     icon: Brain,
+      //     description: "Get personalized AI insights and nudges",
+      //   });
+      // }
     }
 
     return baseItems;
@@ -836,12 +846,15 @@ export default function ModernDashboardLayout({
   navSections: customNavSections,
   initialActiveSection,
   activeItem,
-  hideTopMenu
+  hideTopMenu,
 }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(false);
+  const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(() => {
+    const saved = localStorage.getItem("isPrimaryNavigationCollapsed");
+    return saved ? JSON.parse(saved) : false;
+  });
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   // Get navigation configuration
@@ -898,7 +911,7 @@ export default function ModernDashboardLayout({
       if (tabParam === "overview") {
         return "overview";
       }
-       if (tabParam === "payment-gateways" || tabParam === "invoices") {
+      if (tabParam === "payment-gateways" || tabParam === "invoices") {
         return "financial";
       }
       return tabParam;
@@ -957,7 +970,7 @@ export default function ModernDashboardLayout({
         pathname.startsWith("/admin/employees") ||
         pathname.startsWith("/employee-cohorts")
       ) {
-        return "management";
+        return "people";
       }
       if (
         pathname.startsWith("/admin/reports") ||
@@ -970,8 +983,6 @@ export default function ModernDashboardLayout({
       }
     }
 
- 
-    
     // Handle other route patterns
     if (
       pathname.startsWith("/my-assessments") ||
@@ -979,9 +990,7 @@ export default function ModernDashboardLayout({
     ) {
       return "assessments";
     }
-    if (
-      pathname.startsWith("/micro-assessment")
-    ) {
+    if (pathname.startsWith("/micro-assessment")) {
       return "assessments";
     }
     if (
@@ -1025,19 +1034,19 @@ export default function ModernDashboardLayout({
   // const [currentSection, setCurrentSection] = useState([]);
   useEffect(() => {
     const newActiveSection = getActiveSectionFromPath(location.pathname);
-    console.log(location.pathname,{newActiveSection})
+    console.log(location.pathname, { newActiveSection });
     setActiveSection(newActiveSection);
   }, [location, user, navSections]);
 
   // Also listen to changes in initialActiveSection prop
   useEffect(() => {
-    console.log({initialActiveSection})
+    console.log({ initialActiveSection });
     if (initialActiveSection) {
       setActiveSection(initialActiveSection);
     }
   }, [initialActiveSection]);
-   const currentSection = navSections.find((s) => s.id === activeSection);
-   return (
+  const currentSection = navSections.find((s) => s.id === activeSection);
+  return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Mobile Navigation */}
       <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
@@ -1063,7 +1072,16 @@ export default function ModernDashboardLayout({
           activeSection={activeSection}
           onSectionChange={setActiveSection}
           isCollapsed={isPrimaryCollapsed}
-          onToggleCollapse={() => setIsPrimaryCollapsed(!isPrimaryCollapsed)}
+          onToggleCollapse={() => {
+            setIsPrimaryCollapsed((prev) => {
+              const next = !prev;
+              localStorage.setItem(
+                "isPrimaryNavigationCollapsed",
+                JSON.stringify(next),
+              );
+              return next;
+            });
+          }}
         />
       </div>
 

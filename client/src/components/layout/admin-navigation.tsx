@@ -13,8 +13,12 @@ import {
   Network,
   Home,
   User,
-  Building2,BrainCircuit,Images
-} from 'lucide-react';
+  Building2,
+  BrainCircuit,
+  Images,
+  VenetianMask,
+  BicepsFlexed,
+} from "lucide-react";
 
 // Define NavSection interface
 export interface NavItem {
@@ -43,12 +47,16 @@ export const getDashboardItems = (isAdmin: boolean) => {
     { to: "/", label: "My Dashboard", icon: Home },
     { to: "/user-profile", label: "My Profile", icon: User },
   ];
-  
+
   // Add Development Plan only for non-admin users
   if (!isAdmin) {
-    baseItems.push({ to: "/development-plan", label: "My Development Plan", icon: Target });
+    baseItems.push({
+      to: "/development-plan",
+      label: "My Development Plan",
+      icon: Target,
+    });
   }
-  
+
   return baseItems;
 };
 
@@ -58,7 +66,7 @@ export const createDashboardSection = (isAdmin: boolean): NavSection => {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
-    items: getDashboardItems(isAdmin)
+    items: getDashboardItems(isAdmin),
   };
 };
 
@@ -72,6 +80,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
       items: [
         { to: "/admin/dashboard", label: "Overview", icon: BarChart },
         { to: "/admin/analytics", label: "Analytics", icon: BarChart },
+        // { to: "/reports", label: "Reports", icon: BarChart },
       ],
       to: "/admin/dashboard",
     },
@@ -83,7 +92,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/courses", label: "Manage Courses", icon: BookOpen },
         { to: "/webinars", label: "Manage Webinars", icon: Video },
         { to: "/learning-paths", label: "Learning Paths", icon: BookText },
-       
+        // { to: "/scenarios", label: "Scenarios", icon: Images },
       ],
       to: "/courses",
     },
@@ -93,8 +102,16 @@ export const getAdminNavigationSections = (): NavSection[] => {
       icon: Award,
       items: [
         { to: "/assessments", label: "Assessments", icon: Award },
-        { to: "/admin-assessment-assignments", label: "My Assigned Assessments", icon: FileText },
-        { to: "/chryselys-assessment-status", label: "Chryselys Assessment Status", icon: Building2 },
+        {
+          to: "/admin-assessment-assignments",
+          label: "My Assigned Assessments",
+          icon: FileText,
+        },
+        {
+          to: "/chryselys-assessment-status",
+          label: "Chryselys Assessment Status",
+          icon: Building2,
+        },
         { to: "/development-plan", label: "Development Plan", icon: Target },
       ],
       to: "/assessments",
@@ -118,7 +135,11 @@ export const getAdminNavigationSections = (): NavSection[] => {
         { to: "/courses", label: "Manage Courses", icon: BookOpen },
         { to: "/webinars", label: "Manage Webinars", icon: Video },
         { to: "/course-enrollments", label: "Course Enrollments", icon: Users },
-        { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users },
+        {
+          to: "/webinar-enrollments",
+          label: "Webinar Enrollments",
+          icon: Users,
+        },
       ],
       to: "/courses",
     },
@@ -129,7 +150,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
       items: [
         { to: "/admin/employees", label: "Employees", icon: Users },
         { to: "/employee-cohorts", label: "Cohorts", icon: Users },
-        { to: "/coaching/admin", label: "Coaches", icon: Headphones },
+        { to: "/admin/coaching-companies", label: "Companies", icon: Building2 },
       ],
       to: "/admin/employees",
     },
@@ -138,8 +159,9 @@ export const getAdminNavigationSections = (): NavSection[] => {
       label: "AI Avatar",
       icon: BrainCircuit,
       items: [
-         { to: "/admin/avatar/scenarios", label: "Scenarios", icon: Images },
-
+        { to: "/admin/avatar/scenarios", label: "Scenarios", icon: Images },
+        { to: "/admin/avatar/personas", label: "Personas", icon: VenetianMask },
+        { to: "/admin/avatar/tones", label: "Tones", icon: BicepsFlexed },
       ],
       to: "/admin/avatar/scenarios",
     },

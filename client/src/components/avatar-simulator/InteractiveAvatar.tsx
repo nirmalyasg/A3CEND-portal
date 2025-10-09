@@ -429,7 +429,7 @@ export default function InteractiveAvatar({
 
           // Use router for navigation
           // navigate(`/avatar/session-results?id=${transcriptId}`);
-          navigate(`/avatar/session-analysis?tid=${transcriptId}`);
+          navigate(`/avatar/session-analysis?sid=${sessionId}&tid=${transcriptId}&type=streaming_avatar`);
           // Clear state
           setStream(undefined);
         } else {

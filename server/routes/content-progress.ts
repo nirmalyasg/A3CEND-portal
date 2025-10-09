@@ -356,13 +356,27 @@ async function updateCourseProgress(courseId: number, employeeId: string) {
   const totalProgress = contentProgress.reduce((sum, progress) => sum + progress, 0);
   const averageProgress = Math.round(totalProgress / requiredContent.length);
 
+  // Check previous status to detect completion
+  const [previousEnrollment] = await db
+    .select()
+    .from(courseEnrollments)
+    .where(
+      and(
+        eq(courseEnrollments.courseId, courseId),
+        eq(courseEnrollments.employeeId, employeeId)
+      )
+    );
+
+  const wasCompleted = previousEnrollment?.status === 'completed';
+  const isNowCompleted = averageProgress >= 100;
+
   // Update course enrollment progress
   await db
     .update(courseEnrollments)
     .set({
       progress: averageProgress,
-      status: averageProgress >= 100 ? 'completed' : 'in_progress',
-      completedAt: averageProgress >= 100 ? new Date() : null,
+      status: isNowCompleted ? 'completed' : 'in_progress',
+      completedAt: isNowCompleted ? new Date() : null,
       updatedAt: new Date(),
     })
     .where(
@@ -373,6 +387,45 @@ async function updateCourseProgress(courseId: number, employeeId: string) {
     );
 
   console.log(`Updated course ${courseId} progress for ${employeeId}: ${averageProgress}%`);
+
+  // Create activity when course is completed (only once)
+  if (isNowCompleted && !wasCompleted) {
+    try {
+      // Get course details
+      const course = await storage.getCourseById(courseId);
+      if (course) {
+        // Get user ID from employee
+        const { users } = await import('@shared/schema');
+        const [user] = await db
+          .select()
+          .from(users)
+          .where(eq(users.employeeId, employeeId));
+
+        if (user) {
+          // Create course completion activity
+          await storage.createActivity({
+            userId: user.id,
+            activityType: 'course_completion',
+            description: `Completed course: ${course.title}`,
+            metadata: {
+              courseId: courseId,
+              courseTitle: course.title,
+              category: course.category,
+              difficulty: course.difficulty,
+              skillIds: course.skillIds,
+            },
+            duration: course.estimatedDuration || 0,
+            sourceSystem: 'LMS',
+            isAIProcessed: false,
+          });
+          console.log(`✅ Created course completion activity for user ${user.id}, course ${courseId}`);
+        }
+      }
+    } catch (error) {
+      console.error('Error creating course completion activity:', error);
+      // Don't fail the whole operation if activity creation fails
+    }
+  }
 }
 
 export default router;

@@ -313,7 +313,7 @@ function Transcript({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
+      body: JSON.stringify({
           userId: user?.id,
           transcriptId,
           avatarId: avatar?.id,

@@ -23,6 +23,9 @@ import {
   transcriptMessages,
   transcripts,
   assessmentRecommendedScenarios,
+  scenarioSkills,
+  tones,
+  personas,
 } from "../../shared/schema";
 import { eq, sql, and, isNotNull } from "drizzle-orm";
 export const avatarSimulator = Router();
@@ -182,54 +185,226 @@ avatarSimulator.post("/save-scenario", async (req, res) => {
   }
 });
 
+// avatarSimulator.get("/get-scenarios", async (req, res) => {
+//   const skillId = req.query.skillId;
+//   const role = req.query?.role;
+//   console.log(
+//     `GET /api/get-scenarios called with skillId: ${skillId}, role: ${role}`,
+//   );
+//   try {
+//     // const client = await pool.connect();
+//     const scenarioId = req.query?.scenarioId;
+//     let query = `
+//       SELECT
+//         scenarios.id,
+//   scenarios.skill_id AS "skillId",
+//   scenarios.name,
+//   scenarios.avatar_role AS "avatarRole",
+//   scenarios.avatar_name AS "avatarName",
+//   scenarios.description,
+//   scenarios.context,
+//   scenarios.instructions,
+//   scenarios.difficulty,
+//   skills.name AS "skillName"
+//       FROM scenarios
+//       LEFT JOIN skills ON scenarios.skill_id = skills.id
+//     `;
+//     const params = [];
+//     let paramCount = 1;
+//     if (scenarioId) {
+//       query += ` WHERE scenarios.id = $${paramCount}`;
+//       params.push(scenarioId);
+//       paramCount++;
+//     } else if (skillId) {
+//       query += ` WHERE scenarios.skill_id = $${paramCount}`;
+//       params.push(skillId);
+//       paramCount++;
+//     } else if (role) {
+//       query += ` WHERE scenarios.avatar_role = $${paramCount}`;
+//       params.push(role);
+//       paramCount++;
+//     }
+//     query += ` ORDER BY name`;
+//     const result = await pool.query(query, params);
+//     res.json({ success: true, scenarios: result.rows });
+//   } catch (error) {
+//     console.error("Error getting scenarios:", error);
+//     res.status(500).json({
+//       success: false,
+//       error: (error as Error).message || "Database error",
+//     });
+//   }
+// });
 avatarSimulator.get("/get-scenarios", async (req, res) => {
   const skillId = req.query.skillId;
   const role = req.query?.role;
+  const scenarioId = req.query?.scenarioId;
+
   console.log(
-    `GET /api/get-scenarios called with skillId: ${skillId}, role: ${role}`,
+    `GET /api/get-scenarios called with skillId: ${skillId}, role: ${role}, scenarioId: ${scenarioId}`,
   );
+
   try {
-    // const client = await pool.connect();
-    const scenarioId = req.query?.scenarioId;
     let query = `
       SELECT 
         scenarios.id, 
-  scenarios.skill_id AS "skillId", 
-  scenarios.name, 
-  scenarios.avatar_role AS "avatarRole",
-  scenarios.avatar_name AS "avatarName",
-  scenarios.description, 
-  scenarios.context, 
-  scenarios.instructions, 
-  scenarios.difficulty, 
-  skills.name AS "skillName"
+        scenarios.duration,
+        scenarios.skill_id AS "skillId",       
+        scenarios.name, 
+        scenarios.avatar_role AS "avatarRole",
+        scenarios.avatar_name AS "avatarName",
+        scenarios.description, 
+        scenarios.context, 
+        scenarios.instructions, 
+        scenarios.difficulty, 
+        skills.name AS "skillName",            
+        COALESCE(
+          json_agg(
+            DISTINCT jsonb_build_object(
+              'id', skills_multi.id,
+              'name', skills_multi.name
+            )
+          ) FILTER (WHERE skills_multi.id IS NOT NULL),
+          '[]'
+        ) AS "skills"                          
       FROM scenarios
-      LEFT JOIN skills ON scenarios.skill_id = skills.id
+      LEFT JOIN skills 
+        ON scenarios.skill_id = skills.id             
+      LEFT JOIN scenario_skills 
+        ON scenario_skills.scenario_id = scenarios.id -- many-to-many
+      LEFT JOIN skills AS skills_multi 
+        ON scenario_skills.skill_id = skills_multi.id
     `;
-    const params = [];
-    let paramCount = 1;
+
+    const params: any[] = [];
+    let conditions: string[] = [];
+
     if (scenarioId) {
-      query += ` WHERE scenarios.id = $${paramCount}`;
+      conditions.push(`scenarios.id = $${params.length + 1}`);
       params.push(scenarioId);
-      paramCount++;
     } else if (skillId) {
-      query += ` WHERE scenarios.skill_id = $${paramCount}`;
+      conditions.push(`scenarios.id IN (
+        SELECT scenario_id 
+        FROM scenario_skills 
+        WHERE skill_id = $${params.length + 1}
+      )`);
       params.push(skillId);
-      paramCount++;
     } else if (role) {
-      query += ` WHERE scenarios.avatar_role = $${paramCount}`;
+      conditions.push(`scenarios.avatar_role = $${params.length + 1}`);
       params.push(role);
-      paramCount++;
     }
-    query += ` ORDER BY name`;
+
+    if (conditions.length > 0) {
+      query += ` WHERE ` + conditions.join(" AND ");
+    }
+
+    query += `
+      GROUP BY 
+        scenarios.id, scenarios.skill_id, skills.name
+      ORDER BY scenarios.id desc
+    `;
+
     const result = await pool.query(query, params);
     res.json({ success: true, scenarios: result.rows });
   } catch (error) {
     console.error("Error getting scenarios:", error);
     res.status(500).json({
       success: false,
-      error: (error as Error).message || "Database error",
+      message: (error as Error).message || "Database error",
+      error: error,
     });
+  }
+});
+avatarSimulator.get("/personas", async (req, res) => {
+  try {
+    const data = await db.select().from(personas).orderBy(personas.id);
+    res.json({ success: true, data });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ success: false, error: e, message: "Failed to get personas" });
+  }
+});
+
+avatarSimulator.post("/personas", async (req, res) => {
+  try {
+    const { persona, description } = req.body;
+    const [created] = await db
+      .insert(personas)
+      .values({ persona, description })
+      .returning();
+    res.json({ success: true, data: created });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ success: false, error: e, message: "Failed to get personas" });
+  }
+});
+
+avatarSimulator.put("/personas/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { persona, description } = req.body;
+    const [updated] = await db
+      .update(personas)
+      .set({ persona, description })
+      .where(eq(personas.id, Number(id)))
+      .returning();
+    res.json({ success: true, data: updated });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ success: false, error: e, message: "Failed to get personas" });
+  }
+});
+
+// ===== Tones =====
+avatarSimulator.get("/tones", async (req, res) => {
+  try {
+    const data = await db.select().from(tones).orderBy(tones.id);
+    res.json({ success: true, data });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ success: false, error: e, message: "Failed to get tones" });
+  }
+});
+
+avatarSimulator.post("/tones", async (req, res) => {
+  try {
+    const { tone, description } = req.body;
+    const [created] = await db
+      .insert(tones)
+      .values({ tone, description })
+      .returning();
+    res.json({ sucess: true, data: created });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ success: false, error: e, message: "Failed to get tones" });
+  }
+});
+
+avatarSimulator.put("/tones/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { tone, description } = req.body;
+    const [updated] = await db
+      .update(tones)
+      .set({ tone, description })
+      .where(eq(tones.id, Number(id)))
+      .returning();
+    res.json({ success: true, data: updated });
+  } catch (e) {
+    console.error(e);
+    res
+      .status(500)
+      .json({ success: false, error: e, message: "Failed to get tones" });
   }
 });
 
@@ -794,16 +969,28 @@ avatarSimulator.post("/scenario", async (req, res) => {
       avatarName: req.body.avatarName,
       avatarRole: req.body.avatarRole,
       difficulty: req.body.difficulty,
+      duration: req.body?.duration
     });
 
     const [inserted] = await db.insert(scenarios).values(data).returning();
-
+    const skillIds = req.body?.skillIds;
+    if (skillIds?.length) {
+      await db
+        .insert(scenarioSkills)
+        .values(
+          skillIds.map((skillId) => ({
+            scenarioId: inserted.id,
+            skillId,
+          })),
+        )
+        .onConflictDoNothing();
+    }
     res.json({ success: true, scenario: inserted });
   } catch (err) {
     console.error(err);
     res
       .status(500)
-      .json({ success: false, error: "Failed to create scenario" });
+      .json({ success: false, error, message: "Failed to create scenario" });
   }
 });
 
@@ -824,7 +1011,18 @@ avatarSimulator.put("/scenario/:id", async (req, res) => {
       .set(data)
       .where(eq(scenarios.id, Number(id)))
       .returning();
-
+    const skillIds = req.body?.skillIds;
+    if (skillIds?.length) {
+      await db
+        .insert(scenarioSkills)
+        .values(
+          skillIds.map((skillId) => ({
+            scenarioId: updated.id,
+            skillId,
+          })),
+        )
+        .onConflictDoNothing();
+    }
     if (!updated) {
       return res
         .status(404)
@@ -836,7 +1034,7 @@ avatarSimulator.put("/scenario/:id", async (req, res) => {
     console.error(err);
     res
       .status(500)
-      .json({ success: false, error: "Failed to update scenario" });
+      .json({ success: false, error, message: "Failed to update scenario" });
   }
 });
 avatarSimulator.post("/get-access-token", async (req, res) => {
@@ -1500,7 +1698,7 @@ avatarSimulator.post("/session-analysis", async (req, res) => {
     const [inserted] = await db
       .insert(aiSessionAnalysis)
       .values({
-        sessionId,
+        sessionId: transcript.sessionType==='audio_roleplay'?sessionId:null,
         transcriptId,
         sessionType: transcript.sessionType,
         overallScore: analysisResult.overallScore,
@@ -2089,7 +2287,7 @@ avatarSimulator.patch("/recommended-scenario", async (req, res) => {
     const userId = req.user?.id || req.body?.userId;
     const isSessionCompleted = req.body?.isSessionCompleted || true;
     const sessionTranscriptId = req.body?.transcriptId || null;
-    const sessionId = req.body?.sessionId || null
+    const sessionId = req.body?.sessionId || null;
     if (!userId || !assignmentId || !scenarioId) {
       return res.status(400).json({
         success: false,
@@ -2101,7 +2299,8 @@ avatarSimulator.patch("/recommended-scenario", async (req, res) => {
       .set({
         isScenarioSessionCompleted: isSessionCompleted,
         sessionTranscriptId,
-      sessionId})
+        sessionId,
+      })
       .where(
         and(
           eq(
@@ -2226,8 +2425,8 @@ avatarSimulator.get("/recommended-scenarios", async (req, res) => {
             const existingMatch = existing.find((e) => e.scenarioId === s.id);
             return {
               ...s,
-                sessionTranscriptId: existingMatch?.sessionTranscriptId ?? null,
-                sessionId: existingMatch?.sessionId ?? null,
+              sessionTranscriptId: existingMatch?.sessionTranscriptId ?? null,
+              sessionId: existingMatch?.sessionId ?? null,
               isScenarioSessionCompleted:
                 existingMatch?.isScenarioSessionCompleted ?? false,
             };

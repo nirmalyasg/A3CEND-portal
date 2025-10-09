@@ -179,7 +179,18 @@ import {
   InsertAiAssistantSettings,
 } from "@shared/schema";
 import { db } from "./db";
-import { getTableColumns,and, eq, gt, not, or, inArray, sql, desc, isNull } from "drizzle-orm";
+import {
+  getTableColumns,
+  and,
+  eq,
+  gt,
+  not,
+  or,
+  inArray,
+  sql,
+  desc,
+  isNull,
+} from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import session from "express-session";
@@ -214,32 +225,80 @@ export interface IStorage {
   // Enhanced Learner Profile Management
   createLearnerProfile(profile: LearnerProfileInsert): Promise<LearnerProfile>;
   getLearnerProfile(userId: number): Promise<LearnerProfile | undefined>;
-  updateLearnerProfile(userId: number, data: Partial<LearnerProfileInsert>): Promise<LearnerProfile>;
-  
+  updateLearnerProfile(
+    userId: number,
+    data: Partial<LearnerProfileInsert>,
+  ): Promise<LearnerProfile>;
+
   // Personalized Learning Paths
-  createPersonalizedLearningPath(path: PersonalizedLearningPathInsert): Promise<PersonalizedLearningPath>;
-  getPersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath | undefined>;
-  getUserPersonalizedLearningPaths(userId: number): Promise<PersonalizedLearningPath[]>;
-  updatePersonalizedLearningPath(id: number, data: Partial<PersonalizedLearningPathInsert>): Promise<PersonalizedLearningPath>;
-  activatePersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath>;
-  updateLearningPathProgress(id: number, progress: number, currentStep: number): Promise<PersonalizedLearningPath>;
-  
+  createPersonalizedLearningPath(
+    path: PersonalizedLearningPathInsert,
+  ): Promise<PersonalizedLearningPath>;
+  getPersonalizedLearningPath(
+    id: number,
+  ): Promise<PersonalizedLearningPath | undefined>;
+  getUserPersonalizedLearningPaths(
+    userId: number,
+  ): Promise<PersonalizedLearningPath[]>;
+  updatePersonalizedLearningPath(
+    id: number,
+    data: Partial<PersonalizedLearningPathInsert>,
+  ): Promise<PersonalizedLearningPath>;
+  activatePersonalizedLearningPath(
+    id: number,
+  ): Promise<PersonalizedLearningPath>;
+  updateLearningPathProgress(
+    id: number,
+    progress: number,
+    currentStep: number,
+  ): Promise<PersonalizedLearningPath>;
+
   // Learning Recommendations
-  createLearningRecommendation(recommendation: LearningRecommendationInsert): Promise<LearningRecommendation>;
-  getUserLearningRecommendations(userId: number, status?: string): Promise<LearningRecommendation[]>;
-  updateLearningRecommendationStatus(id: number, status: string, feedback?: string): Promise<LearningRecommendation>;
-  generatePersonalizedRecommendations(userId: number): Promise<LearningRecommendation[]>;
-  
+  createLearningRecommendation(
+    recommendation: LearningRecommendationInsert,
+  ): Promise<LearningRecommendation>;
+  getUserLearningRecommendations(
+    userId: number,
+    status?: string,
+  ): Promise<LearningRecommendation[]>;
+  updateLearningRecommendationStatus(
+    id: number,
+    status: string,
+    feedback?: string,
+  ): Promise<LearningRecommendation>;
+  generatePersonalizedRecommendations(
+    userId: number,
+  ): Promise<LearningRecommendation[]>;
+
   // Learning Journey Analytics
-  getLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics | undefined>;
-  updateLearningJourneyAnalytics(userId: number, data: Partial<LearningJourneyAnalytics>): Promise<LearningJourneyAnalytics>;
-  initializeLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics>;
-  
+  getLearningJourneyAnalytics(
+    userId: number,
+  ): Promise<LearningJourneyAnalytics | undefined>;
+  updateLearningJourneyAnalytics(
+    userId: number,
+    data: Partial<LearningJourneyAnalytics>,
+  ): Promise<LearningJourneyAnalytics>;
+  initializeLearningJourneyAnalytics(
+    userId: number,
+  ): Promise<LearningJourneyAnalytics>;
+
   // Onboarding Progress
-  getOnboardingProgress(userId: number): Promise<OnboardingProgress | undefined>;
-  updateOnboardingProgress(userId: number, data: Partial<OnboardingProgressInsert>): Promise<OnboardingProgress>;
-  completeOnboardingStep(userId: number, stepNumber: number, stepData?: any): Promise<OnboardingProgress>;
-  initializeOnboardingProgress(userId: number, flowType?: string): Promise<OnboardingProgress>;
+  getOnboardingProgress(
+    userId: number,
+  ): Promise<OnboardingProgress | undefined>;
+  updateOnboardingProgress(
+    userId: number,
+    data: Partial<OnboardingProgressInsert>,
+  ): Promise<OnboardingProgress>;
+  completeOnboardingStep(
+    userId: number,
+    stepNumber: number,
+    stepData?: any,
+  ): Promise<OnboardingProgress>;
+  initializeOnboardingProgress(
+    userId: number,
+    flowType?: string,
+  ): Promise<OnboardingProgress>;
 
   // User management
   getUser(id: number): Promise<User | undefined>;
@@ -364,31 +423,53 @@ export interface IStorage {
   deleteCoach(id: number): Promise<void>;
 
   // Coaching Companies
-  createCoachingCompany(company: Omit<CoachingCompany, "id">): Promise<CoachingCompany>;
+  createCoachingCompany(
+    company: Omit<CoachingCompany, "id">,
+  ): Promise<CoachingCompany>;
   getCoachingCompany(id: number): Promise<CoachingCompany | undefined>;
-  getCoachingCompanyByUserId(userId: number): Promise<CoachingCompany | undefined>;
+  getCoachingCompaniesWithUser(): Promise<
+    (CoachingCompany & { user: User | null })[] | undefined
+  >;
+  getCoachingCompanyByUserId(
+    userId: number,
+  ): Promise<CoachingCompany | undefined>;
   getAllCoachingCompanies(): Promise<CoachingCompany[]>;
-  updateCoachingCompany(id: number, data: Partial<CoachingCompany>): Promise<CoachingCompany>;
+  updateCoachingCompany(
+    id: number,
+    data: Partial<CoachingCompany>,
+  ): Promise<CoachingCompany>;
   deleteCoachingCompany(id: number): Promise<void>;
   getCoachingCompanyCoachees(userId: number): Promise<any[]>;
   getCoachingCompanyEngagements(userId: number): Promise<any[]>;
   getAllUsers(): Promise<any[]>;
   getEngagementCoacheeById(id: number): Promise<any | undefined>;
-  getCoachingCompanyCoachMapping(companyId: number, coachId: number): Promise<CompanyCoach | undefined>;
+  getCoachingCompanyCoachMapping(
+    companyId: number,
+    coachId: number,
+  ): Promise<CompanyCoach | undefined>;
 
   // Company-Coach Relationships
-  createCompanyCoach(relationship: Omit<CompanyCoach, "id">): Promise<CompanyCoach>;
+  createCompanyCoach(
+    relationship: Omit<CompanyCoach, "id">,
+  ): Promise<CompanyCoach>;
   getCompanyCoaches(companyId: number): Promise<CompanyCoach[]>;
   getCoachCompanies(coachId: number): Promise<CompanyCoach[]>;
   updateCompanyCoachStatus(id: number, status: string): Promise<CompanyCoach>;
   deleteCompanyCoach(id: number): Promise<void>;
 
   // Company Coach Invitations
-  createCompanyCoachInvite(invite: Omit<CompanyCoachInvite, "id">): Promise<CompanyCoachInvite>;
+  createCompanyCoachInvite(
+    invite: Omit<CompanyCoachInvite, "id">,
+  ): Promise<CompanyCoachInvite>;
   getCompanyCoachInvite(id: number): Promise<CompanyCoachInvite | undefined>;
-  getCompanyCoachInviteByToken(token: string): Promise<CompanyCoachInvite | undefined>;
+  getCompanyCoachInviteByToken(
+    token: string,
+  ): Promise<CompanyCoachInvite | undefined>;
   getCompanyCoachInvites(companyId: number): Promise<CompanyCoachInvite[]>;
-  updateCompanyCoachInviteStatus(id: number, status: string): Promise<CompanyCoachInvite>;
+  updateCompanyCoachInviteStatus(
+    id: number,
+    status: string,
+  ): Promise<CompanyCoachInvite>;
   deleteCompanyCoachInvite(id: number): Promise<void>;
   scheduleCoachingSession(
     session: Omit<CoachingSession, "id">,
@@ -742,7 +823,10 @@ export interface IStorage {
 
   // Engagement Coach Methods
   createEngagementCoach(coach: InsertEngagementCoach): Promise<EngagementCoach>;
-  updateEngagementCoach(id: number, data: Partial<EngagementCoach>): Promise<EngagementCoach>;
+  updateEngagementCoach(
+    id: number,
+    data: Partial<EngagementCoach>,
+  ): Promise<EngagementCoach>;
   getEngagementCoach(id: number): Promise<EngagementCoach | undefined>;
   getEngagementCoaches(engagementId: number): Promise<EngagementCoach[]>;
   deleteEngagementCoach(id: number): Promise<boolean>;
@@ -770,18 +854,38 @@ export interface IStorage {
   deleteEngagementInvoice(id: number): Promise<boolean>;
 
   // Engagement Invitation Methods
-  createEngagementInvitation(invitation: InsertEngagementInvitation): Promise<EngagementInvitation>;
-  updateEngagementInvitation(id: number, data: Partial<EngagementInvitation>): Promise<EngagementInvitation>;
-  getEngagementInvitation(id: number): Promise<EngagementInvitation | undefined>;
-  getEngagementInvitationByToken(token: string): Promise<EngagementInvitation | undefined>;
-  getEngagementInvitations(engagementId: number): Promise<EngagementInvitation[]>;
+  createEngagementInvitation(
+    invitation: InsertEngagementInvitation,
+  ): Promise<EngagementInvitation>;
+  updateEngagementInvitation(
+    id: number,
+    data: Partial<EngagementInvitation>,
+  ): Promise<EngagementInvitation>;
+  getEngagementInvitation(
+    id: number,
+  ): Promise<EngagementInvitation | undefined>;
+  getEngagementInvitationByToken(
+    token: string,
+  ): Promise<EngagementInvitation | undefined>;
+  getEngagementInvitations(
+    engagementId: number,
+  ): Promise<EngagementInvitation[]>;
   deleteEngagementInvitation(id: number): Promise<boolean>;
-  acceptEngagementInvitation(token: string, userData: Omit<User, "id">): Promise<{user: User; invitation: EngagementInvitation}>;
+  acceptEngagementInvitation(
+    token: string,
+    userData: Omit<User, "id">,
+  ): Promise<{ user: User; invitation: EngagementInvitation }>;
 
   // Coaching Company specific methods for data visibility
-  getClientCompaniesByCoachingCompany(coachingCompanyId: number): Promise<ClientCompany[]>;
-  getEngagementInvoicesByCoachingCompany(coachingCompanyId: number): Promise<EngagementInvoice[]>;
-  getEngagementsByCoachingCompany(coachingCompanyId: number): Promise<Engagement[]>;
+  getClientCompaniesByCoachingCompany(
+    coachingCompanyId: number,
+  ): Promise<ClientCompany[]>;
+  getEngagementInvoicesByCoachingCompany(
+    coachingCompanyId: number,
+  ): Promise<EngagementInvoice[]>;
+  getEngagementsByCoachingCompany(
+    coachingCompanyId: number,
+  ): Promise<Engagement[]>;
 
   // Enhanced Session Management with Engagement Linkages
   createCoachingSessionWithEngagement(
@@ -987,34 +1091,75 @@ export interface IStorage {
   getCoachingCompanyAnalytics(companyId: number, filters: any): Promise<any>;
 
   // Payment Gateway Management
-  createPaymentGatewayAccount(account: InsertPaymentGatewayAccount): Promise<PaymentGatewayAccount>;
-  getPaymentGatewayAccount(id: number): Promise<PaymentGatewayAccount | undefined>;
-  getPaymentGatewayAccountsByCoach(coachId: number): Promise<PaymentGatewayAccount[]>;
-  getPaymentGatewayAccountsByCompany(companyId: number): Promise<PaymentGatewayAccount[]>;
-  updatePaymentGatewayAccount(id: number, data: Partial<PaymentGatewayAccount>): Promise<PaymentGatewayAccount>;
+  createPaymentGatewayAccount(
+    account: InsertPaymentGatewayAccount,
+  ): Promise<PaymentGatewayAccount>;
+  getPaymentGatewayAccount(
+    id: number,
+  ): Promise<PaymentGatewayAccount | undefined>;
+  getPaymentGatewayAccountsByCoach(
+    coachId: number,
+  ): Promise<PaymentGatewayAccount[]>;
+  getPaymentGatewayAccountsByCompany(
+    companyId: number,
+  ): Promise<PaymentGatewayAccount[]>;
+  updatePaymentGatewayAccount(
+    id: number,
+    data: Partial<PaymentGatewayAccount>,
+  ): Promise<PaymentGatewayAccount>;
   deletePaymentGatewayAccount(id: number): Promise<void>;
-  setPrimaryPaymentGateway(accountId: number, coachId?: number, companyId?: number): Promise<void>;
+  setPrimaryPaymentGateway(
+    accountId: number,
+    coachId?: number,
+    companyId?: number,
+  ): Promise<void>;
 
   // Payment Transactions
-  createPaymentTransaction(transaction: InsertPaymentTransaction): Promise<PaymentTransaction>;
+  createPaymentTransaction(
+    transaction: InsertPaymentTransaction,
+  ): Promise<PaymentTransaction>;
   getPaymentTransaction(id: number): Promise<PaymentTransaction | undefined>;
-  getPaymentTransactionsByInvoice(invoiceId: number): Promise<PaymentTransaction[]>;
-  getPaymentTransactionsByGateway(gatewayAccountId: number): Promise<PaymentTransaction[]>;
-  updatePaymentTransaction(id: number, data: Partial<PaymentTransaction>): Promise<PaymentTransaction>;
+  getPaymentTransactionsByInvoice(
+    invoiceId: number,
+  ): Promise<PaymentTransaction[]>;
+  getPaymentTransactionsByGateway(
+    gatewayAccountId: number,
+  ): Promise<PaymentTransaction[]>;
+  updatePaymentTransaction(
+    id: number,
+    data: Partial<PaymentTransaction>,
+  ): Promise<PaymentTransaction>;
   getTransactionsByStatus(status: string): Promise<PaymentTransaction[]>;
 
   // Payment Configurations
-  createPaymentConfiguration(config: InsertPaymentConfiguration): Promise<PaymentConfiguration>;
-  getPaymentConfiguration(id: number): Promise<PaymentConfiguration | undefined>;
-  getPaymentConfigurationByEngagement(engagementId: number): Promise<PaymentConfiguration | undefined>;
-  getPaymentConfigurationByCoach(coachId: number): Promise<PaymentConfiguration | undefined>;
-  getPaymentConfigurationByCompany(companyId: number): Promise<PaymentConfiguration | undefined>;
-  updatePaymentConfiguration(id: number, data: Partial<PaymentConfiguration>): Promise<PaymentConfiguration>;
+  createPaymentConfiguration(
+    config: InsertPaymentConfiguration,
+  ): Promise<PaymentConfiguration>;
+  getPaymentConfiguration(
+    id: number,
+  ): Promise<PaymentConfiguration | undefined>;
+  getPaymentConfigurationByEngagement(
+    engagementId: number,
+  ): Promise<PaymentConfiguration | undefined>;
+  getPaymentConfigurationByCoach(
+    coachId: number,
+  ): Promise<PaymentConfiguration | undefined>;
+  getPaymentConfigurationByCompany(
+    companyId: number,
+  ): Promise<PaymentConfiguration | undefined>;
+  updatePaymentConfiguration(
+    id: number,
+    data: Partial<PaymentConfiguration>,
+  ): Promise<PaymentConfiguration>;
 
   // Payment Webhook Events
-  createPaymentWebhookEvent(event: InsertPaymentWebhookEvent): Promise<PaymentWebhookEvent>;
+  createPaymentWebhookEvent(
+    event: InsertPaymentWebhookEvent,
+  ): Promise<PaymentWebhookEvent>;
   getPaymentWebhookEvent(id: number): Promise<PaymentWebhookEvent | undefined>;
-  getUnprocessedWebhookEvents(gatewayAccountId: number): Promise<PaymentWebhookEvent[]>;
+  getUnprocessedWebhookEvents(
+    gatewayAccountId: number,
+  ): Promise<PaymentWebhookEvent[]>;
   markWebhookEventProcessed(id: number): Promise<void>;
   updateWebhookEventErrors(id: number, errors: any): Promise<void>;
 
@@ -1036,38 +1181,68 @@ export interface IStorage {
   }>;
 
   // Currency Preferences Management
-  createCurrencyPreference(preference: Omit<CurrencyPreference, "id" | "createdAt" | "updatedAt">): Promise<CurrencyPreference>;
-  getCurrencyPreference(userId: number, userType: string): Promise<CurrencyPreference | undefined>;
-  updateCurrencyPreference(userId: number, userType: string, currency: string): Promise<CurrencyPreference>;
+  createCurrencyPreference(
+    preference: Omit<CurrencyPreference, "id" | "createdAt" | "updatedAt">,
+  ): Promise<CurrencyPreference>;
+  getCurrencyPreference(
+    userId: number,
+    userType: string,
+  ): Promise<CurrencyPreference | undefined>;
+  updateCurrencyPreference(
+    userId: number,
+    userType: string,
+    currency: string,
+  ): Promise<CurrencyPreference>;
   deleteCurrencyPreference(userId: number, userType: string): Promise<void>;
 
   // AI Assistant Management
-  createAiSessionSummary(summary: InsertAiSessionSummary): Promise<AiSessionSummary>;
+  createAiSessionSummary(
+    summary: InsertAiSessionSummary,
+  ): Promise<AiSessionSummary>;
   getAiSessionSummary(id: number): Promise<AiSessionSummary | undefined>;
   getAiSessionSummariesByUser(userId: number): Promise<AiSessionSummary[]>;
-  getAiSessionSummariesBySession(sessionId: number): Promise<AiSessionSummary[]>;
-  
-  createAiReflectiveQuestion(question: InsertAiReflectiveQuestion): Promise<AiReflectiveQuestion>;
-  getAiReflectiveQuestion(id: number): Promise<AiReflectiveQuestion | undefined>;
-  getAiReflectiveQuestionsByUser(userId: number): Promise<AiReflectiveQuestion[]>;
-  getPendingAiReflectiveQuestions(userId: number): Promise<AiReflectiveQuestion[]>;
+  getAiSessionSummariesBySession(
+    sessionId: number,
+  ): Promise<AiSessionSummary[]>;
+
+  createAiReflectiveQuestion(
+    question: InsertAiReflectiveQuestion,
+  ): Promise<AiReflectiveQuestion>;
+  getAiReflectiveQuestion(
+    id: number,
+  ): Promise<AiReflectiveQuestion | undefined>;
+  getAiReflectiveQuestionsByUser(
+    userId: number,
+  ): Promise<AiReflectiveQuestion[]>;
+  getPendingAiReflectiveQuestions(
+    userId: number,
+  ): Promise<AiReflectiveQuestion[]>;
   markQuestionAnswered(id: number, answer: string): Promise<void>;
-  
+
   createAiNudge(nudge: InsertAiNudge): Promise<AiNudge>;
   getAiNudge(id: number): Promise<AiNudge | undefined>;
   getAiNudgesByUser(userId: number): Promise<AiNudge[]>;
   getActiveAiNudges(userId: number): Promise<AiNudge[]>;
   markNudgeSeen(id: number): Promise<void>;
-  
-  createAiWeeklySnapshot(snapshot: InsertAiWeeklySnapshot): Promise<AiWeeklySnapshot>;
+
+  createAiWeeklySnapshot(
+    snapshot: InsertAiWeeklySnapshot,
+  ): Promise<AiWeeklySnapshot>;
   getAiWeeklySnapshot(id: number): Promise<AiWeeklySnapshot | undefined>;
   getAiWeeklySnapshotsByUser(userId: number): Promise<AiWeeklySnapshot[]>;
   getCurrentWeekSnapshot(userId: number): Promise<AiWeeklySnapshot | undefined>;
-  
-  createOrUpdateAiAssistantSettings(settings: InsertAiAssistantSettings): Promise<AiAssistantSettings>;
-  getAiAssistantSettings(userId: number): Promise<AiAssistantSettings | undefined>;
-  updateAiAssistantSettings(userId: number, data: Partial<AiAssistantSettings>): Promise<AiAssistantSettings>;
-  
+
+  createOrUpdateAiAssistantSettings(
+    settings: InsertAiAssistantSettings,
+  ): Promise<AiAssistantSettings>;
+  getAiAssistantSettings(
+    userId: number,
+  ): Promise<AiAssistantSettings | undefined>;
+  updateAiAssistantSettings(
+    userId: number,
+    data: Partial<AiAssistantSettings>,
+  ): Promise<AiAssistantSettings>;
+
   // AI Dashboard Data
   getAiDashboardData(userId: number): Promise<{
     recentSummaries: Array<AiSessionSummary & { sessionTopic: string }>;
@@ -1083,7 +1258,10 @@ export interface IStorage {
   }>;
 
   // Simple AI Coaching Methods
-  getCoacheeProgressData(coacheeId: number, coachId?: number | null): Promise<{
+  getCoacheeProgressData(
+    coacheeId: number,
+    coachId?: number | null,
+  ): Promise<{
     coacheeName: string;
     coachName: string;
     recentNotes: Array<{
@@ -1106,56 +1284,113 @@ export interface IStorage {
       currentGoals: string[];
     };
   } | null>;
-  
-  getCoachAssignedCoachees(coachId: number): Promise<Array<{
-    id: number;
-    displayName: string;
-    email: string;
-  }>>;
+
+  getCoachAssignedCoachees(coachId: number): Promise<
+    Array<{
+      id: number;
+      displayName: string;
+      email: string;
+    }>
+  >;
 
   // Activity Tracking Methods
   createUserActivity(activity: InsertUserActivity): Promise<UserActivity>;
   getUserActivities(userId: number, limit?: number): Promise<UserActivity[]>;
-  getUserActivitiesByType(userId: number, activityType: string): Promise<UserActivity[]>;
-  getUserActivitiesByDateRange(userId: number, startDate: Date, endDate: Date): Promise<UserActivity[]>;
-  updateUserActivity(id: number, data: Partial<UserActivity>): Promise<UserActivity>;
+  getUserActivitiesByType(
+    userId: number,
+    activityType: string,
+  ): Promise<UserActivity[]>;
+  getUserActivitiesByDateRange(
+    userId: number,
+    startDate: Date,
+    endDate: Date,
+  ): Promise<UserActivity[]>;
+  updateUserActivity(
+    id: number,
+    data: Partial<UserActivity>,
+  ): Promise<UserActivity>;
   deleteUserActivity(id: number): Promise<void>;
-  
+
   // Goal-Activity Mapping Methods
-  createGoalActivityMapping(mapping: InsertGoalActivityMapping): Promise<GoalActivityMapping>;
+  createGoalActivityMapping(
+    mapping: InsertGoalActivityMapping,
+  ): Promise<GoalActivityMapping>;
   getGoalActivityMappings(goalId: number): Promise<GoalActivityMapping[]>;
-  getAllGoalActivityMappingsForUser(userId: number): Promise<GoalActivityMapping[]>;
+  getAllGoalActivityMappingsForUser(
+    userId: number,
+  ): Promise<GoalActivityMapping[]>;
   getActivityGoalMappings(activityId: number): Promise<GoalActivityMapping[]>;
-  updateGoalActivityMapping(id: number, data: Partial<GoalActivityMapping>): Promise<GoalActivityMapping>;
+  updateGoalActivityMapping(
+    id: number,
+    data: Partial<GoalActivityMapping>,
+  ): Promise<GoalActivityMapping>;
   deleteGoalActivityMapping(id: number): Promise<void>;
-  bulkCreateGoalActivityMappings(mappings: InsertGoalActivityMapping[]): Promise<GoalActivityMapping[]>;
-  
+  bulkCreateGoalActivityMappings(
+    mappings: InsertGoalActivityMapping[],
+  ): Promise<GoalActivityMapping[]>;
+
   // AI Processing Queue Methods
-  addActivityToAIProcessingQueue(queueItem: InsertActivityAIProcessingQueue): Promise<ActivityAIProcessingQueue>;
-  getNextActivitiesForAIProcessing(limit?: number): Promise<ActivityAIProcessingQueue[]>;
-  updateAIProcessingQueueStatus(id: number, status: string, error?: string): Promise<ActivityAIProcessingQueue>;
-  getUserPendingAIProcessing(userId: number): Promise<ActivityAIProcessingQueue[]>;
-  markActivityQueueItemProcessed(queueId: number): Promise<ActivityAIProcessingQueue>;
-  markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity>;
+  addActivityToAIProcessingQueue(
+    queueItem: InsertActivityAIProcessingQueue,
+  ): Promise<ActivityAIProcessingQueue>;
+  getNextActivitiesForAIProcessing(
+    limit?: number,
+  ): Promise<ActivityAIProcessingQueue[]>;
+  updateAIProcessingQueueStatus(
+    id: number,
+    status: string,
+    error?: string,
+  ): Promise<ActivityAIProcessingQueue>;
+  getUserPendingAIProcessing(
+    userId: number,
+  ): Promise<ActivityAIProcessingQueue[]>;
+  markActivityQueueItemProcessed(
+    queueId: number,
+  ): Promise<ActivityAIProcessingQueue>;
+  markActivityAsAIProcessed(
+    activityId: number,
+    insights: any,
+  ): Promise<UserActivity>;
 
   // Additional Activity Methods for AI Service
   getUserActivityById(activityId: number): Promise<UserActivity | undefined>;
-  
+
   // Development Goal Methods for AI Service
-  getDevelopmentGoalById(goalId: number): Promise<typeof developmentGoals.$inferSelect | undefined>;
-  getDevelopmentPlansByUserId(userId: number): Promise<Array<typeof developmentPlans.$inferSelect & {goals?: Array<typeof developmentGoals.$inferSelect>}>>;
-  updateDevelopmentGoalProgress(goalId: number, progress: number): Promise<typeof developmentGoals.$inferSelect>;
-  updateDevelopmentGoalStatus(goalId: number, status: string): Promise<typeof developmentGoals.$inferSelect>;
-  
+  getDevelopmentGoalById(
+    goalId: number,
+  ): Promise<typeof developmentGoals.$inferSelect | undefined>;
+  getDevelopmentPlansByUserId(userId: number): Promise<
+    Array<
+      typeof developmentPlans.$inferSelect & {
+        goals?: Array<typeof developmentGoals.$inferSelect>;
+      }
+    >
+  >;
+  updateDevelopmentGoalProgress(
+    goalId: number,
+    progress: number,
+  ): Promise<typeof developmentGoals.$inferSelect>;
+  updateDevelopmentGoalStatus(
+    goalId: number,
+    status: string,
+  ): Promise<typeof developmentGoals.$inferSelect>;
+
   // Activity Analytics Methods
-  getUserActivitySummary(userId: number, period: 'day' | 'week' | 'month'): Promise<{
+  getUserActivitySummary(
+    userId: number,
+    period: "day" | "week" | "month",
+  ): Promise<{
     totalActivities: number;
     activityBreakdown: Array<{ type: string; count: number }>;
-    goalProgress: Array<{ goalId: number; goalTitle: string; contributionScore: number }>;
+    goalProgress: Array<{
+      goalId: number;
+      goalTitle: string;
+      contributionScore: number;
+    }>;
     mostActiveDay: string;
     learningStreak: number;
   }>;
-  
+
   getGoalProgressFromActivities(goalId: number): Promise<{
     totalActivities: number;
     totalContributionScore: number;
@@ -3656,8 +3891,13 @@ GROUP BY u.id
   }
 
   // Coaching Companies
-  async createCoachingCompany(company: Omit<CoachingCompany, "id">): Promise<CoachingCompany> {
-    const [created] = await db.insert(coachingCompanies).values(company).returning();
+  async createCoachingCompany(
+    company: Omit<CoachingCompany, "id">,
+  ): Promise<CoachingCompany> {
+    const [created] = await db
+      .insert(coachingCompanies)
+      .values(company)
+      .returning();
     return created;
   }
 
@@ -3668,8 +3908,23 @@ GROUP BY u.id
       .where(eq(coachingCompanies.id, id));
     return company;
   }
+  
+  async getCoachingCompaniesWithUser(): Promise<
+    (CoachingCompany & { user: User | null })[] | undefined
+  > {
+    const companies = await db
+      .select({
+        ...getTableColumns(coachingCompanies),
+        user: users,
+      })
+      .from(coachingCompanies)
+      .leftJoin(users, eq(coachingCompanies.userId, users.id));
+    return companies;
+  }
 
-  async getCoachingCompanyByUserId(userId: number): Promise<CoachingCompany | undefined> {
+  async getCoachingCompanyByUserId(
+    userId: number,
+  ): Promise<CoachingCompany | undefined> {
     const [company] = await db
       .select()
       .from(coachingCompanies)
@@ -3681,7 +3936,10 @@ GROUP BY u.id
     return db.select().from(coachingCompanies);
   }
 
-  async updateCoachingCompany(id: number, data: Partial<CoachingCompany>): Promise<CoachingCompany> {
+  async updateCoachingCompany(
+    id: number,
+    data: Partial<CoachingCompany>,
+  ): Promise<CoachingCompany> {
     const [updated] = await db
       .update(coachingCompanies)
       .set(data)
@@ -3726,12 +3984,15 @@ GROUP BY u.id
       })
       .from(engagementCoachees)
       .innerJoin(users, eq(engagementCoachees.userId, users.id))
-      .innerJoin(engagements, eq(engagementCoachees.engagementId, engagements.id))
+      .innerJoin(
+        engagements,
+        eq(engagementCoachees.engagementId, engagements.id),
+      )
       .innerJoin(coaches, eq(engagements.coachId, coaches.id))
       .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
       .where(eq(companyCoaches.companyId, company.id));
 
-    return result.map(row => ({
+    return result.map((row) => ({
       id: row.id,
       engagementId: row.engagementId,
       userId: row.userId,
@@ -3788,11 +4049,14 @@ GROUP BY u.id
       .from(engagements)
       .innerJoin(coaches, eq(engagements.coachId, coaches.id))
       .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
-      .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
+      .leftJoin(
+        clientCompanies,
+        eq(engagements.clientCompanyId, clientCompanies.id),
+      )
       .leftJoin(users, eq(engagements.clientUserId, users.id))
       .where(eq(companyCoaches.companyId, company.id));
 
-    return result.map(row => ({
+    return result.map((row) => ({
       id: row.id,
       title: row.title,
       description: row.description,
@@ -3808,45 +4072,57 @@ GROUP BY u.id
         name: row.coachName,
         email: row.coachEmail,
       },
-      clientCompany: row.clientCompanyId ? {
-        id: row.clientCompanyId,
-        name: row.clientCompanyName,
-      } : null,
-      clientUser: row.clientUserId ? {
-        id: row.clientUserId,
-        name: row.clientUserName,
-      } : null,
+      clientCompany: row.clientCompanyId
+        ? {
+            id: row.clientCompanyId,
+            name: row.clientCompanyName,
+          }
+        : null,
+      clientUser: row.clientUserId
+        ? {
+            id: row.clientUserId,
+            name: row.clientUserName,
+          }
+        : null,
     }));
   }
 
-  async getCoachingCompanyCoachMapping(companyId: number, coachId: number): Promise<CompanyCoach | undefined> {
+  async getCoachingCompanyCoachMapping(
+    companyId: number,
+    coachId: number,
+  ): Promise<CompanyCoach | undefined> {
     const result = await db
       .select()
       .from(companyCoaches)
       .where(
         and(
           eq(companyCoaches.companyId, companyId),
-          eq(companyCoaches.coachId, coachId)
-        )
+          eq(companyCoaches.coachId, coachId),
+        ),
       )
       .limit(1);
 
     return result[0];
   }
 
-  async getCoachingCompanyByCoachId(coachId: number): Promise<CoachingCompany | undefined> {
+  async getCoachingCompanyByCoachId(
+    coachId: number,
+  ): Promise<CoachingCompany | undefined> {
     try {
       const result = await db
         .select({
           company: coachingCompanies,
         })
         .from(companyCoaches)
-        .leftJoin(coachingCompanies, eq(companyCoaches.companyId, coachingCompanies.id))
+        .leftJoin(
+          coachingCompanies,
+          eq(companyCoaches.companyId, coachingCompanies.id),
+        )
         .where(
           and(
             eq(companyCoaches.coachId, coachId),
-            eq(companyCoaches.status, "accepted")
-          )
+            eq(companyCoaches.status, "accepted"),
+          ),
         )
         .limit(1);
 
@@ -3877,7 +4153,10 @@ GROUP BY u.id
         createdAt: clientCompanies.createdAt,
       })
       .from(clientCompanies)
-      .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
+      .innerJoin(
+        engagements,
+        eq(clientCompanies.id, engagements.clientCompanyId),
+      )
       .innerJoin(coaches, eq(engagements.coachId, coaches.id))
       .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
       .where(eq(companyCoaches.companyId, company.id))
@@ -3887,7 +4166,10 @@ GROUP BY u.id
     return result;
   }
 
-  async getCoachingCompanyClientCompany(userId: number, clientCompanyId: number): Promise<any | undefined> {
+  async getCoachingCompanyClientCompany(
+    userId: number,
+    clientCompanyId: number,
+  ): Promise<any | undefined> {
     // Get coaching company by userId
     const company = await this.getCoachingCompanyByUserId(userId);
     if (!company) {
@@ -3907,14 +4189,17 @@ GROUP BY u.id
         createdAt: clientCompanies.createdAt,
       })
       .from(clientCompanies)
-      .innerJoin(engagements, eq(clientCompanies.id, engagements.clientCompanyId))
+      .innerJoin(
+        engagements,
+        eq(clientCompanies.id, engagements.clientCompanyId),
+      )
       .innerJoin(coaches, eq(engagements.coachId, coaches.id))
       .innerJoin(companyCoaches, eq(coaches.id, companyCoaches.coachId))
       .where(
         and(
           eq(companyCoaches.companyId, company.id),
-          eq(clientCompanies.id, clientCompanyId)
-        )
+          eq(clientCompanies.id, clientCompanyId),
+        ),
       )
       .limit(1);
 
@@ -3961,7 +4246,10 @@ GROUP BY u.id
       })
       .from(engagementCoachees)
       .innerJoin(users, eq(engagementCoachees.userId, users.id))
-      .innerJoin(engagements, eq(engagementCoachees.engagementId, engagements.id))
+      .innerJoin(
+        engagements,
+        eq(engagementCoachees.engagementId, engagements.id),
+      )
       .where(eq(engagementCoachees.id, id));
 
     if (!coachee) {
@@ -3992,8 +4280,13 @@ GROUP BY u.id
   }
 
   // Company-Coach Relationships
-  async createCompanyCoach(relationship: Omit<CompanyCoach, "id">): Promise<CompanyCoach> {
-    const [created] = await db.insert(companyCoaches).values(relationship).returning();
+  async createCompanyCoach(
+    relationship: Omit<CompanyCoach, "id">,
+  ): Promise<CompanyCoach> {
+    const [created] = await db
+      .insert(companyCoaches)
+      .values(relationship)
+      .returning();
     return created;
   }
 
@@ -4022,7 +4315,7 @@ GROUP BY u.id
       .from(companyCoaches)
       .leftJoin(coaches, eq(companyCoaches.coachId, coaches.id))
       .where(eq(companyCoaches.companyId, companyId));
-    
+
     return result;
   }
 
@@ -4040,14 +4333,14 @@ GROUP BY u.id
       .where(
         and(
           eq(companyCoaches.coachId, coachId),
-          eq(companyCoaches.status, 'accepted')
-        )
+          eq(companyCoaches.status, "accepted"),
+        ),
       );
   }
 
   async isCoachAssignedToCompany(userId: number): Promise<boolean> {
     console.log(`[Storage] Checking company assignment for user ID: ${userId}`);
-    
+
     // First get the coach record for this user
     const coach = await this.getCoachByUserId(userId);
     if (!coach) {
@@ -4059,8 +4352,11 @@ GROUP BY u.id
 
     // Then check if this coach is assigned to any company with accepted status
     const assignments = await this.getCoachCompanyAssignments(coach.id);
-    console.log(`[Storage] Found ${assignments.length} company assignments for coach ID: ${coach.id}:`, assignments);
-    
+    console.log(
+      `[Storage] Found ${assignments.length} company assignments for coach ID: ${coach.id}:`,
+      assignments,
+    );
+
     const isAssigned = assignments.length > 0;
     console.log(`[Storage] isCoachAssignedToCompany result: ${isAssigned}`);
     return isAssigned;
@@ -4068,8 +4364,10 @@ GROUP BY u.id
 
   async getCoachEngagements(coachId: number): Promise<any[]> {
     try {
-      console.log(`[Storage] Getting engagements specifically assigned to coach ID: ${coachId}`);
-      
+      console.log(
+        `[Storage] Getting engagements specifically assigned to coach ID: ${coachId}`,
+      );
+
       // Get engagements where this coach is specifically assigned in engagement_coaches table
       const result = await db
         .select({
@@ -4090,17 +4388,28 @@ GROUP BY u.id
           coachStatus: engagementCoaches.status,
         })
         .from(engagementCoaches)
-        .innerJoin(engagements, eq(engagementCoaches.engagementId, engagements.id))
-        .leftJoin(clientCompanies, eq(engagements.clientCompanyId, clientCompanies.id))
+        .innerJoin(
+          engagements,
+          eq(engagementCoaches.engagementId, engagements.id),
+        )
+        .leftJoin(
+          clientCompanies,
+          eq(engagements.clientCompanyId, clientCompanies.id),
+        )
         .where(
           and(
             eq(engagementCoaches.coachId, coachId),
-            eq(engagementCoaches.status, 'active')
-          )
+            eq(engagementCoaches.status, "active"),
+          ),
         );
 
-      console.log(`[Storage] Found ${result.length} engagements specifically assigned to coach ${coachId}`);
-      console.log(`[Storage] Engagement IDs returned:`, result.map(r => `${r.id}: ${r.title}`));
+      console.log(
+        `[Storage] Found ${result.length} engagements specifically assigned to coach ${coachId}`,
+      );
+      console.log(
+        `[Storage] Engagement IDs returned:`,
+        result.map((r) => `${r.id}: ${r.title}`),
+      );
       return result;
     } catch (error) {
       console.error("[Storage] Error getting coach engagements:", error);
@@ -4110,8 +4419,10 @@ GROUP BY u.id
 
   async getCoachClients(coachId: number): Promise<any[]> {
     try {
-      console.log(`[Storage] Getting clients specifically assigned to coach ID: ${coachId}`);
-      
+      console.log(
+        `[Storage] Getting clients specifically assigned to coach ID: ${coachId}`,
+      );
+
       // Get clients (coachees) from engagements where this coach is specifically assigned
       const result = await db
         .select({
@@ -4134,21 +4445,32 @@ GROUP BY u.id
           engagementType: engagements.type,
         })
         .from(engagementCoaches)
-        .innerJoin(engagements, eq(engagementCoaches.engagementId, engagements.id))
-        .innerJoin(engagementCoachees, eq(engagements.id, engagementCoachees.engagementId))
+        .innerJoin(
+          engagements,
+          eq(engagementCoaches.engagementId, engagements.id),
+        )
+        .innerJoin(
+          engagementCoachees,
+          eq(engagements.id, engagementCoachees.engagementId),
+        )
         .leftJoin(users, eq(engagementCoachees.userId, users.id))
         .where(
           and(
             eq(engagementCoaches.coachId, coachId),
-            eq(engagementCoaches.status, 'active')
-          )
+            eq(engagementCoaches.status, "active"),
+          ),
         );
 
-      console.log(`[Storage] Found ${result.length} clients from coach ${coachId}'s assigned engagements`);
-      console.log(`[Storage] Client engagement IDs:`, result.map(r => `${r.engagementId}: ${r.engagementTitle}`));
+      console.log(
+        `[Storage] Found ${result.length} clients from coach ${coachId}'s assigned engagements`,
+      );
+      console.log(
+        `[Storage] Client engagement IDs:`,
+        result.map((r) => `${r.engagementId}: ${r.engagementTitle}`),
+      );
 
       // Transform the data to a more usable format
-      return result.map(row => ({
+      return result.map((row) => ({
         id: row.id,
         engagementId: row.engagementId,
         userId: row.userId,
@@ -4175,7 +4497,10 @@ GROUP BY u.id
     }
   }
 
-  async updateCompanyCoachStatus(id: number, status: string): Promise<CompanyCoach> {
+  async updateCompanyCoachStatus(
+    id: number,
+    status: string,
+  ): Promise<CompanyCoach> {
     const [updated] = await db
       .update(companyCoaches)
       .set({ status, respondedAt: new Date() })
@@ -4189,12 +4514,19 @@ GROUP BY u.id
   }
 
   // Company Coach Invitations
-  async createCompanyCoachInvite(invite: Omit<CompanyCoachInvite, "id">): Promise<CompanyCoachInvite> {
-    const [created] = await db.insert(companyCoachInvites).values(invite).returning();
+  async createCompanyCoachInvite(
+    invite: Omit<CompanyCoachInvite, "id">,
+  ): Promise<CompanyCoachInvite> {
+    const [created] = await db
+      .insert(companyCoachInvites)
+      .values(invite)
+      .returning();
     return created;
   }
 
-  async getCompanyCoachInvite(id: number): Promise<CompanyCoachInvite | undefined> {
+  async getCompanyCoachInvite(
+    id: number,
+  ): Promise<CompanyCoachInvite | undefined> {
     const [invite] = await db
       .select()
       .from(companyCoachInvites)
@@ -4202,7 +4534,9 @@ GROUP BY u.id
     return invite;
   }
 
-  async getCompanyCoachInviteByToken(token: string): Promise<CompanyCoachInvite | undefined> {
+  async getCompanyCoachInviteByToken(
+    token: string,
+  ): Promise<CompanyCoachInvite | undefined> {
     const [invite] = await db
       .select()
       .from(companyCoachInvites)
@@ -4210,17 +4544,22 @@ GROUP BY u.id
     return invite;
   }
 
-  async getCompanyCoachInvites(companyId: number): Promise<CompanyCoachInvite[]> {
+  async getCompanyCoachInvites(
+    companyId: number,
+  ): Promise<CompanyCoachInvite[]> {
     return db
       .select()
       .from(companyCoachInvites)
       .where(eq(companyCoachInvites.companyId, companyId));
   }
 
-  async updateCompanyCoachInviteStatus(id: number, status: string): Promise<CompanyCoachInvite> {
+  async updateCompanyCoachInviteStatus(
+    id: number,
+    status: string,
+  ): Promise<CompanyCoachInvite> {
     const [updated] = await db
       .update(companyCoachInvites)
-      .set({ status, acceptedAt: status === 'accepted' ? new Date() : null })
+      .set({ status, acceptedAt: status === "accepted" ? new Date() : null })
       .where(eq(companyCoachInvites.id, id))
       .returning();
     return updated;
@@ -8874,7 +9213,12 @@ Format your response as a structured JSON with the following fields:
           ? db
               .select()
               .from(coachingSessions)
-              .where(inArray(coachingSessions.id, componentsByType["coaching_session"]))
+              .where(
+                inArray(
+                  coachingSessions.id,
+                  componentsByType["coaching_session"],
+                ),
+              )
           : Promise.resolve([]),
       ]);
 
@@ -8883,13 +9227,15 @@ Format your response as a structured JSON with the following fields:
       let practiceScenarios: any[] = [];
       const practiceIds = [
         ...(componentsByType["practice_scenario"] || []),
-        ...(componentsByType["practice"] || [])
+        ...(componentsByType["practice"] || []),
       ];
-      
+
       if (practiceIds.length > 0) {
         try {
           console.log("Fetching practice scenarios for IDs:", practiceIds);
-          const placeholders = practiceIds.map((_, index) => `$${index + 1}`).join(',');
+          const placeholders = practiceIds
+            .map((_, index) => `$${index + 1}`)
+            .join(",");
           const query = `
             SELECT 
               scenarios.id, 
@@ -8906,13 +9252,20 @@ Format your response as a structured JSON with the following fields:
           console.log("Query parameters:", practiceIds);
           const result = await pool.query(query, practiceIds);
           practiceScenarios = result.rows;
-          console.log("Practice scenarios found:", practiceScenarios.length, practiceScenarios);
+          console.log(
+            "Practice scenarios found:",
+            practiceScenarios.length,
+            practiceScenarios,
+          );
         } catch (error) {
           console.log("Error fetching practice scenarios:", error);
           practiceScenarios = [];
         }
       } else {
-        console.log("No practice scenario components found. ComponentsByType:", componentsByType);
+        console.log(
+          "No practice scenario components found. ComponentsByType:",
+          componentsByType,
+        );
       }
 
       console.log("Retrieved learning path components:", {
@@ -9605,9 +9958,10 @@ Format your response as a structured JSON with the following fields:
       const profiles = await db
         .select({
           ...getTableColumns(hrmsProfiles),
-          user: users
+          user: users,
         })
-        .from(hrmsProfiles).leftJoin(users, eq(users.id, hrmsProfiles.userId))
+        .from(hrmsProfiles)
+        .leftJoin(users, eq(users.id, hrmsProfiles.userId))
         .orderBy(hrmsProfiles.lastName, hrmsProfiles.firstName);
 
       console.log(`Found ${profiles.length} HRMS profiles`);
@@ -10644,17 +10998,22 @@ Format your response as a structured JSON with the following fields:
     try {
       if (restrictToCompanyEngagements && coachingCompanyId) {
         // For coaches from coaching companies, only show learners from company's engagements
-        console.log(`[Storage] Restricting learners for coach ${coachId} to coaching company ${coachingCompanyId} engagements`);
-        
+        console.log(
+          `[Storage] Restricting learners for coach ${coachId} to coaching company ${coachingCompanyId} engagements`,
+        );
+
         // Get engagements that this coaching company is involved in
-        const companyEngagements = await this.getEngagementsByCoachingCompany(coachingCompanyId);
-        const engagementIds = companyEngagements.map(e => e.id);
-        
+        const companyEngagements =
+          await this.getEngagementsByCoachingCompany(coachingCompanyId);
+        const engagementIds = companyEngagements.map((e) => e.id);
+
         if (engagementIds.length === 0) {
-          console.log(`[Storage] No engagements found for coaching company ${coachingCompanyId}`);
+          console.log(
+            `[Storage] No engagements found for coaching company ${coachingCompanyId}`,
+          );
           return [];
         }
-        
+
         // Get coachees from these engagements
         const coachees = await db
           .select({
@@ -10664,7 +11023,10 @@ Format your response as a structured JSON with the following fields:
           })
           .from(coachLearnerAssignments)
           .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
-          .leftJoin(engagementCoachees, eq(coachLearnerAssignments.learnerId, engagementCoachees.userId))
+          .leftJoin(
+            engagementCoachees,
+            eq(coachLearnerAssignments.learnerId, engagementCoachees.userId),
+          )
           .where(
             and(
               eq(coachLearnerAssignments.coachId, coachId),
@@ -10673,8 +11035,10 @@ Format your response as a structured JSON with the following fields:
             ),
           );
 
-        console.log(`[Storage] Found ${coachees.length} learners for coach ${coachId} from company engagements`);
-        
+        console.log(
+          `[Storage] Found ${coachees.length} learners for coach ${coachId} from company engagements`,
+        );
+
         return coachees.map(({ assignment, learner }) => ({
           ...assignment,
           learner,
@@ -11698,11 +12062,13 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Engagement Invitation Methods
-  async createEngagementInvitation(invitation: InsertEngagementInvitation): Promise<EngagementInvitation> {
+  async createEngagementInvitation(
+    invitation: InsertEngagementInvitation,
+  ): Promise<EngagementInvitation> {
     try {
       // Generate unique invitation token
-      const invitationToken = crypto.randomBytes(32).toString('hex');
-      
+      const invitationToken = crypto.randomBytes(32).toString("hex");
+
       // Set expiration date (30 days from now)
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 30);
@@ -11741,7 +12107,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementInvitation(id: number): Promise<EngagementInvitation | undefined> {
+  async getEngagementInvitation(
+    id: number,
+  ): Promise<EngagementInvitation | undefined> {
     try {
       const [invitation] = await db
         .select()
@@ -11754,7 +12122,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementInvitationByToken(token: string): Promise<EngagementInvitation | undefined> {
+  async getEngagementInvitationByToken(
+    token: string,
+  ): Promise<EngagementInvitation | undefined> {
     try {
       const [invitation] = await db
         .select()
@@ -11767,7 +12137,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getEngagementInvitations(engagementId: number): Promise<EngagementInvitation[]> {
+  async getEngagementInvitations(
+    engagementId: number,
+  ): Promise<EngagementInvitation[]> {
     try {
       return await db
         .select()
@@ -11792,7 +12164,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async acceptEngagementInvitation(token: string, userData: Omit<User, "id">): Promise<{user: User; invitation: EngagementInvitation}> {
+  async acceptEngagementInvitation(
+    token: string,
+    userData: Omit<User, "id">,
+  ): Promise<{ user: User; invitation: EngagementInvitation }> {
     try {
       // Get the invitation
       const invitation = await this.getEngagementInvitationByToken(token);
@@ -11821,10 +12196,13 @@ Format your response as a structured JSON with the following fields:
       });
 
       // Update invitation status
-      const updatedInvitation = await this.updateEngagementInvitation(invitation.id, {
-        status: "accepted",
-        acceptedAt: new Date(),
-      });
+      const updatedInvitation = await this.updateEngagementInvitation(
+        invitation.id,
+        {
+          status: "accepted",
+          acceptedAt: new Date(),
+        },
+      );
 
       // Add user as participant to the engagement
       await this.createEngagementCoachee({
@@ -11843,7 +12221,9 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Engagement Coach Methods
-  async createEngagementCoach(coach: InsertEngagementCoach): Promise<EngagementCoach> {
+  async createEngagementCoach(
+    coach: InsertEngagementCoach,
+  ): Promise<EngagementCoach> {
     try {
       const [created] = await db
         .insert(engagementCoaches)
@@ -11898,8 +12278,10 @@ Format your response as a structured JSON with the following fields:
         .from(engagementCoaches)
         .where(eq(engagementCoaches.engagementId, engagementId));
 
-      console.log(`Found ${engagementCoachesData.length} engagement coaches for engagement ${engagementId}`);
-      
+      console.log(
+        `Found ${engagementCoachesData.length} engagement coaches for engagement ${engagementId}`,
+      );
+
       if (engagementCoachesData.length === 0) {
         return [];
       }
@@ -11923,7 +12305,7 @@ Format your response as a structured JSON with the following fields:
                 isLead: engagementCoach.isLead,
                 assignedAt: engagementCoach.assignedAt,
                 name: `Coach ${engagementCoach.coachId}`,
-                email: 'No email available',
+                email: "No email available",
                 expertiseAreas: [],
               };
             }
@@ -11942,12 +12324,18 @@ Format your response as a structured JSON with the following fields:
               role: engagementCoach.role,
               isLead: engagementCoach.isLead,
               assignedAt: engagementCoach.assignedAt,
-              name: user.length > 0 ? user[0].displayName : coachData.bio || `Coach ${engagementCoach.coachId}`,
-              email: user.length > 0 ? user[0].email : 'No email available',
+              name:
+                user.length > 0
+                  ? user[0].displayName
+                  : coachData.bio || `Coach ${engagementCoach.coachId}`,
+              email: user.length > 0 ? user[0].email : "No email available",
               expertiseAreas: coachData.expertiseAreas || [],
             };
           } catch (error) {
-            console.error(`Error getting coach details for coach ${engagementCoach.coachId}:`, error);
+            console.error(
+              `Error getting coach details for coach ${engagementCoach.coachId}:`,
+              error,
+            );
             return {
               id: engagementCoach.id,
               engagementId: engagementCoach.engagementId,
@@ -11956,11 +12344,11 @@ Format your response as a structured JSON with the following fields:
               isLead: engagementCoach.isLead,
               assignedAt: engagementCoach.assignedAt,
               name: `Coach ${engagementCoach.coachId}`,
-              email: 'No email available',
+              email: "No email available",
               expertiseAreas: [],
             };
           }
-        })
+        }),
       );
 
       return coachDetails;
@@ -11992,8 +12380,10 @@ Format your response as a structured JSON with the following fields:
         .from(engagementCoachees)
         .where(eq(engagementCoachees.engagementId, engagementId));
 
-      console.log(`Found ${engagementCoacheesData.length} engagement participants for engagement ${engagementId}`);
-      
+      console.log(
+        `Found ${engagementCoacheesData.length} engagement participants for engagement ${engagementId}`,
+      );
+
       if (engagementCoacheesData.length === 0) {
         return [];
       }
@@ -12013,29 +12403,35 @@ Format your response as a structured JSON with the following fields:
               engagementId: participant.engagementId,
               userId: participant.userId,
               role: participant.role,
-              participantRole: 'Participant',
+              participantRole: "Participant",
               status: participant.status,
               assignedAt: participant.joinedAt,
-              name: user.length > 0 ? user[0].displayName : `User ${participant.userId}`,
-              email: user.length > 0 ? user[0].email : 'No email available',
+              name:
+                user.length > 0
+                  ? user[0].displayName
+                  : `User ${participant.userId}`,
+              email: user.length > 0 ? user[0].email : "No email available",
               department: user.length > 0 ? user[0].department : null,
             };
           } catch (error) {
-            console.error(`Error getting user details for participant ${participant.userId}:`, error);
+            console.error(
+              `Error getting user details for participant ${participant.userId}:`,
+              error,
+            );
             return {
               id: participant.id,
               engagementId: participant.engagementId,
               userId: participant.userId,
               role: participant.role,
-              participantRole: 'Participant',
+              participantRole: "Participant",
               status: participant.status,
               assignedAt: participant.joinedAt,
               name: `User ${participant.userId}`,
-              email: 'No email available',
+              email: "No email available",
               department: null,
             };
           }
-        })
+        }),
       );
 
       return participantDetails;
@@ -12047,20 +12443,22 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Coaching Company Data Visibility Methods
-  async getClientCompaniesByCoachingCompany(coachingCompanyId: number): Promise<ClientCompany[]> {
+  async getClientCompaniesByCoachingCompany(
+    coachingCompanyId: number,
+  ): Promise<ClientCompany[]> {
     try {
       // Get all coaches that belong to this coaching company
       const companyCoaches = await db
         .select({ coachId: companyCoaches.coachId })
         .from(companyCoaches)
         .where(eq(companyCoaches.companyId, coachingCompanyId));
-      
-      const coachIds = companyCoaches.map(cc => cc.coachId);
-      
+
+      const coachIds = companyCoaches.map((cc) => cc.coachId);
+
       if (coachIds.length === 0) {
         return [];
       }
-      
+
       // Get all engagements for these coaches that involve client companies
       const clientCompanyIds = await db
         .select({ clientCompanyId: engagements.clientCompanyId })
@@ -12068,19 +12466,23 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             inArray(engagements.coachId, coachIds),
-            eq(engagements.clientType, 'company'),
-            not(isNull(engagements.clientCompanyId))
-          )
+            eq(engagements.clientType, "company"),
+            not(isNull(engagements.clientCompanyId)),
+          ),
         );
-      
-      const uniqueClientCompanyIds = [...new Set(clientCompanyIds
-        .map(e => e.clientCompanyId)
-        .filter(id => id !== null))] as number[];
-      
+
+      const uniqueClientCompanyIds = [
+        ...new Set(
+          clientCompanyIds
+            .map((e) => e.clientCompanyId)
+            .filter((id) => id !== null),
+        ),
+      ] as number[];
+
       if (uniqueClientCompanyIds.length === 0) {
         return [];
       }
-      
+
       // Get the actual client companies
       return await db
         .select()
@@ -12088,37 +12490,42 @@ Format your response as a structured JSON with the following fields:
         .where(inArray(clientCompanies.id, uniqueClientCompanyIds))
         .orderBy(desc(clientCompanies.createdAt));
     } catch (error) {
-      console.error("Error getting client companies by coaching company:", error);
+      console.error(
+        "Error getting client companies by coaching company:",
+        error,
+      );
       throw error;
     }
   }
 
-  async getEngagementInvoicesByCoachingCompany(coachingCompanyId: number): Promise<EngagementInvoice[]> {
+  async getEngagementInvoicesByCoachingCompany(
+    coachingCompanyId: number,
+  ): Promise<EngagementInvoice[]> {
     try {
       // Get all coaches that belong to this coaching company
       const companyCoachesData = await db
         .select({ coachId: companyCoaches.coachId })
         .from(companyCoaches)
         .where(eq(companyCoaches.companyId, coachingCompanyId));
-      
-      const coachIds = companyCoachesData.map(cc => cc.coachId);
-      
+
+      const coachIds = companyCoachesData.map((cc) => cc.coachId);
+
       if (coachIds.length === 0) {
         return [];
       }
-      
+
       // Get all engagements for these coaches
       const engagementIds = await db
         .select({ id: engagements.id })
         .from(engagements)
         .where(inArray(engagements.coachId, coachIds));
-      
-      const engagementIdsList = engagementIds.map(e => e.id);
-      
+
+      const engagementIdsList = engagementIds.map((e) => e.id);
+
       if (engagementIdsList.length === 0) {
         return [];
       }
-      
+
       // Get all invoices for these engagements
       return await db
         .select()
@@ -12126,25 +12533,30 @@ Format your response as a structured JSON with the following fields:
         .where(inArray(engagementInvoices.engagementId, engagementIdsList))
         .orderBy(desc(engagementInvoices.createdAt));
     } catch (error) {
-      console.error("Error getting engagement invoices by coaching company:", error);
+      console.error(
+        "Error getting engagement invoices by coaching company:",
+        error,
+      );
       throw error;
     }
   }
 
-  async getEngagementsByCoachingCompany(coachingCompanyId: number): Promise<Engagement[]> {
+  async getEngagementsByCoachingCompany(
+    coachingCompanyId: number,
+  ): Promise<Engagement[]> {
     try {
       // Get all coaches that belong to this coaching company
       const companyCoachesResult = await db
         .select({ coachId: companyCoaches.coachId })
         .from(companyCoaches)
         .where(eq(companyCoaches.companyId, coachingCompanyId));
-      
-      const coachIds = companyCoachesResult.map(cc => cc.coachId);
-      
+
+      const coachIds = companyCoachesResult.map((cc) => cc.coachId);
+
       if (coachIds.length === 0) {
         return [];
       }
-      
+
       // Get all engagements for these coaches
       return await db
         .select()
@@ -12597,12 +13009,12 @@ Format your response as a structured JSON with the following fields:
   async getCoachingCompanySessionNotes(companyId: number): Promise<any[]> {
     try {
       console.log(`Fetching session notes for coaching company ${companyId}`);
-      
+
       // Get notes through multiple pathways to ensure we capture all relevant notes:
       // 1. Notes from sessions conducted by coaches in this company
       // 2. Notes from engagements where the coach belongs to this company
       // 3. Notes where the engagement is linked to this company's coaches
-      
+
       // Use a simpler approach with multiple queries to avoid complex joins
       // First, get all coach IDs for this company
       const companyCoachIds = await db
@@ -12615,7 +13027,7 @@ Format your response as a structured JSON with the following fields:
         return [];
       }
 
-      const coachIds = companyCoachIds.map(c => c.coachId);
+      const coachIds = companyCoachIds.map((c) => c.coachId);
 
       // Get engagements for these coaches
       const companyEngagements = await db
@@ -12623,7 +13035,7 @@ Format your response as a structured JSON with the following fields:
         .from(engagements)
         .where(inArray(engagements.coachId, coachIds));
 
-      const engagementIds = companyEngagements.map(e => e.id);
+      const engagementIds = companyEngagements.map((e) => e.id);
 
       // Get notes that are either:
       // 1. Linked to engagements managed by company coaches
@@ -12655,42 +13067,50 @@ Format your response as a structured JSON with the following fields:
         })
         .from(sessionNotes)
         .where(
-          engagementIds.length > 0 
+          engagementIds.length > 0
             ? inArray(sessionNotes.engagementId, engagementIds)
-            : sql`1 = 0` // No results if no engagements
+            : sql`1 = 0`, // No results if no engagements
         )
         .orderBy(desc(sessionNotes.createdAt));
 
-      console.log(`Found ${notesQuery.length} session notes for coaching company ${companyId}`);
-      
+      console.log(
+        `Found ${notesQuery.length} session notes for coaching company ${companyId}`,
+      );
+
       // Get additional information for the notes
       const notesWithDetails = [];
       for (const note of notesQuery) {
         // Get author details
-        const author = note.authorId ? await db
-          .select({ displayName: users.displayName, email: users.email })
-          .from(users)
-          .where(eq(users.id, note.authorId))
-          .limit(1) : [];
+        const author = note.authorId
+          ? await db
+              .select({ displayName: users.displayName, email: users.email })
+              .from(users)
+              .where(eq(users.id, note.authorId))
+              .limit(1)
+          : [];
 
         // Get learner details if available
-        const learner = note.learnerId ? await db
-          .select({ displayName: users.displayName, email: users.email })
-          .from(users)
-          .where(eq(users.id, note.learnerId))
-          .limit(1) : [];
+        const learner = note.learnerId
+          ? await db
+              .select({ displayName: users.displayName, email: users.email })
+              .from(users)
+              .where(eq(users.id, note.learnerId))
+              .limit(1)
+          : [];
 
         // Get session details if available
-        const session = note.sessionId ? await db
-          .select({ 
-            scheduledAt: coachingSessions.scheduledAt, 
-            topic: coachingSessions.topic,
-            status: coachingSessions.status,
-            coachId: coachingSessions.coachId
-          })
-          .from(coachingSessions)
-          .where(eq(coachingSessions.id, note.sessionId))
-          .limit(1) : [];
+        const session = note.sessionId
+          ? await db
+              .select({
+                scheduledAt: coachingSessions.scheduledAt,
+                topic: coachingSessions.topic,
+                status: coachingSessions.status,
+                coachId: coachingSessions.coachId,
+              })
+              .from(coachingSessions)
+              .where(eq(coachingSessions.id, note.sessionId))
+              .limit(1)
+          : [];
 
         // Get coach details from session or engagement
         let coachDetails = null;
@@ -12727,13 +13147,13 @@ Format your response as a structured JSON with the following fields:
           createdAt: note.createdAt,
           updatedAt: note.updatedAt,
           // Enhanced display information
-          userName: author[0]?.displayName || 'Unknown',
-          authorName: author[0]?.displayName || 'Unknown',
-          authorEmail: author[0]?.email || '',
-          coachName: coachDetails?.name || 'Unknown Coach',
-          coachEmail: coachDetails?.email || '',
-          learnerName: learner[0]?.displayName || 'Unknown Learner',
-          learnerEmail: learner[0]?.email || '',
+          userName: author[0]?.displayName || "Unknown",
+          authorName: author[0]?.displayName || "Unknown",
+          authorEmail: author[0]?.email || "",
+          coachName: coachDetails?.name || "Unknown Coach",
+          coachEmail: coachDetails?.email || "",
+          learnerName: learner[0]?.displayName || "Unknown Learner",
+          learnerEmail: learner[0]?.email || "",
           sessionDate: session[0]?.scheduledAt || null,
           sessionTopic: session[0]?.topic || null,
           sessionStatus: session[0]?.status || null,
@@ -12772,14 +13192,14 @@ Format your response as a structured JSON with the following fields:
         .orderBy(desc(noteTemplates.createdAt));
 
       // Map to consistent format
-      const formattedTemplates = templates.map(template => ({
+      const formattedTemplates = templates.map((template) => ({
         id: template.id,
         name: template.title,
         description: template.description,
         sections: template.content?.sections || [],
         isActive: template.isActive,
         createdAt: template.createdAt,
-        source: template.isDefault ? 'system' : 'custom'
+        source: template.isDefault ? "system" : "custom",
       }));
 
       return formattedTemplates;
@@ -12814,7 +13234,7 @@ Format your response as a structured JSON with the following fields:
         sections: created.content?.sections || [],
         isActive: created.isActive,
         createdAt: created.createdAt,
-        source: 'company'
+        source: "company",
       };
     } catch (error) {
       console.error("Error creating note template:", error);
@@ -12822,7 +13242,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateNoteTemplate(templateId: number, templateData: any): Promise<any> {
+  async updateNoteTemplate(
+    templateId: number,
+    templateData: any,
+  ): Promise<any> {
     try {
       const [updated] = await db
         .update(noteTemplates)
@@ -12844,7 +13267,7 @@ Format your response as a structured JSON with the following fields:
         sections: updated.content?.sections || [],
         isActive: updated.isActive,
         createdAt: updated.createdAt,
-        source: updated.isDefault ? 'system' : 'custom'
+        source: updated.isDefault ? "system" : "custom",
       };
     } catch (error) {
       console.error("Error updating note template:", error);
@@ -12874,7 +13297,7 @@ Format your response as a structured JSON with the following fields:
         sections: t.content?.sections || [],
         isActive: t.isActive,
         createdAt: t.createdAt,
-        source: t.isDefault ? 'system' : 'custom'
+        source: t.isDefault ? "system" : "custom",
       };
     } catch (error) {
       console.error("Error fetching note template:", error);
@@ -12882,7 +13305,11 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async assignTemplateToEngagement(templateId: number, engagementId: number, assignedBy: number): Promise<any> {
+  async assignTemplateToEngagement(
+    templateId: number,
+    engagementId: number,
+    assignedBy: number,
+  ): Promise<any> {
     try {
       // Check if already assigned
       const existing = await db
@@ -12892,8 +13319,8 @@ Format your response as a structured JSON with the following fields:
           and(
             eq(engagementNoteTemplates.templateId, templateId),
             eq(engagementNoteTemplates.engagementId, engagementId),
-            eq(engagementNoteTemplates.isActive, true)
-          )
+            eq(engagementNoteTemplates.isActive, true),
+          ),
         )
         .limit(1);
 
@@ -12935,16 +13362,19 @@ Format your response as a structured JSON with the following fields:
           source: noteTemplates.isDefault,
         })
         .from(engagementNoteTemplates)
-        .leftJoin(noteTemplates, eq(engagementNoteTemplates.templateId, noteTemplates.id))
+        .leftJoin(
+          noteTemplates,
+          eq(engagementNoteTemplates.templateId, noteTemplates.id),
+        )
         .where(
           and(
             eq(engagementNoteTemplates.engagementId, engagementId),
-            eq(engagementNoteTemplates.isActive, true)
-          )
+            eq(engagementNoteTemplates.isActive, true),
+          ),
         )
         .orderBy(desc(engagementNoteTemplates.createdAt));
 
-      return templates.map(template => ({
+      return templates.map((template) => ({
         id: template.id,
         name: template.name,
         description: template.description,
@@ -12954,7 +13384,7 @@ Format your response as a structured JSON with the following fields:
         isActive: template.isActive,
         createdAt: template.createdAt,
         assignedAt: template.assignedAt,
-        source: template.source ? 'system' : 'custom'
+        source: template.source ? "system" : "custom",
       }));
     } catch (error) {
       console.error("Error fetching engagement templates:", error);
@@ -12962,7 +13392,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getCoachingCompanyAnalytics(companyId: number, filters: any): Promise<any> {
+  async getCoachingCompanyAnalytics(
+    companyId: number,
+    filters: any,
+  ): Promise<any> {
     try {
       // Return mock analytics data for now to avoid SQL issues
       return {
@@ -12976,7 +13409,7 @@ Format your response as a structured JSON with the following fields:
         },
         trends: [],
         coachPerformance: [],
-        participantProgress: []
+        participantProgress: [],
       };
     } catch (error) {
       console.error("Error fetching coaching company analytics:", error);
@@ -12991,12 +13424,15 @@ Format your response as a structured JSON with the following fields:
         },
         trends: [],
         coachPerformance: [],
-        participantProgress: []
+        participantProgress: [],
       };
     }
   }
 
-  async updateNoteTemplate(templateId: number, templateData: any): Promise<any> {
+  async updateNoteTemplate(
+    templateId: number,
+    templateData: any,
+  ): Promise<any> {
     try {
       const [template] = await db
         .update(noteTemplates)
@@ -13037,12 +13473,19 @@ Format your response as a structured JSON with the following fields:
   // PAYMENT GATEWAY METHODS
   // ========================
 
-  async createPaymentGatewayAccount(account: InsertPaymentGatewayAccount): Promise<PaymentGatewayAccount> {
-    const [created] = await db.insert(paymentGatewayAccounts).values(account).returning();
+  async createPaymentGatewayAccount(
+    account: InsertPaymentGatewayAccount,
+  ): Promise<PaymentGatewayAccount> {
+    const [created] = await db
+      .insert(paymentGatewayAccounts)
+      .values(account)
+      .returning();
     return created;
   }
 
-  async getPaymentGatewayAccount(id: number): Promise<PaymentGatewayAccount | undefined> {
+  async getPaymentGatewayAccount(
+    id: number,
+  ): Promise<PaymentGatewayAccount | undefined> {
     const [account] = await db
       .select()
       .from(paymentGatewayAccounts)
@@ -13051,23 +13494,36 @@ Format your response as a structured JSON with the following fields:
     return account;
   }
 
-  async getPaymentGatewayAccountsByCoach(coachId: number): Promise<PaymentGatewayAccount[]> {
+  async getPaymentGatewayAccountsByCoach(
+    coachId: number,
+  ): Promise<PaymentGatewayAccount[]> {
     return await db
       .select()
       .from(paymentGatewayAccounts)
       .where(eq(paymentGatewayAccounts.coachId, coachId))
-      .orderBy(desc(paymentGatewayAccounts.isPrimary), desc(paymentGatewayAccounts.createdAt));
+      .orderBy(
+        desc(paymentGatewayAccounts.isPrimary),
+        desc(paymentGatewayAccounts.createdAt),
+      );
   }
 
-  async getPaymentGatewayAccountsByCompany(companyId: number): Promise<PaymentGatewayAccount[]> {
+  async getPaymentGatewayAccountsByCompany(
+    companyId: number,
+  ): Promise<PaymentGatewayAccount[]> {
     return await db
       .select()
       .from(paymentGatewayAccounts)
       .where(eq(paymentGatewayAccounts.coachingCompanyId, companyId))
-      .orderBy(desc(paymentGatewayAccounts.isPrimary), desc(paymentGatewayAccounts.createdAt));
+      .orderBy(
+        desc(paymentGatewayAccounts.isPrimary),
+        desc(paymentGatewayAccounts.createdAt),
+      );
   }
 
-  async updatePaymentGatewayAccount(id: number, data: Partial<PaymentGatewayAccount>): Promise<PaymentGatewayAccount> {
+  async updatePaymentGatewayAccount(
+    id: number,
+    data: Partial<PaymentGatewayAccount>,
+  ): Promise<PaymentGatewayAccount> {
     const [updated] = await db
       .update(paymentGatewayAccounts)
       .set({ ...data, updatedAt: new Date() })
@@ -13077,44 +13533,67 @@ Format your response as a structured JSON with the following fields:
   }
 
   async deletePaymentGatewayAccount(id: number): Promise<void> {
-    await db.delete(paymentGatewayAccounts).where(eq(paymentGatewayAccounts.id, id));
+    await db
+      .delete(paymentGatewayAccounts)
+      .where(eq(paymentGatewayAccounts.id, id));
   }
 
-  async setPrimaryPaymentGateway(accountId: number, coachId?: number, companyId?: number): Promise<void> {
+  async setPrimaryPaymentGateway(
+    accountId: number,
+    coachId?: number,
+    companyId?: number,
+  ): Promise<void> {
     if (coachId) {
       // First, unset all existing primary accounts for this coach
       await db
         .update(paymentGatewayAccounts)
         .set({ isPrimary: false })
         .where(eq(paymentGatewayAccounts.coachId, coachId));
-      
+
       // Then set the specified account as primary
       await db
         .update(paymentGatewayAccounts)
         .set({ isPrimary: true })
-        .where(and(eq(paymentGatewayAccounts.id, accountId), eq(paymentGatewayAccounts.coachId, coachId)));
+        .where(
+          and(
+            eq(paymentGatewayAccounts.id, accountId),
+            eq(paymentGatewayAccounts.coachId, coachId),
+          ),
+        );
     } else if (companyId) {
       // First, unset all existing primary accounts for this company
       await db
         .update(paymentGatewayAccounts)
         .set({ isPrimary: false })
         .where(eq(paymentGatewayAccounts.coachingCompanyId, companyId));
-      
+
       // Then set the specified account as primary
       await db
         .update(paymentGatewayAccounts)
         .set({ isPrimary: true })
-        .where(and(eq(paymentGatewayAccounts.id, accountId), eq(paymentGatewayAccounts.coachingCompanyId, companyId)));
+        .where(
+          and(
+            eq(paymentGatewayAccounts.id, accountId),
+            eq(paymentGatewayAccounts.coachingCompanyId, companyId),
+          ),
+        );
     }
   }
 
   // Payment Transactions
-  async createPaymentTransaction(transaction: InsertPaymentTransaction): Promise<PaymentTransaction> {
-    const [created] = await db.insert(paymentTransactions).values(transaction).returning();
+  async createPaymentTransaction(
+    transaction: InsertPaymentTransaction,
+  ): Promise<PaymentTransaction> {
+    const [created] = await db
+      .insert(paymentTransactions)
+      .values(transaction)
+      .returning();
     return created;
   }
 
-  async getPaymentTransaction(id: number): Promise<PaymentTransaction | undefined> {
+  async getPaymentTransaction(
+    id: number,
+  ): Promise<PaymentTransaction | undefined> {
     const [transaction] = await db
       .select()
       .from(paymentTransactions)
@@ -13123,7 +13602,9 @@ Format your response as a structured JSON with the following fields:
     return transaction;
   }
 
-  async getPaymentTransactionsByInvoice(invoiceId: number): Promise<PaymentTransaction[]> {
+  async getPaymentTransactionsByInvoice(
+    invoiceId: number,
+  ): Promise<PaymentTransaction[]> {
     return await db
       .select()
       .from(paymentTransactions)
@@ -13131,7 +13612,9 @@ Format your response as a structured JSON with the following fields:
       .orderBy(desc(paymentTransactions.createdAt));
   }
 
-  async getPaymentTransactionsByGateway(gatewayAccountId: number): Promise<PaymentTransaction[]> {
+  async getPaymentTransactionsByGateway(
+    gatewayAccountId: number,
+  ): Promise<PaymentTransaction[]> {
     return await db
       .select()
       .from(paymentTransactions)
@@ -13139,7 +13622,10 @@ Format your response as a structured JSON with the following fields:
       .orderBy(desc(paymentTransactions.createdAt));
   }
 
-  async updatePaymentTransaction(id: number, data: Partial<PaymentTransaction>): Promise<PaymentTransaction> {
+  async updatePaymentTransaction(
+    id: number,
+    data: Partial<PaymentTransaction>,
+  ): Promise<PaymentTransaction> {
     const [updated] = await db
       .update(paymentTransactions)
       .set({ ...data, updatedAt: new Date() })
@@ -13157,12 +13643,19 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Payment Configurations
-  async createPaymentConfiguration(config: InsertPaymentConfiguration): Promise<PaymentConfiguration> {
-    const [created] = await db.insert(paymentConfigurations).values(config).returning();
+  async createPaymentConfiguration(
+    config: InsertPaymentConfiguration,
+  ): Promise<PaymentConfiguration> {
+    const [created] = await db
+      .insert(paymentConfigurations)
+      .values(config)
+      .returning();
     return created;
   }
 
-  async getPaymentConfiguration(id: number): Promise<PaymentConfiguration | undefined> {
+  async getPaymentConfiguration(
+    id: number,
+  ): Promise<PaymentConfiguration | undefined> {
     const [config] = await db
       .select()
       .from(paymentConfigurations)
@@ -13171,7 +13664,9 @@ Format your response as a structured JSON with the following fields:
     return config;
   }
 
-  async getPaymentConfigurationByEngagement(engagementId: number): Promise<PaymentConfiguration | undefined> {
+  async getPaymentConfigurationByEngagement(
+    engagementId: number,
+  ): Promise<PaymentConfiguration | undefined> {
     const [config] = await db
       .select()
       .from(paymentConfigurations)
@@ -13180,7 +13675,9 @@ Format your response as a structured JSON with the following fields:
     return config;
   }
 
-  async getPaymentConfigurationByCoach(coachId: number): Promise<PaymentConfiguration | undefined> {
+  async getPaymentConfigurationByCoach(
+    coachId: number,
+  ): Promise<PaymentConfiguration | undefined> {
     const [config] = await db
       .select()
       .from(paymentConfigurations)
@@ -13189,7 +13686,9 @@ Format your response as a structured JSON with the following fields:
     return config;
   }
 
-  async getPaymentConfigurationByCompany(companyId: number): Promise<PaymentConfiguration | undefined> {
+  async getPaymentConfigurationByCompany(
+    companyId: number,
+  ): Promise<PaymentConfiguration | undefined> {
     const [config] = await db
       .select()
       .from(paymentConfigurations)
@@ -13198,7 +13697,10 @@ Format your response as a structured JSON with the following fields:
     return config;
   }
 
-  async updatePaymentConfiguration(id: number, data: Partial<PaymentConfiguration>): Promise<PaymentConfiguration> {
+  async updatePaymentConfiguration(
+    id: number,
+    data: Partial<PaymentConfiguration>,
+  ): Promise<PaymentConfiguration> {
     const [updated] = await db
       .update(paymentConfigurations)
       .set({ ...data, updatedAt: new Date() })
@@ -13208,12 +13710,19 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Payment Webhook Events
-  async createPaymentWebhookEvent(event: InsertPaymentWebhookEvent): Promise<PaymentWebhookEvent> {
-    const [created] = await db.insert(paymentWebhookEvents).values(event).returning();
+  async createPaymentWebhookEvent(
+    event: InsertPaymentWebhookEvent,
+  ): Promise<PaymentWebhookEvent> {
+    const [created] = await db
+      .insert(paymentWebhookEvents)
+      .values(event)
+      .returning();
     return created;
   }
 
-  async getPaymentWebhookEvent(id: number): Promise<PaymentWebhookEvent | undefined> {
+  async getPaymentWebhookEvent(
+    id: number,
+  ): Promise<PaymentWebhookEvent | undefined> {
     const [event] = await db
       .select()
       .from(paymentWebhookEvents)
@@ -13222,15 +13731,17 @@ Format your response as a structured JSON with the following fields:
     return event;
   }
 
-  async getUnprocessedWebhookEvents(gatewayAccountId: number): Promise<PaymentWebhookEvent[]> {
+  async getUnprocessedWebhookEvents(
+    gatewayAccountId: number,
+  ): Promise<PaymentWebhookEvent[]> {
     return await db
       .select()
       .from(paymentWebhookEvents)
       .where(
         and(
           eq(paymentWebhookEvents.paymentGatewayAccountId, gatewayAccountId),
-          eq(paymentWebhookEvents.processed, false)
-        )
+          eq(paymentWebhookEvents.processed, false),
+        ),
       )
       .orderBy(paymentWebhookEvents.createdAt);
   }
@@ -13266,51 +13777,66 @@ Format your response as a structured JSON with the following fields:
     monthlyTrends: { month: string; revenue: number; transactions: number }[];
   }> {
     const conditions = [];
-    
+
     if (filters.coachId) {
-      const coachAccounts = await this.getPaymentGatewayAccountsByCoach(filters.coachId);
-      const accountIds = coachAccounts.map(acc => acc.id);
+      const coachAccounts = await this.getPaymentGatewayAccountsByCoach(
+        filters.coachId,
+      );
+      const accountIds = coachAccounts.map((acc) => acc.id);
       if (accountIds.length > 0) {
-        conditions.push(inArray(paymentTransactions.paymentGatewayAccountId, accountIds));
+        conditions.push(
+          inArray(paymentTransactions.paymentGatewayAccountId, accountIds),
+        );
       }
     }
-    
+
     if (filters.companyId) {
-      const companyAccounts = await this.getPaymentGatewayAccountsByCompany(filters.companyId);
-      const accountIds = companyAccounts.map(acc => acc.id);
+      const companyAccounts = await this.getPaymentGatewayAccountsByCompany(
+        filters.companyId,
+      );
+      const accountIds = companyAccounts.map((acc) => acc.id);
       if (accountIds.length > 0) {
-        conditions.push(inArray(paymentTransactions.paymentGatewayAccountId, accountIds));
+        conditions.push(
+          inArray(paymentTransactions.paymentGatewayAccountId, accountIds),
+        );
       }
     }
-    
+
     if (filters.engagementId) {
       const invoices = await this.getEngagementInvoices(filters.engagementId);
-      const invoiceIds = invoices.map(inv => inv.id);
+      const invoiceIds = invoices.map((inv) => inv.id);
       if (invoiceIds.length > 0) {
         conditions.push(inArray(paymentTransactions.invoiceId, invoiceIds));
       }
     }
-    
+
     if (filters.startDate) {
-      conditions.push(sql`${paymentTransactions.createdAt} >= ${filters.startDate}`);
+      conditions.push(
+        sql`${paymentTransactions.createdAt} >= ${filters.startDate}`,
+      );
     }
-    
+
     if (filters.endDate) {
-      conditions.push(sql`${paymentTransactions.createdAt} <= ${filters.endDate}`);
+      conditions.push(
+        sql`${paymentTransactions.createdAt} <= ${filters.endDate}`,
+      );
     }
-    
+
     if (filters.provider) {
       const providerAccounts = await db
         .select()
         .from(paymentGatewayAccounts)
         .where(eq(paymentGatewayAccounts.provider, filters.provider));
-      const accountIds = providerAccounts.map(acc => acc.id);
+      const accountIds = providerAccounts.map((acc) => acc.id);
       if (accountIds.length > 0) {
-        conditions.push(inArray(paymentTransactions.paymentGatewayAccountId, accountIds));
+        conditions.push(
+          inArray(paymentTransactions.paymentGatewayAccountId, accountIds),
+        );
       }
     }
 
-    const whereCondition = conditions.length > 0 ? and(...conditions) : undefined;
+    const whereCondition =
+      conditions.length > 0 ? and(...conditions) : undefined;
 
     // Get basic analytics
     const [analytics] = await db
@@ -13322,13 +13848,15 @@ Format your response as a structured JSON with the following fields:
       .from(paymentTransactions)
       .where(whereCondition);
 
-    const averageTransactionValue = analytics.transactionCount > 0 
-      ? analytics.totalRevenue / analytics.transactionCount 
-      : 0;
-    
-    const successRate = analytics.transactionCount > 0 
-      ? (analytics.successCount / analytics.transactionCount) * 100 
-      : 0;
+    const averageTransactionValue =
+      analytics.transactionCount > 0
+        ? analytics.totalRevenue / analytics.transactionCount
+        : 0;
+
+    const successRate =
+      analytics.transactionCount > 0
+        ? (analytics.successCount / analytics.transactionCount) * 100
+        : 0;
 
     // Get payment method stats
     const paymentMethods = await db
@@ -13361,12 +13889,12 @@ Format your response as a structured JSON with the following fields:
       transactionCount: analytics.transactionCount,
       averageTransactionValue,
       successRate,
-      topPaymentMethods: paymentMethods.map(pm => ({
-        method: pm.method || 'Unknown',
+      topPaymentMethods: paymentMethods.map((pm) => ({
+        method: pm.method || "Unknown",
         count: pm.count,
         amount: pm.amount,
       })),
-      monthlyTrends: monthlyTrends.map(trend => ({
+      monthlyTrends: monthlyTrends.map((trend) => ({
         month: trend.month,
         revenue: trend.revenue,
         transactions: trend.transactions,
@@ -13394,13 +13922,13 @@ Format your response as a structured JSON with the following fields:
         .select({ coachId: companyCoaches.coachId })
         .from(companyCoaches)
         .where(eq(companyCoaches.companyId, coachingCompanyId));
-      
-      const coachIds = companyCoachesData.map(cc => cc.coachId);
-      
+
+      const coachIds = companyCoachesData.map((cc) => cc.coachId);
+
       if (coachIds.length === 0) {
         return [];
       }
-      
+
       // Get all coaching sessions for these coaches
       return await db
         .select()
@@ -13413,7 +13941,9 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Currency Preferences Management
-  async createCurrencyPreference(preference: Omit<CurrencyPreference, "id" | "createdAt" | "updatedAt">): Promise<CurrencyPreference> {
+  async createCurrencyPreference(
+    preference: Omit<CurrencyPreference, "id" | "createdAt" | "updatedAt">,
+  ): Promise<CurrencyPreference> {
     try {
       const [created] = await db
         .insert(currencyPreferences)
@@ -13430,7 +13960,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getCurrencyPreference(userId: number, userType: string): Promise<CurrencyPreference | undefined> {
+  async getCurrencyPreference(
+    userId: number,
+    userType: string,
+  ): Promise<CurrencyPreference | undefined> {
     try {
       const [preference] = await db
         .select()
@@ -13438,8 +13971,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(currencyPreferences.userId, userId),
-            eq(currencyPreferences.userType, userType)
-          )
+            eq(currencyPreferences.userType, userType),
+          ),
         );
       return preference;
     } catch (error) {
@@ -13448,7 +13981,11 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateCurrencyPreference(userId: number, userType: string, currency: string): Promise<CurrencyPreference> {
+  async updateCurrencyPreference(
+    userId: number,
+    userType: string,
+    currency: string,
+  ): Promise<CurrencyPreference> {
     try {
       // Try to update existing preference
       const [updated] = await db
@@ -13460,8 +13997,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(currencyPreferences.userId, userId),
-            eq(currencyPreferences.userType, userType)
-          )
+            eq(currencyPreferences.userType, userType),
+          ),
         )
         .returning();
 
@@ -13481,15 +14018,18 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async deleteCurrencyPreference(userId: number, userType: string): Promise<void> {
+  async deleteCurrencyPreference(
+    userId: number,
+    userType: string,
+  ): Promise<void> {
     try {
       await db
         .delete(currencyPreferences)
         .where(
           and(
             eq(currencyPreferences.userId, userId),
-            eq(currencyPreferences.userType, userType)
-          )
+            eq(currencyPreferences.userType, userType),
+          ),
         );
     } catch (error) {
       console.error("Error deleting currency preference:", error);
@@ -13498,9 +14038,14 @@ Format your response as a structured JSON with the following fields:
   }
 
   // AI Assistant Management
-  async createAiSessionSummary(summary: InsertAiSessionSummary): Promise<AiSessionSummary> {
+  async createAiSessionSummary(
+    summary: InsertAiSessionSummary,
+  ): Promise<AiSessionSummary> {
     try {
-      const [created] = await db.insert(aiSessionSummaries).values(summary).returning();
+      const [created] = await db
+        .insert(aiSessionSummaries)
+        .values(summary)
+        .returning();
       return created;
     } catch (error) {
       console.error("Error creating AI session summary:", error);
@@ -13521,7 +14066,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAiSessionSummariesByUser(userId: number): Promise<AiSessionSummary[]> {
+  async getAiSessionSummariesByUser(
+    userId: number,
+  ): Promise<AiSessionSummary[]> {
     try {
       return await db
         .select()
@@ -13534,7 +14081,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAiSessionSummariesBySession(sessionId: number): Promise<AiSessionSummary[]> {
+  async getAiSessionSummariesBySession(
+    sessionId: number,
+  ): Promise<AiSessionSummary[]> {
     try {
       return await db
         .select()
@@ -13547,9 +14096,14 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async createAiReflectiveQuestion(question: InsertAiReflectiveQuestion): Promise<AiReflectiveQuestion> {
+  async createAiReflectiveQuestion(
+    question: InsertAiReflectiveQuestion,
+  ): Promise<AiReflectiveQuestion> {
     try {
-      const [created] = await db.insert(aiReflectiveQuestions).values(question).returning();
+      const [created] = await db
+        .insert(aiReflectiveQuestions)
+        .values(question)
+        .returning();
       return created;
     } catch (error) {
       console.error("Error creating AI reflective question:", error);
@@ -13557,7 +14111,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAiReflectiveQuestion(id: number): Promise<AiReflectiveQuestion | undefined> {
+  async getAiReflectiveQuestion(
+    id: number,
+  ): Promise<AiReflectiveQuestion | undefined> {
     try {
       const [question] = await db
         .select()
@@ -13570,7 +14126,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAiReflectiveQuestionsByUser(userId: number): Promise<AiReflectiveQuestion[]> {
+  async getAiReflectiveQuestionsByUser(
+    userId: number,
+  ): Promise<AiReflectiveQuestion[]> {
     try {
       return await db
         .select()
@@ -13583,7 +14141,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getPendingAiReflectiveQuestions(userId: number): Promise<AiReflectiveQuestion[]> {
+  async getPendingAiReflectiveQuestions(
+    userId: number,
+  ): Promise<AiReflectiveQuestion[]> {
     try {
       return await db
         .select()
@@ -13591,8 +14151,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(aiReflectiveQuestions.userId, userId),
-            isNull(aiReflectiveQuestions.answeredAt)
-          )
+            isNull(aiReflectiveQuestions.answeredAt),
+          ),
         )
         .orderBy(desc(aiReflectiveQuestions.createdAt));
     } catch (error) {
@@ -13664,9 +14224,9 @@ Format your response as a structured JSON with the following fields:
             isNull(aiNudges.seenAt),
             or(
               isNull(aiNudges.scheduledFor),
-              sql`${aiNudges.scheduledFor} <= ${now}`
-            )
-          )
+              sql`${aiNudges.scheduledFor} <= ${now}`,
+            ),
+          ),
         )
         .orderBy(desc(aiNudges.priority), desc(aiNudges.createdAt));
     } catch (error) {
@@ -13687,9 +14247,14 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async createAiWeeklySnapshot(snapshot: InsertAiWeeklySnapshot): Promise<AiWeeklySnapshot> {
+  async createAiWeeklySnapshot(
+    snapshot: InsertAiWeeklySnapshot,
+  ): Promise<AiWeeklySnapshot> {
     try {
-      const [created] = await db.insert(aiWeeklySnapshots).values(snapshot).returning();
+      const [created] = await db
+        .insert(aiWeeklySnapshots)
+        .values(snapshot)
+        .returning();
       return created;
     } catch (error) {
       console.error("Error creating AI weekly snapshot:", error);
@@ -13710,7 +14275,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAiWeeklySnapshotsByUser(userId: number): Promise<AiWeeklySnapshot[]> {
+  async getAiWeeklySnapshotsByUser(
+    userId: number,
+  ): Promise<AiWeeklySnapshot[]> {
     try {
       return await db
         .select()
@@ -13723,7 +14290,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getCurrentWeekSnapshot(userId: number): Promise<AiWeeklySnapshot | undefined> {
+  async getCurrentWeekSnapshot(
+    userId: number,
+  ): Promise<AiWeeklySnapshot | undefined> {
     try {
       const now = new Date();
       const startOfWeek = new Date(now);
@@ -13736,8 +14305,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(aiWeeklySnapshots.userId, userId),
-            eq(aiWeeklySnapshots.weekStartDate, startOfWeek)
-          )
+            eq(aiWeeklySnapshots.weekStartDate, startOfWeek),
+          ),
         );
       return snapshot;
     } catch (error) {
@@ -13746,11 +14315,13 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async createOrUpdateAiAssistantSettings(settings: InsertAiAssistantSettings): Promise<AiAssistantSettings> {
+  async createOrUpdateAiAssistantSettings(
+    settings: InsertAiAssistantSettings,
+  ): Promise<AiAssistantSettings> {
     try {
       // Try to get existing settings
       const existing = await this.getAiAssistantSettings(settings.userId);
-      
+
       if (existing) {
         // Update existing settings
         const [updated] = await db
@@ -13764,7 +14335,10 @@ Format your response as a structured JSON with the following fields:
         return updated;
       } else {
         // Create new settings
-        const [created] = await db.insert(aiAssistantSettings).values(settings).returning();
+        const [created] = await db
+          .insert(aiAssistantSettings)
+          .values(settings)
+          .returning();
         return created;
       }
     } catch (error) {
@@ -13773,7 +14347,9 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async getAiAssistantSettings(userId: number): Promise<AiAssistantSettings | undefined> {
+  async getAiAssistantSettings(
+    userId: number,
+  ): Promise<AiAssistantSettings | undefined> {
     try {
       const [settings] = await db
         .select()
@@ -13786,7 +14362,10 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  async updateAiAssistantSettings(userId: number, data: Partial<AiAssistantSettings>): Promise<AiAssistantSettings> {
+  async updateAiAssistantSettings(
+    userId: number,
+    data: Partial<AiAssistantSettings>,
+  ): Promise<AiAssistantSettings> {
     try {
       const [updated] = await db
         .update(aiAssistantSettings)
@@ -13828,17 +14407,21 @@ Format your response as a structured JSON with the following fields:
           sessionTopic: sql<string>`COALESCE(${coachingSessions.topic}, 'Coaching Session')`,
         })
         .from(aiSessionSummaries)
-        .leftJoin(coachingSessions, eq(aiSessionSummaries.sessionId, coachingSessions.id))
+        .leftJoin(
+          coachingSessions,
+          eq(aiSessionSummaries.sessionId, coachingSessions.id),
+        )
         .where(eq(aiSessionSummaries.userId, userId))
         .orderBy(desc(aiSessionSummaries.createdAt))
         .limit(5);
 
       // Get pending questions, active nudges, and current week snapshot
-      const [pendingQuestions, activeNudges, currentWeekSnapshot] = await Promise.all([
-        this.getPendingAiReflectiveQuestions(userId),
-        this.getActiveAiNudges(userId),
-        this.getCurrentWeekSnapshot(userId),
-      ]);
+      const [pendingQuestions, activeNudges, currentWeekSnapshot] =
+        await Promise.all([
+          this.getPendingAiReflectiveQuestions(userId),
+          this.getActiveAiNudges(userId),
+          this.getCurrentWeekSnapshot(userId),
+        ]);
 
       // Get stats
       const [summaryCount] = await db
@@ -13847,7 +14430,9 @@ Format your response as a structured JSON with the following fields:
         .where(eq(aiSessionSummaries.userId, userId));
 
       return {
-        recentSummaries: recentSummaries as Array<AiSessionSummary & { sessionTopic: string }>,
+        recentSummaries: recentSummaries as Array<
+          AiSessionSummary & { sessionTopic: string }
+        >,
         pendingQuestions,
         activeNudges,
         currentWeekSnapshot,
@@ -13865,7 +14450,10 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Simple AI Coaching Methods
-  async getCoacheeProgressData(coacheeId: number, coachId?: number | null): Promise<{
+  async getCoacheeProgressData(
+    coacheeId: number,
+    coachId?: number | null,
+  ): Promise<{
     coacheeName: string;
     coachName: string;
     recentNotes: Array<{
@@ -13890,7 +14478,7 @@ Format your response as a structured JSON with the following fields:
   } | null> {
     try {
       console.log(`Starting getCoacheeProgressData for coachee ${coacheeId}`);
-      
+
       // Get coachee user details
       const coachee = await this.getUser(coacheeId);
       if (!coachee) {
@@ -13918,10 +14506,13 @@ Format your response as a structured JSON with the following fields:
             .leftJoin(users, eq(coachLearnerAssignments.coachId, users.id))
             .where(eq(coachLearnerAssignments.learnerId, coacheeId))
             .limit(1);
-          
-          coachName = assignment[0]?.coachDisplayName || assignment[0]?.coachUsername || "Unknown Coach";
+
+          coachName =
+            assignment[0]?.coachDisplayName ||
+            assignment[0]?.coachUsername ||
+            "Unknown Coach";
         } catch (error) {
-          console.error('Error finding coach assignment:', error);
+          console.error("Error finding coach assignment:", error);
         }
       }
 
@@ -13942,15 +14533,18 @@ Format your response as a structured JSON with the following fields:
             sessionTopic: coachingSessions.topic,
           })
           .from(sessionNotes)
-          .leftJoin(coachingSessions, eq(sessionNotes.sessionId, coachingSessions.id))
+          .leftJoin(
+            coachingSessions,
+            eq(sessionNotes.sessionId, coachingSessions.id),
+          )
           .where(eq(sessionNotes.learnerId, coacheeId))
           .orderBy(desc(sessionNotes.timestamp))
           .limit(10);
 
-        recentNotes = recentNotesQuery.map(note => ({
+        recentNotes = recentNotesQuery.map((note) => ({
           id: note.id,
           content: note.content,
-          noteType: note.noteType || 'note',
+          noteType: note.noteType || "note",
           timestamp: note.timestamp?.toISOString() || new Date().toISOString(),
           actionDueDate: note.actionDueDate?.toISOString(),
           actionAssignee: note.actionAssignee || undefined,
@@ -13958,7 +14552,7 @@ Format your response as a structured JSON with the following fields:
           sessionTopic: note.sessionTopic || undefined,
         }));
       } catch (error) {
-        console.error('Error fetching recent notes:', error);
+        console.error("Error fetching recent notes:", error);
       }
 
       // Get upcoming session
@@ -13973,25 +14567,27 @@ Format your response as a structured JSON with the following fields:
           .where(
             and(
               eq(coachingSessions.learnerId, coacheeId),
-              sql`${coachingSessions.scheduledAt} > NOW()`
-            )
+              sql`${coachingSessions.scheduledAt} > NOW()`,
+            ),
           )
           .orderBy(coachingSessions.scheduledAt)
           .limit(1);
 
-        upcomingSession = upcomingSessionQuery[0] ? {
-          scheduledAt: upcomingSessionQuery[0].scheduledAt.toISOString(),
-          topic: upcomingSessionQuery[0].topic || undefined,
-        } : undefined;
+        upcomingSession = upcomingSessionQuery[0]
+          ? {
+              scheduledAt: upcomingSessionQuery[0].scheduledAt.toISOString(),
+              topic: upcomingSessionQuery[0].topic || undefined,
+            }
+          : undefined;
       } catch (error) {
-        console.error('Error fetching upcoming session:', error);
+        console.error("Error fetching upcoming session:", error);
       }
 
       // Get learning journey data
       let enrolledCourses: string[] = [];
       let completedCourses: string[] = [];
       let currentGoals: string[] = [];
-      
+
       // Get assessment data with strengths and development areas
       let assessmentResults: Array<{
         strengths: string[];
@@ -14000,54 +14596,66 @@ Format your response as a structured JSON with the following fields:
       }> = [];
 
       try {
-        const enrolledCoursesQuery = await db.select({
-          title: courses.title,
-        })
-        .from(courseEnrollments)
-        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
-        .where(eq(courseEnrollments.userId, coacheeId));
-        
-        enrolledCourses = enrolledCoursesQuery.map(c => c.title || '').filter(Boolean);
+        const enrolledCoursesQuery = await db
+          .select({
+            title: courses.title,
+          })
+          .from(courseEnrollments)
+          .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
+          .where(eq(courseEnrollments.userId, coacheeId));
+
+        enrolledCourses = enrolledCoursesQuery
+          .map((c) => c.title || "")
+          .filter(Boolean);
       } catch (error) {
-        console.error('Error fetching enrolled courses:', error);
+        console.error("Error fetching enrolled courses:", error);
       }
 
       try {
-        const completedCoursesQuery = await db.select({
-          title: courses.title,
-        })
-        .from(courseEnrollments)
-        .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
-        .where(
-          and(
-            eq(courseEnrollments.userId, coacheeId),
-            eq(courseEnrollments.status, 'completed')
-          )
-        );
-        
-        completedCourses = completedCoursesQuery.map(c => c.title || '').filter(Boolean);
+        const completedCoursesQuery = await db
+          .select({
+            title: courses.title,
+          })
+          .from(courseEnrollments)
+          .leftJoin(courses, eq(courseEnrollments.courseId, courses.id))
+          .where(
+            and(
+              eq(courseEnrollments.userId, coacheeId),
+              eq(courseEnrollments.status, "completed"),
+            ),
+          );
+
+        completedCourses = completedCoursesQuery
+          .map((c) => c.title || "")
+          .filter(Boolean);
       } catch (error) {
-        console.error('Error fetching completed courses:', error);
+        console.error("Error fetching completed courses:", error);
       }
 
       try {
-        const currentGoalsQuery = await db.select({
-          title: developmentGoals.title,
-          description: developmentGoals.description,
-          status: developmentGoals.status,
-        })
-        .from(developmentGoals)
-        .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
-        .where(
-          and(
-            eq(developmentPlans.userId, coacheeId),
-            sql`${developmentGoals.status} IN ('in_progress', 'active')`
+        const currentGoalsQuery = await db
+          .select({
+            title: developmentGoals.title,
+            description: developmentGoals.description,
+            status: developmentGoals.status,
+          })
+          .from(developmentGoals)
+          .leftJoin(
+            developmentPlans,
+            eq(developmentGoals.planId, developmentPlans.id),
           )
-        );
-        
-        currentGoals = currentGoalsQuery.map(g => g.title || '').filter(Boolean);
+          .where(
+            and(
+              eq(developmentPlans.userId, coacheeId),
+              sql`${developmentGoals.status} IN ('in_progress', 'active')`,
+            ),
+          );
+
+        currentGoals = currentGoalsQuery
+          .map((g) => g.title || "")
+          .filter(Boolean);
       } catch (error) {
-        console.error('Error fetching current goals:', error);
+        console.error("Error fetching current goals:", error);
       }
 
       // Get assessment results with strengths and development areas
@@ -14057,25 +14665,42 @@ Format your response as a structured JSON with the following fields:
             reportData: assessmentReports.reportData,
           })
           .from(assessmentReports)
-          .leftJoin(assessmentAssignments, eq(assessmentReports.assessmentAssignmentId, assessmentAssignments.id))
+          .leftJoin(
+            assessmentAssignments,
+            eq(
+              assessmentReports.assessmentAssignmentId,
+              assessmentAssignments.id,
+            ),
+          )
           .where(eq(assessmentAssignments.assignedToUserId, coacheeId))
           .orderBy(desc(assessmentReports.createdAt))
           .limit(3);
 
-        assessmentResults = assessmentQuery.map(result => {
-          const reportData = result.reportData as any;
-          return {
-            strengths: reportData?.insights?.strengths || reportData?.strengths || [],
-            developmentAreas: reportData?.insights?.development_areas || reportData?.developmentAreas || reportData?.development_areas || [],
-            reportData: reportData,
-          };
-        }).filter(result => result.strengths.length > 0 || result.developmentAreas.length > 0);
+        assessmentResults = assessmentQuery
+          .map((result) => {
+            const reportData = result.reportData as any;
+            return {
+              strengths:
+                reportData?.insights?.strengths || reportData?.strengths || [],
+              developmentAreas:
+                reportData?.insights?.development_areas ||
+                reportData?.developmentAreas ||
+                reportData?.development_areas ||
+                [],
+              reportData: reportData,
+            };
+          })
+          .filter(
+            (result) =>
+              result.strengths.length > 0 || result.developmentAreas.length > 0,
+          );
       } catch (error) {
-        console.error('Error fetching assessment results:', error);
+        console.error("Error fetching assessment results:", error);
       }
 
       return {
-        coacheeName: coachee.displayName || coachee.username || 'Unknown Coachee',
+        coacheeName:
+          coachee.displayName || coachee.username || "Unknown Coachee",
         coachName,
         recentNotes,
         upcomingSession,
@@ -14086,24 +14711,25 @@ Format your response as a structured JSON with the following fields:
         },
         assessmentResults,
       };
-
     } catch (error) {
-      console.error('Error getting coachee progress data:', error);
+      console.error("Error getting coachee progress data:", error);
       return null;
     }
   }
 
   // Get assessment results for a coachee
-  async getCoacheeAssessmentResults(coacheeId: number): Promise<Array<{
-    id: number;
-    title: string;
-    type: string;
-    completedAt: string;
-    overallScore?: number;
-    strengths: string[];
-    developmentAreas: string[];
-    recommendations: string[];
-  }>> {
+  async getCoacheeAssessmentResults(coacheeId: number): Promise<
+    Array<{
+      id: number;
+      title: string;
+      type: string;
+      completedAt: string;
+      overallScore?: number;
+      strengths: string[];
+      developmentAreas: string[];
+      recommendations: string[];
+    }>
+  > {
     try {
       const assessmentResults = await db
         .select({
@@ -14117,38 +14743,53 @@ Format your response as a structured JSON with the following fields:
           recommendations: assessmentReports.recommendations,
         })
         .from(assessmentReports)
-        .leftJoin(assessments, eq(assessmentReports.assessmentId, assessments.id))
+        .leftJoin(
+          assessments,
+          eq(assessmentReports.assessmentId, assessments.id),
+        )
         .where(eq(assessmentReports.userId, coacheeId))
         .orderBy(desc(assessmentReports.completedAt))
         .limit(5);
 
-      return assessmentResults.map(result => ({
+      return assessmentResults.map((result) => ({
         id: result.id,
-        title: result.title || 'Assessment',
-        type: result.type || 'general',
-        completedAt: result.completedAt?.toISOString() || new Date().toISOString(),
+        title: result.title || "Assessment",
+        type: result.type || "general",
+        completedAt:
+          result.completedAt?.toISOString() || new Date().toISOString(),
         overallScore: result.overallScore || undefined,
-        strengths: Array.isArray(result.strengths) ? result.strengths : 
-                  typeof result.strengths === 'string' ? JSON.parse(result.strengths || '[]') : [],
-        developmentAreas: Array.isArray(result.developmentAreas) ? result.developmentAreas : 
-                         typeof result.developmentAreas === 'string' ? JSON.parse(result.developmentAreas || '[]') : [],
-        recommendations: Array.isArray(result.recommendations) ? result.recommendations : 
-                        typeof result.recommendations === 'string' ? JSON.parse(result.recommendations || '[]') : [],
+        strengths: Array.isArray(result.strengths)
+          ? result.strengths
+          : typeof result.strengths === "string"
+            ? JSON.parse(result.strengths || "[]")
+            : [],
+        developmentAreas: Array.isArray(result.developmentAreas)
+          ? result.developmentAreas
+          : typeof result.developmentAreas === "string"
+            ? JSON.parse(result.developmentAreas || "[]")
+            : [],
+        recommendations: Array.isArray(result.recommendations)
+          ? result.recommendations
+          : typeof result.recommendations === "string"
+            ? JSON.parse(result.recommendations || "[]")
+            : [],
       }));
     } catch (error) {
-      console.error('Error fetching assessment results:', error);
+      console.error("Error fetching assessment results:", error);
       return [];
     }
   }
 
   // Get focus areas for a coachee
-  async getCoacheeFocusAreas(coacheeId: number): Promise<Array<{
-    id: number;
-    title: string;
-    description?: string;
-    priority: string;
-    status: string;
-  }>> {
+  async getCoacheeFocusAreas(coacheeId: number): Promise<
+    Array<{
+      id: number;
+      title: string;
+      description?: string;
+      priority: string;
+      status: string;
+    }>
+  > {
     try {
       const focusAreas = await db
         .select({
@@ -14159,34 +14800,42 @@ Format your response as a structured JSON with the following fields:
           status: developmentPlanFocusAreas.status,
         })
         .from(developmentPlanFocusAreas)
-        .leftJoin(developmentPlans, eq(developmentPlanFocusAreas.planId, developmentPlans.id))
+        .leftJoin(
+          developmentPlans,
+          eq(developmentPlanFocusAreas.planId, developmentPlans.id),
+        )
         .where(
           and(
             eq(developmentPlans.userId, coacheeId),
-            sql`${developmentPlanFocusAreas.status} IN ('active', 'in_progress')`
-          )
+            sql`${developmentPlanFocusAreas.status} IN ('active', 'in_progress')`,
+          ),
         )
-        .orderBy(developmentPlanFocusAreas.priority, desc(developmentPlanFocusAreas.createdAt))
+        .orderBy(
+          developmentPlanFocusAreas.priority,
+          desc(developmentPlanFocusAreas.createdAt),
+        )
         .limit(10);
 
-      return focusAreas.map(area => ({
+      return focusAreas.map((area) => ({
         id: area.id,
-        title: area.title || 'Focus Area',
+        title: area.title || "Focus Area",
         description: area.description || undefined,
-        priority: area.priority || 'medium',
-        status: area.status || 'active',
+        priority: area.priority || "medium",
+        status: area.status || "active",
       }));
     } catch (error) {
-      console.error('Error fetching focus areas:', error);
+      console.error("Error fetching focus areas:", error);
       return [];
     }
   }
 
-  async getCoachAssignedCoachees(coachId: number): Promise<Array<{
-    id: number;
-    displayName: string;
-    email: string;
-  }>> {
+  async getCoachAssignedCoachees(coachId: number): Promise<
+    Array<{
+      id: number;
+      displayName: string;
+      email: string;
+    }>
+  > {
     try {
       const assignedCoachees = await db
         .select({
@@ -14199,25 +14848,26 @@ Format your response as a structured JSON with the following fields:
         .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
         .where(eq(coachLearnerAssignments.coachId, coachId));
 
-      return assignedCoachees.map(coachee => ({
+      return assignedCoachees.map((coachee) => ({
         id: coachee.id,
-        displayName: coachee.displayName || coachee.username || 'Unknown',
-        email: coachee.email || '',
+        displayName: coachee.displayName || coachee.username || "Unknown",
+        email: coachee.email || "",
       }));
-
     } catch (error) {
-      console.error('Error getting coach assigned coachees:', error);
+      console.error("Error getting coach assigned coachees:", error);
       return [];
     }
   }
 
   // Comprehensive learner data methods for AI insights
-  async getLearnerAssessmentResults(learnerId: number): Promise<Array<{
-    assessmentTitle: string;
-    completedAt: string;
-    score?: number;
-    feedback?: string;
-  }>> {
+  async getLearnerAssessmentResults(learnerId: number): Promise<
+    Array<{
+      assessmentTitle: string;
+      completedAt: string;
+      score?: number;
+      feedback?: string;
+    }>
+  > {
     try {
       const results = await db
         .select({
@@ -14226,36 +14876,46 @@ Format your response as a structured JSON with the following fields:
           reportData: assessmentReports.reportData,
         })
         .from(assessmentAssignments)
-        .leftJoin(assessments, eq(assessmentAssignments.assessmentId, assessments.id))
-        .leftJoin(assessmentReports, eq(assessmentAssignments.id, assessmentReports.assignmentId))
+        .leftJoin(
+          assessments,
+          eq(assessmentAssignments.assessmentId, assessments.id),
+        )
+        .leftJoin(
+          assessmentReports,
+          eq(assessmentAssignments.id, assessmentReports.assignmentId),
+        )
         .where(
           and(
             eq(assessmentAssignments.assignedToUserId, learnerId),
-            eq(assessmentAssignments.status, 'completed')
-          )
+            eq(assessmentAssignments.status, "completed"),
+          ),
         )
         .orderBy(desc(assessmentAssignments.createdAt));
 
-      return results.map(result => ({
-        assessmentTitle: result.assessmentTitle || 'Unknown Assessment',
+      return results.map((result) => ({
+        assessmentTitle: result.assessmentTitle || "Unknown Assessment",
         completedAt: result.completedAt.toISOString(),
         score: undefined, // No score field in current schema
-        feedback: typeof result.reportData === 'string' ? result.reportData.substring(0, 200) : undefined,
+        feedback:
+          typeof result.reportData === "string"
+            ? result.reportData.substring(0, 200)
+            : undefined,
       }));
-
     } catch (error) {
-      console.error('Error getting learner assessment results:', error);
+      console.error("Error getting learner assessment results:", error);
       return [];
     }
   }
 
-  async getLearnerDevelopmentPlans(learnerId: number): Promise<Array<{
-    title: string;
-    description: string;
-    targetDate?: string;
-    progress: number;
-    focusAreas: string[];
-  }>> {
+  async getLearnerDevelopmentPlans(learnerId: number): Promise<
+    Array<{
+      title: string;
+      description: string;
+      targetDate?: string;
+      progress: number;
+      focusAreas: string[];
+    }>
+  > {
     try {
       const plans = await db
         .select()
@@ -14263,29 +14923,30 @@ Format your response as a structured JSON with the following fields:
         .where(eq(developmentPlans.userId, learnerId))
         .orderBy(desc(developmentPlans.createdAt));
 
-      return plans.map(plan => ({
-        title: plan.title || 'Development Goal',
-        description: plan.description || '',
+      return plans.map((plan) => ({
+        title: plan.title || "Development Goal",
+        description: plan.description || "",
         targetDate: plan.targetCompletionDate?.toISOString(),
         progress: 0, // No progress field in developmentPlans table
         focusAreas: plan.focusAreas || [],
       }));
-
     } catch (error) {
-      console.error('Error getting learner development plans:', error);
+      console.error("Error getting learner development plans:", error);
       return [];
     }
   }
 
-  async getLearnerSessionNotesAndActions(learnerId: number): Promise<Array<{
-    id: number;
-    content: string;
-    noteType: string;
-    timestamp: string;
-    actionDueDate?: string;
-    actionCompleted: boolean;
-    sessionTopic?: string;
-  }>> {
+  async getLearnerSessionNotesAndActions(learnerId: number): Promise<
+    Array<{
+      id: number;
+      content: string;
+      noteType: string;
+      timestamp: string;
+      actionDueDate?: string;
+      actionCompleted: boolean;
+      sessionTopic?: string;
+    }>
+  > {
     try {
       const notes = await db
         .select()
@@ -14293,26 +14954,28 @@ Format your response as a structured JSON with the following fields:
         .where(eq(sessionNotes.learnerId, learnerId))
         .orderBy(desc(sessionNotes.timestamp));
 
-      return notes.map(note => ({
+      return notes.map((note) => ({
         id: note.id,
         content: note.content,
-        noteType: note.noteType || 'note',
+        noteType: note.noteType || "note",
         timestamp: note.timestamp.toISOString(),
         actionDueDate: note.actionDueDate?.toISOString(),
         actionCompleted: note.actionCompleted || false,
         sessionTopic: note.sessionTopic,
       }));
-
     } catch (error) {
-      console.error('Error getting learner session notes and actions:', error);
+      console.error("Error getting learner session notes and actions:", error);
       return [];
     }
   }
 
-  async getLearnerUpcomingSession(learnerId: number): Promise<{
-    scheduledAt: string;
-    topic?: string;
-  } | undefined> {
+  async getLearnerUpcomingSession(learnerId: number): Promise<
+    | {
+        scheduledAt: string;
+        topic?: string;
+      }
+    | undefined
+  > {
     try {
       const session = await db
         .select()
@@ -14320,8 +14983,8 @@ Format your response as a structured JSON with the following fields:
         .where(
           and(
             eq(coachingSessions.coacheeId, learnerId),
-            eq(coachingSessions.status, 'scheduled')
-          )
+            eq(coachingSessions.status, "scheduled"),
+          ),
         )
         .orderBy(coachingSessions.scheduledAt)
         .limit(1);
@@ -14334,9 +14997,8 @@ Format your response as a structured JSON with the following fields:
       }
 
       return undefined;
-
     } catch (error) {
-      console.error('Error getting learner upcoming session:', error);
+      console.error("Error getting learner upcoming session:", error);
       return undefined;
     }
   }
@@ -14345,8 +15007,13 @@ Format your response as a structured JSON with the following fields:
   // Enhanced Learner Profile Methods
   // ===============================
 
-  async createLearnerProfile(profile: LearnerProfileInsert): Promise<LearnerProfile> {
-    const [created] = await db.insert(learnerProfiles).values(profile).returning();
+  async createLearnerProfile(
+    profile: LearnerProfileInsert,
+  ): Promise<LearnerProfile> {
+    const [created] = await db
+      .insert(learnerProfiles)
+      .values(profile)
+      .returning();
     return created;
   }
 
@@ -14358,7 +15025,10 @@ Format your response as a structured JSON with the following fields:
     return profile;
   }
 
-  async updateLearnerProfile(userId: number, data: Partial<LearnerProfileInsert>): Promise<LearnerProfile> {
+  async updateLearnerProfile(
+    userId: number,
+    data: Partial<LearnerProfileInsert>,
+  ): Promise<LearnerProfile> {
     const [updated] = await db
       .update(learnerProfiles)
       .set({ ...data, updatedAt: new Date() })
@@ -14371,12 +15041,19 @@ Format your response as a structured JSON with the following fields:
   // Personalized Learning Paths Methods
   // ===============================
 
-  async createPersonalizedLearningPath(path: PersonalizedLearningPathInsert): Promise<PersonalizedLearningPath> {
-    const [created] = await db.insert(personalizedLearningPaths).values(path).returning();
+  async createPersonalizedLearningPath(
+    path: PersonalizedLearningPathInsert,
+  ): Promise<PersonalizedLearningPath> {
+    const [created] = await db
+      .insert(personalizedLearningPaths)
+      .values(path)
+      .returning();
     return created;
   }
 
-  async getPersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath | undefined> {
+  async getPersonalizedLearningPath(
+    id: number,
+  ): Promise<PersonalizedLearningPath | undefined> {
     const [path] = await db
       .select()
       .from(personalizedLearningPaths)
@@ -14384,7 +15061,9 @@ Format your response as a structured JSON with the following fields:
     return path;
   }
 
-  async getUserPersonalizedLearningPaths(userId: number): Promise<PersonalizedLearningPath[]> {
+  async getUserPersonalizedLearningPaths(
+    userId: number,
+  ): Promise<PersonalizedLearningPath[]> {
     return db
       .select()
       .from(personalizedLearningPaths)
@@ -14392,7 +15071,10 @@ Format your response as a structured JSON with the following fields:
       .orderBy(desc(personalizedLearningPaths.createdAt));
   }
 
-  async updatePersonalizedLearningPath(id: number, data: Partial<PersonalizedLearningPathInsert>): Promise<PersonalizedLearningPath> {
+  async updatePersonalizedLearningPath(
+    id: number,
+    data: Partial<PersonalizedLearningPathInsert>,
+  ): Promise<PersonalizedLearningPath> {
     const [updated] = await db
       .update(personalizedLearningPaths)
       .set({ ...data, updatedAt: new Date() })
@@ -14401,38 +15083,44 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async activatePersonalizedLearningPath(id: number): Promise<PersonalizedLearningPath> {
+  async activatePersonalizedLearningPath(
+    id: number,
+  ): Promise<PersonalizedLearningPath> {
     // Deactivate other paths for the same user first
     const path = await this.getPersonalizedLearningPath(id);
     if (path) {
       await db
         .update(personalizedLearningPaths)
-        .set({ status: 'paused', updatedAt: new Date() })
+        .set({ status: "paused", updatedAt: new Date() })
         .where(
           and(
             eq(personalizedLearningPaths.userId, path.userId),
-            eq(personalizedLearningPaths.status, 'active')
-          )
+            eq(personalizedLearningPaths.status, "active"),
+          ),
         );
     }
 
     // Activate the selected path
     const [activated] = await db
       .update(personalizedLearningPaths)
-      .set({ status: 'active', updatedAt: new Date() })
+      .set({ status: "active", updatedAt: new Date() })
       .where(eq(personalizedLearningPaths.id, id))
       .returning();
     return activated;
   }
 
-  async updateLearningPathProgress(id: number, progress: number, currentStep: number): Promise<PersonalizedLearningPath> {
+  async updateLearningPathProgress(
+    id: number,
+    progress: number,
+    currentStep: number,
+  ): Promise<PersonalizedLearningPath> {
     const [updated] = await db
       .update(personalizedLearningPaths)
-      .set({ 
-        progress, 
-        currentStep, 
+      .set({
+        progress,
+        currentStep,
         updatedAt: new Date(),
-        status: progress >= 100 ? 'completed' : 'active'
+        status: progress >= 100 ? "completed" : "active",
       })
       .where(eq(personalizedLearningPaths.id, id))
       .returning();
@@ -14443,12 +15131,20 @@ Format your response as a structured JSON with the following fields:
   // Learning Recommendations Methods
   // ===============================
 
-  async createLearningRecommendation(recommendation: LearningRecommendationInsert): Promise<LearningRecommendation> {
-    const [created] = await db.insert(learningRecommendations).values(recommendation).returning();
+  async createLearningRecommendation(
+    recommendation: LearningRecommendationInsert,
+  ): Promise<LearningRecommendation> {
+    const [created] = await db
+      .insert(learningRecommendations)
+      .values(recommendation)
+      .returning();
     return created;
   }
 
-  async getUserLearningRecommendations(userId: number, status?: string): Promise<LearningRecommendation[]> {
+  async getUserLearningRecommendations(
+    userId: number,
+    status?: string,
+  ): Promise<LearningRecommendation[]> {
     const query = db
       .select()
       .from(learningRecommendations)
@@ -14456,26 +15152,33 @@ Format your response as a structured JSON with the following fields:
         and(
           eq(learningRecommendations.userId, userId),
           eq(learningRecommendations.isActive, true),
-          status ? eq(learningRecommendations.status, status) : undefined
-        )
+          status ? eq(learningRecommendations.status, status) : undefined,
+        ),
       )
-      .orderBy(desc(learningRecommendations.priority), desc(learningRecommendations.createdAt));
+      .orderBy(
+        desc(learningRecommendations.priority),
+        desc(learningRecommendations.createdAt),
+      );
 
     return query;
   }
 
-  async updateLearningRecommendationStatus(id: number, status: string, feedback?: string): Promise<LearningRecommendation> {
-    const updateData: any = { 
-      status, 
+  async updateLearningRecommendationStatus(
+    id: number,
+    status: string,
+    feedback?: string,
+  ): Promise<LearningRecommendation> {
+    const updateData: any = {
+      status,
       updatedAt: new Date(),
-      actionTakenAt: new Date()
+      actionTakenAt: new Date(),
     };
-    
+
     if (feedback) {
       updateData.feedback = feedback;
     }
 
-    if (status === 'viewed' && !feedback) {
+    if (status === "viewed" && !feedback) {
       updateData.viewedAt = new Date();
       delete updateData.actionTakenAt;
     }
@@ -14488,7 +15191,9 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async generatePersonalizedRecommendations(userId: number): Promise<LearningRecommendation[]> {
+  async generatePersonalizedRecommendations(
+    userId: number,
+  ): Promise<LearningRecommendation[]> {
     // This would be enhanced with AI logic - for now return empty array
     // In a full implementation, this would analyze user profile, assessment results, and progress
     return [];
@@ -14498,7 +15203,9 @@ Format your response as a structured JSON with the following fields:
   // Learning Journey Analytics Methods
   // ===============================
 
-  async getLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics | undefined> {
+  async getLearningJourneyAnalytics(
+    userId: number,
+  ): Promise<LearningJourneyAnalytics | undefined> {
     const [analytics] = await db
       .select()
       .from(learningJourneyAnalytics)
@@ -14506,7 +15213,10 @@ Format your response as a structured JSON with the following fields:
     return analytics;
   }
 
-  async updateLearningJourneyAnalytics(userId: number, data: Partial<LearningJourneyAnalytics>): Promise<LearningJourneyAnalytics> {
+  async updateLearningJourneyAnalytics(
+    userId: number,
+    data: Partial<LearningJourneyAnalytics>,
+  ): Promise<LearningJourneyAnalytics> {
     const [updated] = await db
       .update(learningJourneyAnalytics)
       .set({ ...data, updatedAt: new Date() })
@@ -14515,32 +15225,37 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async initializeLearningJourneyAnalytics(userId: number): Promise<LearningJourneyAnalytics> {
+  async initializeLearningJourneyAnalytics(
+    userId: number,
+  ): Promise<LearningJourneyAnalytics> {
     const existing = await this.getLearningJourneyAnalytics(userId);
     if (existing) {
       return existing;
     }
 
-    const [created] = await db.insert(learningJourneyAnalytics).values({
-      userId,
-      journeyStartDate: new Date(),
-      totalLearningTime: 0,
-      activeLearningDays: 0,
-      completedCourses: 0,
-      completedAssessments: 0,
-      attendedWebinars: 0,
-      coachingSessions: 0,
-      skillsAcquired: [],
-      skillsInProgress: [],
-      competencyScores: [],
-      averageSessionDuration: 0,
-      completionRate: 0,
-      loginStreak: 0,
-      maxLoginStreak: 0,
-      lastActiveDate: new Date(),
-      adaptationsMade: 0,
-      learningVelocity: 0,
-    }).returning();
+    const [created] = await db
+      .insert(learningJourneyAnalytics)
+      .values({
+        userId,
+        journeyStartDate: new Date(),
+        totalLearningTime: 0,
+        activeLearningDays: 0,
+        completedCourses: 0,
+        completedAssessments: 0,
+        attendedWebinars: 0,
+        coachingSessions: 0,
+        skillsAcquired: [],
+        skillsInProgress: [],
+        competencyScores: [],
+        averageSessionDuration: 0,
+        completionRate: 0,
+        loginStreak: 0,
+        maxLoginStreak: 0,
+        lastActiveDate: new Date(),
+        adaptationsMade: 0,
+        learningVelocity: 0,
+      })
+      .returning();
     return created;
   }
 
@@ -14548,7 +15263,9 @@ Format your response as a structured JSON with the following fields:
   // Onboarding Progress Methods
   // ===============================
 
-  async getOnboardingProgress(userId: number): Promise<OnboardingProgress | undefined> {
+  async getOnboardingProgress(
+    userId: number,
+  ): Promise<OnboardingProgress | undefined> {
     const [progress] = await db
       .select()
       .from(onboardingProgress)
@@ -14556,7 +15273,10 @@ Format your response as a structured JSON with the following fields:
     return progress;
   }
 
-  async updateOnboardingProgress(userId: number, data: Partial<OnboardingProgressInsert>): Promise<OnboardingProgress> {
+  async updateOnboardingProgress(
+    userId: number,
+    data: Partial<OnboardingProgressInsert>,
+  ): Promise<OnboardingProgress> {
     const [updated] = await db
       .update(onboardingProgress)
       .set({ ...data, updatedAt: new Date() })
@@ -14565,20 +15285,31 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async completeOnboardingStep(userId: number, stepNumber: number, stepData?: any): Promise<OnboardingProgress> {
+  async completeOnboardingStep(
+    userId: number,
+    stepNumber: number,
+    stepData?: any,
+  ): Promise<OnboardingProgress> {
     const existing = await this.getOnboardingProgress(userId);
     if (!existing) {
-      throw new Error('Onboarding progress not found');
+      throw new Error("Onboarding progress not found");
     }
 
-    const currentStepProgress = existing.stepProgress as any[] || [];
-    const updatedStepProgress = currentStepProgress.map(step => 
-      step.stepNumber === stepNumber 
-        ? { ...step, isCompleted: true, completedAt: new Date().toISOString(), data: stepData }
-        : step
+    const currentStepProgress = (existing.stepProgress as any[]) || [];
+    const updatedStepProgress = currentStepProgress.map((step) =>
+      step.stepNumber === stepNumber
+        ? {
+            ...step,
+            isCompleted: true,
+            completedAt: new Date().toISOString(),
+            data: stepData,
+          }
+        : step,
     );
 
-    const allStepsCompleted = updatedStepProgress.every(step => step.isCompleted);
+    const allStepsCompleted = updatedStepProgress.every(
+      (step) => step.isCompleted,
+    );
     const nextStep = allStepsCompleted ? existing.totalSteps : stepNumber + 1;
 
     const [updated] = await db
@@ -14595,31 +15326,45 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async initializeOnboardingProgress(userId: number, flowType: string = 'learner'): Promise<OnboardingProgress> {
+  async initializeOnboardingProgress(
+    userId: number,
+    flowType: string = "learner",
+  ): Promise<OnboardingProgress> {
     const existing = await this.getOnboardingProgress(userId);
     if (existing) {
       return existing;
     }
 
     const defaultSteps = [
-      { stepNumber: 1, stepName: 'Welcome & Profile Setup', isCompleted: false },
-      { stepNumber: 2, stepName: 'Learning Preferences', isCompleted: false },
-      { stepNumber: 3, stepName: 'Career Goals', isCompleted: false },
-      { stepNumber: 4, stepName: 'Skill Assessment', isCompleted: false },
-      { stepNumber: 5, stepName: 'Personalized Learning Path', isCompleted: false },
+      {
+        stepNumber: 1,
+        stepName: "Welcome & Profile Setup",
+        isCompleted: false,
+      },
+      { stepNumber: 2, stepName: "Learning Preferences", isCompleted: false },
+      { stepNumber: 3, stepName: "Career Goals", isCompleted: false },
+      { stepNumber: 4, stepName: "Skill Assessment", isCompleted: false },
+      {
+        stepNumber: 5,
+        stepName: "Personalized Learning Path",
+        isCompleted: false,
+      },
     ];
 
-    const [created] = await db.insert(onboardingProgress).values({
-      userId,
-      currentStep: 1,
-      totalSteps: 5,
-      stepProgress: defaultSteps,
-      flowType,
-      isCustomFlow: false,
-      isCompleted: false,
-      skippedSteps: [],
-      needsAssistance: false,
-    }).returning();
+    const [created] = await db
+      .insert(onboardingProgress)
+      .values({
+        userId,
+        currentStep: 1,
+        totalSteps: 5,
+        stepProgress: defaultSteps,
+        flowType,
+        isCustomFlow: false,
+        isCompleted: false,
+        skippedSteps: [],
+        needsAssistance: false,
+      })
+      .returning();
     return created;
   }
 
@@ -14627,54 +15372,80 @@ Format your response as a structured JSON with the following fields:
   // Activity Tracking Methods
   // ===============================
 
-  async createUserActivity(activity: InsertUserActivity): Promise<UserActivity> {
-    const [created] = await db.insert(userActivities).values({
-      ...activity,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning();
-    
+  async createUserActivity(
+    activity: InsertUserActivity,
+  ): Promise<UserActivity> {
+    const [created] = await db
+      .insert(userActivities)
+      .values({
+        ...activity,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+
     // Queue activity for AI processing
     await this.addActivityToAIProcessingQueue({
       activityId: created.id,
       userId: created.userId,
-      status: 'pending',
+      status: "pending",
     });
-    
+
     return created;
   }
 
-  async getUserActivities(userId: number, limit: number = 50): Promise<UserActivity[]> {
-    return await db.select()
+  async getUserActivities(
+    userId: number,
+    limit: number = 50,
+  ): Promise<UserActivity[]> {
+    return await db
+      .select()
       .from(userActivities)
       .where(eq(userActivities.userId, userId))
       .orderBy(desc(userActivities.createdAt))
       .limit(limit);
   }
 
-  async getUserActivitiesByType(userId: number, activityType: string): Promise<UserActivity[]> {
-    return await db.select()
+  async getUserActivitiesByType(
+    userId: number,
+    activityType: string,
+  ): Promise<UserActivity[]> {
+    return await db
+      .select()
       .from(userActivities)
-      .where(and(
-        eq(userActivities.userId, userId),
-        eq(userActivities.activityType, activityType)
-      ))
+      .where(
+        and(
+          eq(userActivities.userId, userId),
+          eq(userActivities.activityType, activityType),
+        ),
+      )
       .orderBy(desc(userActivities.createdAt));
   }
 
-  async getUserActivitiesByDateRange(userId: number, startDate: Date, endDate: Date): Promise<UserActivity[]> {
-    return await db.select()
+  async getUserActivitiesByDateRange(
+    userId: number,
+    startDate: Date,
+    endDate: Date,
+  ): Promise<UserActivity[]> {
+    return await db
+      .select()
       .from(userActivities)
-      .where(and(
-        eq(userActivities.userId, userId),
-        sql`${userActivities.createdAt} >= ${startDate}`,
-        sql`${userActivities.createdAt} <= ${endDate}`
-      ))
+      .where(
+        and(
+          eq(userActivities.userId, userId),
+          sql`${userActivities.createdAt} >= ${startDate}`,
+          sql`${userActivities.createdAt} <= ${endDate}`,
+        ),
+      )
       .orderBy(desc(userActivities.createdAt));
   }
 
-  async updateUserActivity(id: number, data: Partial<UserActivity>): Promise<UserActivity> {
-    const [updated] = await db.update(userActivities)
+  async updateUserActivity(
+    id: number,
+    data: Partial<UserActivity>,
+  ): Promise<UserActivity> {
+    const [updated] = await db
+      .update(userActivities)
       .set({
         ...data,
         updatedAt: new Date(),
@@ -14689,57 +15460,79 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Goal-Activity Mapping Methods
-  async createGoalActivityMapping(mapping: InsertGoalActivityMapping): Promise<GoalActivityMapping> {
-    const [created] = await db.insert(goalActivityMappings).values({
-      ...mapping,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning();
+  async createGoalActivityMapping(
+    mapping: InsertGoalActivityMapping,
+  ): Promise<GoalActivityMapping> {
+    const [created] = await db
+      .insert(goalActivityMappings)
+      .values({
+        ...mapping,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
     return created;
   }
 
-  async getGoalActivityMappings(goalId: number): Promise<GoalActivityMapping[]> {
-    return await db.select()
+  async getGoalActivityMappings(
+    goalId: number,
+  ): Promise<GoalActivityMapping[]> {
+    return await db
+      .select()
       .from(goalActivityMappings)
       .where(eq(goalActivityMappings.goalId, goalId))
       .orderBy(desc(goalActivityMappings.createdAt));
   }
 
   async getAllGoalActivityMappingsForUser(userId: number): Promise<any[]> {
-    return await db.select({
-      id: goalActivityMappings.id,
-      goalId: goalActivityMappings.goalId,
-      activityId: goalActivityMappings.activityId,
-      confidenceScore: goalActivityMappings.confidenceScore,
-      contributionScore: goalActivityMappings.contributionScore,
-      relevanceReason: goalActivityMappings.relevanceReason,
-      approvedBy: goalActivityMappings.approvedBy,
-      createdAt: goalActivityMappings.createdAt,
-      // Goal details
-      goalTitle: developmentGoals.title,
-      goalDescription: developmentGoals.description,
-      goalPriority: developmentGoals.priority,
-      goalStatus: developmentGoals.status,
-      // Activity details
-      activityType: userActivities.activityType,
-      activityDescription: userActivities.description
-    })
+    return await db
+      .select({
+        id: goalActivityMappings.id,
+        goalId: goalActivityMappings.goalId,
+        activityId: goalActivityMappings.activityId,
+        confidenceScore: goalActivityMappings.confidenceScore,
+        contributionScore: goalActivityMappings.contributionScore,
+        relevanceReason: goalActivityMappings.relevanceReason,
+        approvedBy: goalActivityMappings.approvedBy,
+        createdAt: goalActivityMappings.createdAt,
+        // Goal details
+        goalTitle: developmentGoals.title,
+        goalDescription: developmentGoals.description,
+        goalPriority: developmentGoals.priority,
+        goalStatus: developmentGoals.status,
+        // Activity details
+        activityType: userActivities.activityType,
+        activityDescription: userActivities.description,
+      })
       .from(goalActivityMappings)
-      .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
-      .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
+      .innerJoin(
+        userActivities,
+        eq(goalActivityMappings.activityId, userActivities.id),
+      )
+      .innerJoin(
+        developmentGoals,
+        eq(goalActivityMappings.goalId, developmentGoals.id),
+      )
       .where(eq(userActivities.userId, userId))
       .orderBy(desc(goalActivityMappings.createdAt));
   }
 
-  async getActivityGoalMappings(activityId: number): Promise<GoalActivityMapping[]> {
-    return await db.select()
+  async getActivityGoalMappings(
+    activityId: number,
+  ): Promise<GoalActivityMapping[]> {
+    return await db
+      .select()
       .from(goalActivityMappings)
       .where(eq(goalActivityMappings.activityId, activityId))
       .orderBy(desc(goalActivityMappings.createdAt));
   }
 
-  async updateGoalActivityMapping(id: number, data: Partial<GoalActivityMapping>): Promise<GoalActivityMapping> {
-    const [updated] = await db.update(goalActivityMappings)
+  async updateGoalActivityMapping(
+    id: number,
+    data: Partial<GoalActivityMapping>,
+  ): Promise<GoalActivityMapping> {
+    const [updated] = await db
+      .update(goalActivityMappings)
       .set({
         ...data,
         updatedAt: new Date(),
@@ -14750,54 +15543,76 @@ Format your response as a structured JSON with the following fields:
   }
 
   async deleteGoalActivityMapping(id: number): Promise<void> {
-    await db.delete(goalActivityMappings).where(eq(goalActivityMappings.id, id));
+    await db
+      .delete(goalActivityMappings)
+      .where(eq(goalActivityMappings.id, id));
   }
 
-  async bulkCreateGoalActivityMappings(mappings: InsertGoalActivityMapping[]): Promise<GoalActivityMapping[]> {
-    const mappingsWithTimestamps = mappings.map(mapping => ({
+  async bulkCreateGoalActivityMappings(
+    mappings: InsertGoalActivityMapping[],
+  ): Promise<GoalActivityMapping[]> {
+    const mappingsWithTimestamps = mappings.map((mapping) => ({
       ...mapping,
       createdAt: new Date(),
       updatedAt: new Date(),
     }));
-    
-    return await db.insert(goalActivityMappings).values(mappingsWithTimestamps).returning();
+
+    return await db
+      .insert(goalActivityMappings)
+      .values(mappingsWithTimestamps)
+      .returning();
   }
 
   // AI Processing Queue Methods
-  async addActivityToAIProcessingQueue(queueItem: InsertActivityAIProcessingQueue): Promise<ActivityAIProcessingQueue> {
-    const [created] = await db.insert(activityAIProcessingQueue).values({
-      ...queueItem,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning();
+  async addActivityToAIProcessingQueue(
+    queueItem: InsertActivityAIProcessingQueue,
+  ): Promise<ActivityAIProcessingQueue> {
+    const [created] = await db
+      .insert(activityAIProcessingQueue)
+      .values({
+        ...queueItem,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
     return created;
   }
 
-  async getNextActivitiesForAIProcessing(limit: number = 10): Promise<ActivityAIProcessingQueue[]> {
-    return await db.select()
+  async getNextActivitiesForAIProcessing(
+    limit: number = 10,
+  ): Promise<ActivityAIProcessingQueue[]> {
+    return await db
+      .select()
       .from(activityAIProcessingQueue)
-      .where(eq(activityAIProcessingQueue.status, 'pending'))
+      .where(eq(activityAIProcessingQueue.status, "pending"))
       .orderBy(activityAIProcessingQueue.createdAt)
       .limit(limit);
   }
 
-  async updateAIProcessingQueueStatus(id: number, status: string, error?: string): Promise<ActivityAIProcessingQueue> {
+  async updateAIProcessingQueueStatus(
+    id: number,
+    status: string,
+    error?: string,
+  ): Promise<ActivityAIProcessingQueue> {
     const updateData: any = {
       status: status as any,
     };
-    
-    if (status === 'completed') {
+
+    if (status === "completed") {
       updateData.processedAt = new Date();
     }
 
-    const [updated] = await db.update(activityAIProcessingQueue)
+    const [updated] = await db
+      .update(activityAIProcessingQueue)
       .set(updateData)
       .where(eq(activityAIProcessingQueue.id, id))
       .returning();
     return updated;
   }
 
-  async getUserPendingAIProcessing(userId: number): Promise<ActivityAIProcessingQueue[]> {
+  async getUserPendingAIProcessing(
+    userId: number,
+  ): Promise<ActivityAIProcessingQueue[]> {
     const q = getTableColumns(activityAIProcessingQueue);
     return await db
       .select(q)
@@ -14809,16 +15624,19 @@ Format your response as a structured JSON with the following fields:
       .where(
         and(
           eq(userActivities.userId, userId),
-          eq(activityAIProcessingQueue.status, 'pending'),
+          eq(activityAIProcessingQueue.status, "pending"),
         ),
       )
       .orderBy(activityAIProcessingQueue.createdAt);
   }
 
-  async markActivityQueueItemProcessed(queueId: number): Promise<ActivityAIProcessingQueue> {
-    const [updated] = await db.update(activityAIProcessingQueue)
+  async markActivityQueueItemProcessed(
+    queueId: number,
+  ): Promise<ActivityAIProcessingQueue> {
+    const [updated] = await db
+      .update(activityAIProcessingQueue)
       .set({
-        status: 'completed',
+        status: "completed",
         processedAt: new Date(),
       })
       .where(eq(activityAIProcessingQueue.id, queueId))
@@ -14831,8 +15649,12 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async markActivityAsAIProcessed(activityId: number, insights: any): Promise<UserActivity> {
-    const [updated] = await db.update(userActivities)
+  async markActivityAsAIProcessed(
+    activityId: number,
+    insights: any,
+  ): Promise<UserActivity> {
+    const [updated] = await db
+      .update(userActivities)
       .set({
         isProcessedByAI: true,
         aiProcessedAt: new Date(),
@@ -14845,8 +15667,11 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Additional Activity Methods for AI Service
-  async getUserActivityById(activityId: number): Promise<UserActivity | undefined> {
-    const [activity] = await db.select()
+  async getUserActivityById(
+    activityId: number,
+  ): Promise<UserActivity | undefined> {
+    const [activity] = await db
+      .select()
       .from(userActivities)
       .where(eq(userActivities.id, activityId))
       .limit(1);
@@ -14854,18 +15679,28 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Development Goal Methods for AI Service
-  async getDevelopmentGoalById(goalId: number): Promise<typeof developmentGoals.$inferSelect | undefined> {
-    const [goal] = await db.select()
+  async getDevelopmentGoalById(
+    goalId: number,
+  ): Promise<typeof developmentGoals.$inferSelect | undefined> {
+    const [goal] = await db
+      .select()
       .from(developmentGoals)
       .where(eq(developmentGoals.id, goalId))
       .limit(1);
     return goal;
   }
 
-  async getDevelopmentPlansByUserId(userId: number): Promise<Array<typeof developmentPlans.$inferSelect & {goals?: Array<typeof developmentGoals.$inferSelect>}>> {
+  async getDevelopmentPlansByUserId(userId: number): Promise<
+    Array<
+      typeof developmentPlans.$inferSelect & {
+        goals?: Array<typeof developmentGoals.$inferSelect>;
+      }
+    >
+  > {
     try {
       // Get user's development plans
-      const plans = await db.select()
+      const plans = await db
+        .select()
         .from(developmentPlans)
         .where(eq(developmentPlans.userId, userId))
         .orderBy(desc(developmentPlans.createdAt));
@@ -14873,27 +15708,35 @@ Format your response as a structured JSON with the following fields:
       // Get goals for each plan
       const plansWithGoals = await Promise.all(
         plans.map(async (plan) => {
-          const goals = await db.select()
+          const goals = await db
+            .select()
             .from(developmentGoals)
             .where(eq(developmentGoals.planId, plan.id))
             .orderBy(desc(developmentGoals.createdAt));
-          
+
           return {
             ...plan,
-            goals
+            goals,
           };
-        })
+        }),
       );
 
       return plansWithGoals;
     } catch (error) {
-      console.error(`[Storage] Error fetching development plans for user ${userId}:`, error);
+      console.error(
+        `[Storage] Error fetching development plans for user ${userId}:`,
+        error,
+      );
       return [];
     }
   }
 
-  async updateDevelopmentGoalProgress(goalId: number, progress: number): Promise<typeof developmentGoals.$inferSelect> {
-    const [updated] = await db.update(developmentGoals)
+  async updateDevelopmentGoalProgress(
+    goalId: number,
+    progress: number,
+  ): Promise<typeof developmentGoals.$inferSelect> {
+    const [updated] = await db
+      .update(developmentGoals)
       .set({
         progress: Math.min(Math.max(progress, 0), 1), // Clamp between 0 and 1
         updatedAt: new Date(),
@@ -14903,12 +15746,16 @@ Format your response as a structured JSON with the following fields:
     return updated;
   }
 
-  async updateDevelopmentGoalStatus(goalId: number, status: string): Promise<typeof developmentGoals.$inferSelect> {
-    const [updated] = await db.update(developmentGoals)
+  async updateDevelopmentGoalStatus(
+    goalId: number,
+    status: string,
+  ): Promise<typeof developmentGoals.$inferSelect> {
+    const [updated] = await db
+      .update(developmentGoals)
       .set({
         status: status as any,
         updatedAt: new Date(),
-        ...(status === 'completed' ? { completedAt: new Date() } : {})
+        ...(status === "completed" ? { completedAt: new Date() } : {}),
       })
       .where(eq(developmentGoals.id, goalId))
       .returning();
@@ -14916,68 +15763,97 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Activity Analytics Methods
-  async getUserActivitySummary(userId: number, period: 'day' | 'week' | 'month'): Promise<{
+  async getUserActivitySummary(
+    userId: number,
+    period: "day" | "week" | "month",
+  ): Promise<{
     totalActivities: number;
     activityBreakdown: Array<{ type: string; count: number }>;
-    goalProgress: Array<{ goalId: number; goalTitle: string; contributionScore: number }>;
+    goalProgress: Array<{
+      goalId: number;
+      goalTitle: string;
+      contributionScore: number;
+    }>;
     mostActiveDay: string;
     learningStreak: number;
   }> {
     const now = new Date();
     let startDate: Date;
-    
+
     switch (period) {
-      case 'day':
+      case "day":
         startDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
         break;
-      case 'week':
+      case "week":
         startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
         break;
-      case 'month':
+      case "month":
         startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
         break;
     }
-    
+
     // Get activities for the period
-    const activities = await this.getUserActivitiesByDateRange(userId, startDate, now);
-    
+    const activities = await this.getUserActivitiesByDateRange(
+      userId,
+      startDate,
+      now,
+    );
+
     // Calculate activity breakdown
     const activityBreakdown: Record<string, number> = {};
-    activities.forEach(activity => {
-      activityBreakdown[activity.activityType] = (activityBreakdown[activity.activityType] || 0) + 1;
+    activities.forEach((activity) => {
+      activityBreakdown[activity.activityType] =
+        (activityBreakdown[activity.activityType] || 0) + 1;
     });
-    
+
     // Get goal progress from activity mappings
-    const goalProgressQuery = await db.select({
-      goalId: goalActivityMappings.goalId,
-      goalTitle: developmentGoals.title,
-      contributionScore: sql<number>`SUM(${goalActivityMappings.contributionScore})`.as('contributionScore'),
-    })
-    .from(goalActivityMappings)
-    .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
-    .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
-    .where(and(
-      eq(userActivities.userId, userId),
-      sql`${userActivities.createdAt} >= ${startDate}`
-    ))
-    .groupBy(goalActivityMappings.goalId, developmentGoals.title);
-    
+    const goalProgressQuery = await db
+      .select({
+        goalId: goalActivityMappings.goalId,
+        goalTitle: developmentGoals.title,
+        contributionScore:
+          sql<number>`SUM(${goalActivityMappings.contributionScore})`.as(
+            "contributionScore",
+          ),
+      })
+      .from(goalActivityMappings)
+      .innerJoin(
+        userActivities,
+        eq(goalActivityMappings.activityId, userActivities.id),
+      )
+      .innerJoin(
+        developmentGoals,
+        eq(goalActivityMappings.goalId, developmentGoals.id),
+      )
+      .where(
+        and(
+          eq(userActivities.userId, userId),
+          sql`${userActivities.createdAt} >= ${startDate}`,
+        ),
+      )
+      .groupBy(goalActivityMappings.goalId, developmentGoals.title);
+
     // Calculate most active day (simplified)
     const dayActivity: Record<string, number> = {};
-    activities.forEach(activity => {
-      const day = activity.createdAt?.toISOString().split('T')[0] || '';
+    activities.forEach((activity) => {
+      const day = activity.createdAt?.toISOString().split("T")[0] || "";
       dayActivity[day] = (dayActivity[day] || 0) + 1;
     });
-    
-    const mostActiveDay = Object.entries(dayActivity).reduce((a, b) => a[1] > b[1] ? a : b, ['', 0])[0];
-    
+
+    const mostActiveDay = Object.entries(dayActivity).reduce(
+      (a, b) => (a[1] > b[1] ? a : b),
+      ["", 0],
+    )[0];
+
     return {
       totalActivities: activities.length,
-      activityBreakdown: Object.entries(activityBreakdown).map(([type, count]) => ({ type, count })),
-      goalProgress: goalProgressQuery.map(g => ({
+      activityBreakdown: Object.entries(activityBreakdown).map(
+        ([type, count]) => ({ type, count }),
+      ),
+      goalProgress: goalProgressQuery.map((g) => ({
         goalId: g.goalId,
         goalTitle: g.goalTitle,
-        contributionScore: g.contributionScore
+        contributionScore: g.contributionScore,
       })),
       mostActiveDay,
       learningStreak: 0, // TODO: Calculate learning streak
@@ -14991,23 +15867,35 @@ Format your response as a structured JSON with the following fields:
     lastActivityDate: Date | null;
     progressPercentage: number;
   }> {
-    const mappings = await db.select({
-      contributionScore: goalActivityMappings.contributionScore,
-      activityDate: userActivities.createdAt,
-    })
-    .from(goalActivityMappings)
-    .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
-    .where(eq(goalActivityMappings.goalId, goalId))
-    .orderBy(desc(userActivities.createdAt));
-    
+    const mappings = await db
+      .select({
+        contributionScore: goalActivityMappings.contributionScore,
+        activityDate: userActivities.createdAt,
+      })
+      .from(goalActivityMappings)
+      .innerJoin(
+        userActivities,
+        eq(goalActivityMappings.activityId, userActivities.id),
+      )
+      .where(eq(goalActivityMappings.goalId, goalId))
+      .orderBy(desc(userActivities.createdAt));
+
     const totalActivities = mappings.length;
-    const totalContributionScore = mappings.reduce((sum, m) => sum + (m.contributionScore || 0), 0);
-    const averageContribution = totalActivities > 0 ? totalContributionScore / totalActivities : 0;
-    const lastActivityDate = mappings.length > 0 ? mappings[0].activityDate : null;
-    
+    const totalContributionScore = mappings.reduce(
+      (sum, m) => sum + (m.contributionScore || 0),
+      0,
+    );
+    const averageContribution =
+      totalActivities > 0 ? totalContributionScore / totalActivities : 0;
+    const lastActivityDate =
+      mappings.length > 0 ? mappings[0].activityDate : null;
+
     // Calculate progress percentage based on contribution scores (scale 0-100)
-    const progressPercentage = Math.min(100, Math.round(totalContributionScore / 10)); // Adjust scaling as needed
-    
+    const progressPercentage = Math.min(
+      100,
+      Math.round(totalContributionScore / 10),
+    ); // Adjust scaling as needed
+
     return {
       totalActivities,
       totalContributionScore,
@@ -15028,8 +15916,8 @@ Format your response as a structured JSON with the following fields:
    * CONCURRENCY: Uses transactions and row-level locking to prevent race conditions
    */
   async applyActivityMappings(
-    userId: number, 
-    activityId: number, 
+    userId: number,
+    activityId: number,
     aiMappings: Array<{
       goalId: number;
       relevanceScore: number;
@@ -15037,14 +15925,16 @@ Format your response as a structured JSON with the following fields:
       reasoning: string;
       suggestedMilestone?: string;
       confidenceScore: number;
-    }>
+    }>,
   ): Promise<{
     mappingsCreated: number;
     goalsUpdated: number;
     plansUpdated: number;
   }> {
-    console.log(`[Storage] Applying ${aiMappings.length} AI mappings for activity ${activityId}, user ${userId}`);
-    
+    console.log(
+      `[Storage] Applying ${aiMappings.length} AI mappings for activity ${activityId}, user ${userId}`,
+    );
+
     let mappingsCreated = 0;
     let goalsUpdated = 0;
     const plansUpdated = new Set<number>();
@@ -15052,57 +15942,74 @@ Format your response as a structured JSON with the following fields:
     // Process each mapping in transaction for consistency with error isolation
     return await db.transaction(async (tx) => {
       // SECURITY: Verify activity ownership with row-level locking (TOCTOU protection)
-      const activity = await tx.select()
+      const activity = await tx
+        .select()
         .from(userActivities)
-        .where(and(
-          eq(userActivities.id, activityId),
-          eq(userActivities.userId, userId)
-        ))
-        .for('update') // Lock activity row to prevent concurrent changes
+        .where(
+          and(
+            eq(userActivities.id, activityId),
+            eq(userActivities.userId, userId),
+          ),
+        )
+        .for("update") // Lock activity row to prevent concurrent changes
         .limit(1);
 
       if (activity.length === 0) {
-        throw new Error(`SECURITY: Activity ${activityId} not found or not owned by user ${userId}`);
+        throw new Error(
+          `SECURITY: Activity ${activityId} not found or not owned by user ${userId}`,
+        );
       }
 
       // Process each mapping with SAVEPOINT for error isolation
       for (let i = 0; i < aiMappings.length; i++) {
         const mapping = aiMappings[i];
         const savepointName = `mapping_${i}`;
-        
+
         try {
           // Create savepoint for error isolation
           await tx.execute(sql`SAVEPOINT ${sql.identifier(savepointName)}`);
 
           // SECURITY: Verify goal ownership with row-level locking
-          const goal = await tx.select({
-            goalId: developmentGoals.id,
-            planId: developmentGoals.planId,
-            userId: developmentPlans.userId
-          })
-          .from(developmentGoals)
-          .innerJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
-          .where(and(
-            eq(developmentGoals.id, mapping.goalId),
-            eq(developmentPlans.userId, userId)
-          ))
-          .for('update') // Row-level lock on goal
-          .limit(1);
+          const goal = await tx
+            .select({
+              goalId: developmentGoals.id,
+              planId: developmentGoals.planId,
+              userId: developmentPlans.userId,
+            })
+            .from(developmentGoals)
+            .innerJoin(
+              developmentPlans,
+              eq(developmentGoals.planId, developmentPlans.id),
+            )
+            .where(
+              and(
+                eq(developmentGoals.id, mapping.goalId),
+                eq(developmentPlans.userId, userId),
+              ),
+            )
+            .for("update") // Row-level lock on goal
+            .limit(1);
 
           if (goal.length === 0) {
-            console.warn(`[Storage] SECURITY: Skipping mapping - Goal ${mapping.goalId} not found or not owned by user ${userId}`);
-            await tx.execute(sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`);
+            console.warn(
+              `[Storage] SECURITY: Skipping mapping - Goal ${mapping.goalId} not found or not owned by user ${userId}`,
+            );
+            await tx.execute(
+              sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`,
+            );
             continue;
           }
 
           // Lock the development plan for this goal to prevent write skew
-          await tx.select()
+          await tx
+            .select()
             .from(developmentPlans)
             .where(eq(developmentPlans.id, goal[0].planId))
-            .for('update');
+            .for("update");
 
           // Insert or update mapping (idempotent with conflict resolution)
-          await tx.insert(goalActivityMappings)
+          await tx
+            .insert(goalActivityMappings)
             .values({
               goalId: mapping.goalId,
               activityId: activityId,
@@ -15111,18 +16018,21 @@ Format your response as a structured JSON with the following fields:
               confidenceScore: mapping.confidenceScore,
               relevanceReason: mapping.reasoning,
               aiInsights: mapping.reasoning,
-              suggestedMilestone: mapping.suggestedMilestone
+              suggestedMilestone: mapping.suggestedMilestone,
             })
             .onConflictDoUpdate({
-              target: [goalActivityMappings.activityId, goalActivityMappings.goalId],
+              target: [
+                goalActivityMappings.activityId,
+                goalActivityMappings.goalId,
+              ],
               set: {
                 relevanceScore: mapping.relevanceScore,
                 progressContribution: mapping.progressContribution,
                 confidenceScore: mapping.confidenceScore,
                 relevanceReason: mapping.reasoning,
                 aiInsights: mapping.reasoning,
-                suggestedMilestone: mapping.suggestedMilestone
-              }
+                suggestedMilestone: mapping.suggestedMilestone,
+              },
             });
 
           mappingsCreated++;
@@ -15135,13 +16045,21 @@ Format your response as a structured JSON with the following fields:
           plansUpdated.add(goal[0].planId);
 
           // Release savepoint on success
-          await tx.execute(sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`);
-
+          await tx.execute(
+            sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`,
+          );
         } catch (error) {
-          console.error(`[Storage] Error applying mapping for goal ${mapping.goalId}:`, error);
+          console.error(
+            `[Storage] Error applying mapping for goal ${mapping.goalId}:`,
+            error,
+          );
           // Rollback to savepoint to isolate error and continue with other mappings
-          await tx.execute(sql`ROLLBACK TO SAVEPOINT ${sql.identifier(savepointName)}`);
-          await tx.execute(sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`);
+          await tx.execute(
+            sql`ROLLBACK TO SAVEPOINT ${sql.identifier(savepointName)}`,
+          );
+          await tx.execute(
+            sql`RELEASE SAVEPOINT ${sql.identifier(savepointName)}`,
+          );
         }
       }
 
@@ -15150,12 +16068,14 @@ Format your response as a structured JSON with the following fields:
         await this.recomputePlanProgressInTransaction(tx, planId);
       }
 
-      console.log(`[Storage] Transaction completed: ${mappingsCreated} mappings, ${goalsUpdated} goals updated, ${plansUpdated.size} plans updated`);
-      
+      console.log(
+        `[Storage] Transaction completed: ${mappingsCreated} mappings, ${goalsUpdated} goals updated, ${plansUpdated.size} plans updated`,
+      );
+
       return {
         mappingsCreated,
         goalsUpdated,
-        plansUpdated: plansUpdated.size
+        plansUpdated: plansUpdated.size,
       };
     });
   }
@@ -15163,21 +16083,27 @@ Format your response as a structured JSON with the following fields:
   /**
    * Recompute goal progress based on activity mappings (transaction-aware)
    */
-  async recomputeGoalProgressInTransaction(tx: any, goalId: number): Promise<void> {
-    console.log(`[Storage] Recomputing progress for goal ${goalId} in transaction`);
-    
+  async recomputeGoalProgressInTransaction(
+    tx: any,
+    goalId: number,
+  ): Promise<void> {
+    console.log(
+      `[Storage] Recomputing progress for goal ${goalId} in transaction`,
+    );
+
     // Get all mappings for this goal
-    const mappings = await tx.select({
-      progressContribution: goalActivityMappings.progressContribution,
-      confidenceScore: goalActivityMappings.confidenceScore
-    })
-    .from(goalActivityMappings)
-    .where(eq(goalActivityMappings.goalId, goalId));
+    const mappings = await tx
+      .select({
+        progressContribution: goalActivityMappings.progressContribution,
+        confidenceScore: goalActivityMappings.confidenceScore,
+      })
+      .from(goalActivityMappings)
+      .where(eq(goalActivityMappings.goalId, goalId));
 
     // Calculate weighted progress (consider confidence scores)
     let totalProgress = 0;
     let totalWeight = 0;
-    
+
     for (const mapping of mappings) {
       const weight = (mapping.confidenceScore || 0) / 100; // Normalize confidence to 0-1
       totalProgress += (mapping.progressContribution || 0) * weight;
@@ -15185,47 +16111,59 @@ Format your response as a structured JSON with the following fields:
     }
 
     // Calculate final progress percentage (0-100)
-    const progressPercent = totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
+    const progressPercent =
+      totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
     const cappedProgress = Math.min(100, Math.max(0, progressPercent));
-    
+
     // Determine status based on progress
-    let status: 'not_started' | 'in_progress' | 'completed' = 'not_started';
+    let status: "not_started" | "in_progress" | "completed" = "not_started";
     if (cappedProgress > 0 && cappedProgress < 100) {
-      status = 'in_progress';
+      status = "in_progress";
     } else if (cappedProgress >= 100) {
-      status = 'completed';
+      status = "completed";
     }
 
     // Update goal within transaction
-    await tx.update(developmentGoals)
+    await tx
+      .update(developmentGoals)
       .set({
         progress: cappedProgress,
         status: status,
-        ...(status === 'completed' ? { completedDate: new Date() } : {}),
-        updatedAt: new Date()
+        ...(status === "completed" ? { completedDate: new Date() } : {}),
+        updatedAt: new Date(),
       })
       .where(eq(developmentGoals.id, goalId));
 
-    console.log(`[Storage] Goal ${goalId} progress updated to ${cappedProgress}% (${status}) in transaction`);
+    console.log(
+      `[Storage] Goal ${goalId} progress updated to ${cappedProgress}% (${status}) in transaction`,
+    );
   }
 
   /**
    * Recompute plan progress based on goal progress (transaction-aware)
    */
-  async recomputePlanProgressInTransaction(tx: any, planId: number): Promise<void> {
-    console.log(`[Storage] Recomputing progress for plan ${planId} in transaction`);
-    
+  async recomputePlanProgressInTransaction(
+    tx: any,
+    planId: number,
+  ): Promise<void> {
+    console.log(
+      `[Storage] Recomputing progress for plan ${planId} in transaction`,
+    );
+
     // Get all goals in this plan
-    const goals = await tx.select({
-      progress: developmentGoals.progress,
-      status: developmentGoals.status,
-      priority: developmentGoals.priority
-    })
-    .from(developmentGoals)
-    .where(eq(developmentGoals.planId, planId));
+    const goals = await tx
+      .select({
+        progress: developmentGoals.progress,
+        status: developmentGoals.status,
+        priority: developmentGoals.priority,
+      })
+      .from(developmentGoals)
+      .where(eq(developmentGoals.planId, planId));
 
     if (goals.length === 0) {
-      console.log(`[Storage] Plan ${planId} has no goals, setting progress to 0 in transaction`);
+      console.log(
+        `[Storage] Plan ${planId} has no goals, setting progress to 0 in transaction`,
+      );
       return;
     }
 
@@ -15233,39 +16171,44 @@ Format your response as a structured JSON with the following fields:
     let totalProgress = 0;
     let totalWeight = 0;
     let completedGoals = 0;
-    
+
     for (const goal of goals) {
-      const weight = goal.priority === 'high' ? 3 : goal.priority === 'medium' ? 2 : 1;
+      const weight =
+        goal.priority === "high" ? 3 : goal.priority === "medium" ? 2 : 1;
       totalProgress += (goal.progress || 0) * weight;
       totalWeight += weight;
-      
-      if (goal.status === 'completed') {
+
+      if (goal.status === "completed") {
         completedGoals++;
       }
     }
 
     // Calculate final plan progress
-    const progressPercent = totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
-    
+    const progressPercent =
+      totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
+
     // Determine plan status
-    let status: 'draft' | 'in_progress' | 'completed' = 'draft';
+    let status: "draft" | "in_progress" | "completed" = "draft";
     if (completedGoals === goals.length && goals.length > 0) {
-      status = 'completed';
+      status = "completed";
     } else if (progressPercent > 0) {
-      status = 'in_progress';
+      status = "in_progress";
     }
 
     // Update plan within transaction
-    await tx.update(developmentPlans)
+    await tx
+      .update(developmentPlans)
       .set({
         progressPercent: progressPercent,
         status: status,
-        ...(status === 'completed' ? { completedDate: new Date() } : {}),
-        updatedAt: new Date()
+        ...(status === "completed" ? { completedDate: new Date() } : {}),
+        updatedAt: new Date(),
       })
       .where(eq(developmentPlans.id, planId));
 
-    console.log(`[Storage] Plan ${planId} progress updated to ${progressPercent}% (${status}), ${completedGoals}/${goals.length} goals completed in transaction`);
+    console.log(
+      `[Storage] Plan ${planId} progress updated to ${progressPercent}% (${status}), ${completedGoals}/${goals.length} goals completed in transaction`,
+    );
   }
 
   /**
@@ -15293,49 +16236,64 @@ Format your response as a structured JSON with the following fields:
   /**
    * Get user activities with their AI-generated goal mappings and progress contributions
    */
-  async getUserActivitiesWithProgress(userId: number, limit: number = 50): Promise<any[]> {
-    console.log(`[Storage] Getting ${limit} activities with progress for user ${userId}`);
-    
-    const activities = await db.select({
-      // Activity fields
-      id: userActivities.id,
-      activityType: userActivities.activityType,
-      description: userActivities.description,
-      metadata: userActivities.metadata,
-      timestamp: userActivities.timestamp,
-      isAIProcessed: userActivities.isAIProcessed,
-      aiInsights: userActivities.aiInsights,
-      
-      // Goal mapping fields (if exists)
-      mappingId: goalActivityMappings.id,
-      goalId: goalActivityMappings.goalId,
-      relevanceScore: goalActivityMappings.relevanceScore,
-      progressContribution: goalActivityMappings.progressContribution,
-      confidenceScore: goalActivityMappings.confidenceScore,
-      mappingAIInsights: goalActivityMappings.aiInsights,
-      suggestedMilestone: goalActivityMappings.suggestedMilestone,
-      mappingSource: goalActivityMappings.mappingSource,
-      
-      // Goal details (if exists)
-      goalTitle: developmentGoals.title,
-      goalProgress: developmentGoals.progress,
-      goalStatus: developmentGoals.status,
-      
-      // Plan details (if exists)
-      planId: developmentPlans.id,
-      planTitle: developmentPlans.title
-    })
-    .from(userActivities)
-    .leftJoin(goalActivityMappings, eq(userActivities.id, goalActivityMappings.activityId))
-    .leftJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
-    .leftJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
-    .where(eq(userActivities.userId, userId))
-    .orderBy(desc(userActivities.timestamp))
-    .limit(limit);
+  async getUserActivitiesWithProgress(
+    userId: number,
+    limit: number = 50,
+  ): Promise<any[]> {
+    console.log(
+      `[Storage] Getting ${limit} activities with progress for user ${userId}`,
+    );
+
+    const activities = await db
+      .select({
+        // Activity fields
+        id: userActivities.id,
+        activityType: userActivities.activityType,
+        description: userActivities.description,
+        metadata: userActivities.metadata,
+        timestamp: userActivities.timestamp,
+        isAIProcessed: userActivities.isAIProcessed,
+        aiInsights: userActivities.aiInsights,
+
+        // Goal mapping fields (if exists)
+        mappingId: goalActivityMappings.id,
+        goalId: goalActivityMappings.goalId,
+        relevanceScore: goalActivityMappings.relevanceScore,
+        progressContribution: goalActivityMappings.progressContribution,
+        confidenceScore: goalActivityMappings.confidenceScore,
+        mappingAIInsights: goalActivityMappings.aiInsights,
+        suggestedMilestone: goalActivityMappings.suggestedMilestone,
+        mappingSource: goalActivityMappings.mappingSource,
+
+        // Goal details (if exists)
+        goalTitle: developmentGoals.title,
+        goalProgress: developmentGoals.progress,
+        goalStatus: developmentGoals.status,
+
+        // Plan details (if exists)
+        planId: developmentPlans.id,
+        planTitle: developmentPlans.title,
+      })
+      .from(userActivities)
+      .leftJoin(
+        goalActivityMappings,
+        eq(userActivities.id, goalActivityMappings.activityId),
+      )
+      .leftJoin(
+        developmentGoals,
+        eq(goalActivityMappings.goalId, developmentGoals.id),
+      )
+      .leftJoin(
+        developmentPlans,
+        eq(developmentGoals.planId, developmentPlans.id),
+      )
+      .where(eq(userActivities.userId, userId))
+      .orderBy(desc(userActivities.timestamp))
+      .limit(limit);
 
     // Group activities with their mappings
     const activitiesMap = new Map();
-    
+
     for (const row of activities) {
       if (!activitiesMap.has(row.id)) {
         activitiesMap.set(row.id, {
@@ -15346,10 +16304,10 @@ Format your response as a structured JSON with the following fields:
           timestamp: row.timestamp,
           isAIProcessed: row.isAIProcessed,
           aiInsights: row.aiInsights,
-          goalMappings: []
+          goalMappings: [],
         });
       }
-      
+
       // Add goal mapping if exists
       if (row.mappingId) {
         activitiesMap.get(row.id).goalMappings.push({
@@ -15365,7 +16323,7 @@ Format your response as a structured JSON with the following fields:
           confidenceScore: row.confidenceScore,
           aiInsights: row.mappingAIInsights,
           suggestedMilestone: row.suggestedMilestone,
-          mappingSource: row.mappingSource
+          mappingSource: row.mappingSource,
         });
       }
     }
@@ -15378,27 +16336,35 @@ Format your response as a structured JSON with the following fields:
    */
   async getUserProgressAnalytics(userId: number): Promise<any> {
     console.log(`[Storage] Getting progress analytics for user ${userId}`);
-    
+
     // Get user's development plans with goals
     const userPlans = await this.getDevelopmentPlansByUserId(userId);
-    
+
     // Get total activity count
-    const totalActivities = await db.select({ count: sql<number>`count(*)` })
+    const totalActivitiesResult = await db
+      .select({ count: sql<number>`cast(count(*) as integer)` })
       .from(userActivities)
       .where(eq(userActivities.userId, userId));
 
     // Get AI processed activities count
-    const aiProcessedActivities = await db.select({ count: sql<number>`count(*)` })
+    const aiProcessedActivitiesResult = await db
+      .select({ count: sql<number>`cast(count(*) as integer)` })
       .from(userActivities)
-      .where(and(
-        eq(userActivities.userId, userId),
-        eq(userActivities.isAIProcessed, true)
-      ));
+      .where(
+        and(
+          eq(userActivities.userId, userId),
+          eq(userActivities.isAIProcessed, true)
+        )
+      );
 
     // Get total goal mappings count
-    const totalMappings = await db.select({ count: sql<number>`count(*)` })
+    const totalMappingsResult = await db
+      .select({ count: sql<number>`cast(count(*) as integer)` })
       .from(goalActivityMappings)
-      .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
+      .innerJoin(
+        userActivities,
+        eq(goalActivityMappings.activityId, userActivities.id)
+      )
       .where(eq(userActivities.userId, userId));
 
     // Calculate plan and goal statistics
@@ -15407,7 +16373,7 @@ Format your response as a structured JSON with the following fields:
       draft: 0,
       in_progress: 0,
       completed: 0,
-      averageProgress: 0
+      averageProgress: 0,
     };
 
     const goalStats = {
@@ -15415,7 +16381,7 @@ Format your response as a structured JSON with the following fields:
       not_started: 0,
       in_progress: 0,
       completed: 0,
-      averageProgress: 0
+      averageProgress: 0,
     };
 
     let totalPlanProgress = 0;
@@ -15423,33 +16389,35 @@ Format your response as a structured JSON with the following fields:
 
     for (const plan of userPlans) {
       // Plan statistics
-      if (plan.status === 'draft') planStats.draft++;
-      else if (plan.status === 'in_progress') planStats.in_progress++;
-      else if (plan.status === 'completed') planStats.completed++;
-      
+      if (plan.status === "draft") planStats.draft++;
+      else if (plan.status === "in_progress") planStats.in_progress++;
+      else if (plan.status === "completed") planStats.completed++;
+
       totalPlanProgress += plan.progressPercent || 0;
 
       // Goal statistics
       for (const goal of plan.goals || []) {
         goalStats.total++;
-        if (goal.status === 'not_started') goalStats.not_started++;
-        else if (goal.status === 'in_progress') goalStats.in_progress++;
-        else if (goal.status === 'completed') goalStats.completed++;
-        
+        if (goal.status === "not_started") goalStats.not_started++;
+        else if (goal.status === "in_progress") goalStats.in_progress++;
+        else if (goal.status === "completed") goalStats.completed++;
+
         totalGoalProgress += goal.progress || 0;
       }
     }
 
-    planStats.averageProgress = planStats.total > 0 ? Math.round(totalPlanProgress / planStats.total) : 0;
-    goalStats.averageProgress = goalStats.total > 0 ? Math.round(totalGoalProgress / goalStats.total) : 0;
+    planStats.averageProgress =
+      planStats.total > 0 ? Math.round(totalPlanProgress / planStats.total) : 0;
+    goalStats.averageProgress =
+      goalStats.total > 0 ? Math.round(totalGoalProgress / goalStats.total) : 0;
 
     return {
-      totalActivities: totalActivities[0]?.count || 0,
-      aiProcessedActivities: aiProcessedActivities[0]?.count || 0,
-      totalGoalMappings: totalMappings[0]?.count || 0,
+      totalActivities: totalActivitiesResult[0]?.count || 0,
+      aiProcessedActivities: aiProcessedActivitiesResult[0]?.count || 0,
+      totalGoalMappings: totalMappingsResult[0]?.count || 0,
       planStats,
       goalStats,
-      lastUpdated: new Date()
+      lastUpdated: new Date(),
     };
   }
 
@@ -15458,69 +16426,90 @@ Format your response as a structured JSON with the following fields:
    */
   async getUserProgressInsights(userId: number): Promise<any> {
     console.log(`[Storage] Getting progress insights for user ${userId}`);
-    
+
     // Get recent AI insights from activity mappings
-    const recentInsights = await db.select({
-      goalId: goalActivityMappings.goalId,
-      goalTitle: developmentGoals.title,
-      aiInsights: goalActivityMappings.aiInsights,
-      suggestedMilestone: goalActivityMappings.suggestedMilestone,
-      confidenceScore: goalActivityMappings.confidenceScore,
-      timestamp: goalActivityMappings.createdAt
-    })
-    .from(goalActivityMappings)
-    .innerJoin(userActivities, eq(goalActivityMappings.activityId, userActivities.id))
-    .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
-    .where(and(
-      eq(userActivities.userId, userId),
-      not(isNull(goalActivityMappings.aiInsights))
-    ))
-    .orderBy(desc(goalActivityMappings.createdAt))
-    .limit(10);
+    const recentInsights = await db
+      .select({
+        goalId: goalActivityMappings.goalId,
+        goalTitle: developmentGoals.title,
+        aiInsights: goalActivityMappings.aiInsights,
+        suggestedMilestone: goalActivityMappings.suggestedMilestone,
+        confidenceScore: goalActivityMappings.confidenceScore,
+        timestamp: goalActivityMappings.createdAt,
+      })
+      .from(goalActivityMappings)
+      .innerJoin(
+        userActivities,
+        eq(goalActivityMappings.activityId, userActivities.id),
+      )
+      .innerJoin(
+        developmentGoals,
+        eq(goalActivityMappings.goalId, developmentGoals.id),
+      )
+      .where(
+        and(
+          eq(userActivities.userId, userId),
+          not(isNull(goalActivityMappings.aiInsights)),
+        ),
+      )
+      .orderBy(desc(goalActivityMappings.createdAt))
+      .limit(10);
 
     // Get goals that need attention (low progress or stalled)
     const userPlans = await this.getDevelopmentPlansByUserId(userId);
     const goalsNeedingAttention = [];
-    
+
     for (const plan of userPlans) {
       for (const goal of plan.goals || []) {
-        if (goal.progress < 30 || goal.status === 'not_started') {
+        if (goal.progress < 30 || goal.status === "not_started") {
           goalsNeedingAttention.push({
             goalId: goal.id,
             goalTitle: goal.title,
             planTitle: plan.title,
             progress: goal.progress,
             status: goal.status,
-            reason: goal.progress === 0 ? 'No progress made' : 'Low progress'
+            reason: goal.progress === 0 ? "No progress made" : "Low progress",
           });
         }
       }
     }
 
-    // Get recent activity patterns
-    const activityTypePattern = await db.select({
-      activityType: userActivities.activityType,
-      count: sql<number>`count(*)`,
-      lastActivity: sql<Date>`max(${userActivities.timestamp})`
-    })
-    .from(userActivities)
-    .where(and(
-      eq(userActivities.userId, userId),
-      gt(userActivities.timestamp, sql`now() - interval '30 days'`)
-    ))
-    .groupBy(userActivities.activityType)
-    .orderBy(desc(sql`count(*)`));
+    // Get recent activity patterns (last 30 days)
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    const activityTypePattern = await db
+      .select({
+        activityType: userActivities.activityType,
+        count: sql<number>`cast(count(*) as integer)`,
+        lastActivity: sql<Date>`max(${userActivities.timestamp})`,
+      })
+      .from(userActivities)
+      .where(
+        and(
+          eq(userActivities.userId, userId),
+          gt(userActivities.timestamp, thirtyDaysAgo)
+        )
+      )
+      .groupBy(userActivities.activityType)
+      .orderBy(desc(sql`cast(count(*) as integer)`));
 
     return {
       recentAIInsights: recentInsights,
       goalsNeedingAttention: goalsNeedingAttention.slice(0, 5),
       activityPatterns: activityTypePattern,
       recommendations: [
-        ...(goalsNeedingAttention.length > 0 ? ["Focus on goals with low progress to maintain momentum"] : []),
-        ...(recentInsights.length === 0 ? ["Complete more activities to get AI-powered insights"] : []),
-        ...(activityTypePattern.length === 0 ? ["Start tracking your learning activities"] : [])
+        ...(goalsNeedingAttention.length > 0
+          ? ["Focus on goals with low progress to maintain momentum"]
+          : []),
+        ...(recentInsights.length === 0
+          ? ["Complete more activities to get AI-powered insights"]
+          : []),
+        ...(activityTypePattern.length === 0
+          ? ["Start tracking your learning activities"]
+          : []),
       ],
-      lastUpdated: new Date()
+      lastUpdated: new Date(),
     };
   }
 
@@ -15529,29 +16518,36 @@ Format your response as a structured JSON with the following fields:
    */
   async getActivityGoalMappings(activityId: number): Promise<any[]> {
     console.log(`[Storage] Getting goal mappings for activity ${activityId}`);
-    
-    return await db.select({
-      mappingId: goalActivityMappings.id,
-      goalId: goalActivityMappings.goalId,
-      goalTitle: developmentGoals.title,
-      goalDescription: developmentGoals.description,
-      goalProgress: developmentGoals.progress,
-      goalStatus: developmentGoals.status,
-      planId: developmentPlans.id,
-      planTitle: developmentPlans.title,
-      relevanceScore: goalActivityMappings.relevanceScore,
-      progressContribution: goalActivityMappings.progressContribution,
-      confidenceScore: goalActivityMappings.confidenceScore,
-      aiInsights: goalActivityMappings.aiInsights,
-      suggestedMilestone: goalActivityMappings.suggestedMilestone,
-      mappingSource: goalActivityMappings.mappingSource,
-      createdAt: goalActivityMappings.createdAt
-    })
-    .from(goalActivityMappings)
-    .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
-    .innerJoin(developmentPlans, eq(developmentGoals.planId, developmentPlans.id))
-    .where(eq(goalActivityMappings.activityId, activityId))
-    .orderBy(desc(goalActivityMappings.relevanceScore));
+
+    return await db
+      .select({
+        mappingId: goalActivityMappings.id,
+        goalId: goalActivityMappings.goalId,
+        goalTitle: developmentGoals.title,
+        goalDescription: developmentGoals.description,
+        goalProgress: developmentGoals.progress,
+        goalStatus: developmentGoals.status,
+        planId: developmentPlans.id,
+        planTitle: developmentPlans.title,
+        relevanceScore: goalActivityMappings.relevanceScore,
+        progressContribution: goalActivityMappings.progressContribution,
+        confidenceScore: goalActivityMappings.confidenceScore,
+        aiInsights: goalActivityMappings.aiInsights,
+        suggestedMilestone: goalActivityMappings.suggestedMilestone,
+        mappingSource: goalActivityMappings.mappingSource,
+        createdAt: goalActivityMappings.createdAt,
+      })
+      .from(goalActivityMappings)
+      .innerJoin(
+        developmentGoals,
+        eq(goalActivityMappings.goalId, developmentGoals.id),
+      )
+      .innerJoin(
+        developmentPlans,
+        eq(developmentGoals.planId, developmentPlans.id),
+      )
+      .where(eq(goalActivityMappings.activityId, activityId))
+      .orderBy(desc(goalActivityMappings.relevanceScore));
   }
 
   /**
@@ -15559,45 +16555,60 @@ Format your response as a structured JSON with the following fields:
    */
   async getUserPlansProgressSummary(userId: number): Promise<any> {
     console.log(`[Storage] Getting plans progress summary for user ${userId}`);
-    
+
     const userPlans = await this.getDevelopmentPlansByUserId(userId);
-    
-    const planSummaries = await Promise.all(userPlans.map(async (plan) => {
-      // Get activity count contributing to this plan
-      const activityCount = await db.select({ count: sql<number>`count(distinct ${goalActivityMappings.activityId})` })
-        .from(goalActivityMappings)
-        .innerJoin(developmentGoals, eq(goalActivityMappings.goalId, developmentGoals.id))
-        .where(eq(developmentGoals.planId, plan.id));
 
-      // Calculate goal statistics for this plan
-      const goalStats = {
-        total: plan.goals?.length || 0,
-        completed: plan.goals?.filter(g => g.status === 'completed').length || 0,
-        in_progress: plan.goals?.filter(g => g.status === 'in_progress').length || 0,
-        not_started: plan.goals?.filter(g => g.status === 'not_started').length || 0
-      };
+    const planSummaries = await Promise.all(
+      userPlans.map(async (plan) => {
+        // Get activity count contributing to this plan
+        const activityCount = await db
+          .select({
+            count: sql<number>`count(distinct ${goalActivityMappings.activityId})`,
+          })
+          .from(goalActivityMappings)
+          .innerJoin(
+            developmentGoals,
+            eq(goalActivityMappings.goalId, developmentGoals.id),
+          )
+          .where(eq(developmentGoals.planId, plan.id));
 
-      return {
-        planId: plan.id,
-        title: plan.title,
-        description: plan.description,
-        status: plan.status,
-        progressPercent: plan.progressPercent || 0,
-        goalStats,
-        contributingActivities: activityCount[0]?.count || 0,
-        createdAt: plan.createdAt,
-        updatedAt: plan.updatedAt,
-        completedDate: plan.completedDate
-      };
-    }));
+        // Calculate goal statistics for this plan
+        const goalStats = {
+          total: plan.goals?.length || 0,
+          completed:
+            plan.goals?.filter((g) => g.status === "completed").length || 0,
+          in_progress:
+            plan.goals?.filter((g) => g.status === "in_progress").length || 0,
+          not_started:
+            plan.goals?.filter((g) => g.status === "not_started").length || 0,
+        };
+
+        return {
+          planId: plan.id,
+          title: plan.title,
+          description: plan.description,
+          status: plan.status,
+          progressPercent: plan.progressPercent || 0,
+          goalStats,
+          contributingActivities: activityCount[0]?.count || 0,
+          createdAt: plan.createdAt,
+          updatedAt: plan.updatedAt,
+          completedDate: plan.completedDate,
+        };
+      }),
+    );
 
     return {
       plans: planSummaries,
       totalPlans: planSummaries.length,
-      averageProgress: planSummaries.length > 0 
-        ? Math.round(planSummaries.reduce((sum, p) => sum + p.progressPercent, 0) / planSummaries.length)
-        : 0,
-      lastUpdated: new Date()
+      averageProgress:
+        planSummaries.length > 0
+          ? Math.round(
+              planSummaries.reduce((sum, p) => sum + p.progressPercent, 0) /
+                planSummaries.length,
+            )
+          : 0,
+      lastUpdated: new Date(),
     };
   }
 }

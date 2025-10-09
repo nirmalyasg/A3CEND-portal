@@ -8,6 +8,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import img from "/images/scenarios/default-scenario.png";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { MultiSelect } from "@/components/ui/multi-select";
+
 import {
   Form,
   FormControl,
@@ -57,7 +59,7 @@ const getScenarioImage = (scenarioName: string): string => {
 };
 
 export default function AdminAvatarScenarioPage() {
-  const [skills, setSkills] = useState<Record<string, any>[]>([]);
+  // const [skills, setSkills] = useState<Record<string, any>[]>([]);
   const [scenarios, setScenarios] = useState<Record<string, any>[]>([]);
   const [filteredScenarios, setFilteredScenarios] = useState<
     Record<string, any>[]
@@ -75,6 +77,9 @@ export default function AdminAvatarScenarioPage() {
 
   const [searchParams] = useSearchParams();
   const skillFilter = searchParams.get("skill");
+  const { data: skills } = useQuery<Skill[]>({
+    queryKey: ["/api/skills"],
+  });
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["scenarios", selectedSkill],
     queryFn: async () => {
@@ -98,6 +103,7 @@ export default function AdminAvatarScenarioPage() {
         image: s.image || "/demo.png",
         avatarName: s?.avatar_name || s?.avatarName || "",
         avatarRole: s?.avatar_role || s?.avatarRole || "",
+        ...s
       }));
     },
   });
@@ -115,8 +121,7 @@ export default function AdminAvatarScenarioPage() {
     }
   }, [skillFilter]);
 
-  const currentSkill = skills.find((skill) => skill.id === selectedSkill);
-
+ 
   const handleSkillFilter = (skillId: string | null) => {
     setSelectedSkill(skillId);
     if (skillId) {
@@ -130,7 +135,9 @@ export default function AdminAvatarScenarioPage() {
     setOpen(true);
   };
   const handleOpenEdit = (scenario: any) => {
-    setEditingScenario(scenario);
+    const skillIds = scenario?.skills?.map((skill: any) => skill.id)||[]
+    
+    setEditingScenario({...scenario,skillIds});
     setOpen(true);
   };
 
@@ -159,6 +166,11 @@ export default function AdminAvatarScenarioPage() {
       setIsEditing(false);
     }
   };
+  const skillOptions =
+    skills?.map((skill) => ({
+      value: skill.id.toString(),
+      label: skill.name,
+    })) || [];
   return (
     <ModernDashboardLayout>
       <>
@@ -282,6 +294,7 @@ export default function AdminAvatarScenarioPage() {
               defaultValues={editingScenario || {}}
               onSubmit={handleSubmit}
               isEditing={isEditing}
+              skillOptions={skillOptions}
             />
           </DialogContent>
         </Dialog>
@@ -290,7 +303,9 @@ export default function AdminAvatarScenarioPage() {
   );
 }
 const scenarioSchema = z.object({
-  skillId: z.number().optional(),
+  skillId: z.number().optional().nullable(),
+  skillIds: z.array(z.number()).optional(),
+
   name: z.string().min(1, "Name is required"),
   description: z.string().optional(),
   context: z.string().optional(),
@@ -298,6 +313,7 @@ const scenarioSchema = z.object({
   avatarName: z.string().optional(),
   avatarRole: z.string().optional(),
   difficulty: z.string().optional(),
+  duration: z.number().positive().optional(),
 });
 
 type ScenarioFormValues = z.infer<typeof scenarioSchema>;
@@ -306,15 +322,18 @@ export function ScenarioForm({
   defaultValues,
   onSubmit,
   isEditing,
+  skillOptions
 }: {
   defaultValues?: Partial<ScenarioFormValues>;
   onSubmit: (data: ScenarioFormValues) => void;
   isEditing: boolean;
+  skillOptions: { value: string; label: string }[]
 }) {
-  const form = useForm<ScenarioFormValues>({
+ const form = useForm<ScenarioFormValues>({
     resolver: zodResolver(scenarioSchema),
     defaultValues,
   });
+  console.log('erros', form.formState.errors, form.watch('duration'))
 
   return (
     <Form {...form}>
@@ -419,7 +438,63 @@ export function ScenarioForm({
             </FormItem>
           )}
         />
-
+        <FormField
+          control={form.control}
+          name={`duration`}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Duration</FormLabel>
+              <FormControl>
+                <Input
+                   min="1"
+                  placeholder="Duration in minutes"
+                  type="number"
+                  {...field}
+                  onChange={(e) =>
+                    field.onChange(
+                      parseFloat(e.target.value, 10),
+                    )
+                  }
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="skillIds"
+          render={({ field }) => {
+            const selectedSkills =
+              field.value && Array.isArray(field.value)
+                ? field.value
+                : [];
+            return (
+              <FormItem>
+                <FormLabel>Skills</FormLabel>
+                <FormControl>
+                  <MultiSelect
+                    options={skillOptions}
+                    selected={selectedSkills.map((id) => ({
+                      value: String(id),
+                      label:
+                        skillOptions.find(
+                          (opt) => opt.value === String(id),
+                        )?.label || String(id),
+                    }))}
+                    onChange={(selected) =>
+                      field.onChange(
+                        selected.map((s) => parseInt(s.value)),
+                      )
+                    }
+                    placeholder="Select skills..."
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            );
+          }}
+        />
         <Button type="submit" disabled={isEditing}>
           Save Scenario
           {isEditing && <LoadingSpinner size="sm" className="ml-2" />}

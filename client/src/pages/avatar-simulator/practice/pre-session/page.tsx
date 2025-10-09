@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 
 interface Scenario {
   id: string;
@@ -21,25 +22,25 @@ interface Scenario {
   context: string;
   difficulty: string;
 }
-const personas = [
-  "Supportive but firm",
-  "Skeptical but open-minded",
-  "Stressed but professional",
-  "Cautious yet collaborative",
-  "Confident and assertive",
-  "Empathetic and patient",
-  "Direct but respectful",
-  "Curious and open-minded",
-  "Detail-oriented and analytical",
-  "Calm under pressure"
-]
-const tones = [
-  "Supportive",
-  "Challenging",
-  "Analytical",
-  "Urgent",
-  "Diplomatic"
-]
+// const personas = [
+//   "Supportive but firm",
+//   "Skeptical but open-minded",
+//   "Stressed but professional",
+//   "Cautious yet collaborative",
+//   "Confident and assertive",
+//   "Empathetic and patient",
+//   "Direct but respectful",
+//   "Curious and open-minded",
+//   "Detail-oriented and analytical",
+//   "Calm under pressure"
+// ]
+// const tones = [
+//   "Supportive",
+//   "Challenging",
+//   "Analytical",
+//   "Urgent",
+//   "Diplomatic"
+// ]
 export default function PreSessionPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -50,12 +51,41 @@ export default function PreSessionPage() {
   const [selection, setSelection] = useState<string>(
     "/avatar/practice/session",
   );
+
   const [selectedPersona, setSelectedPersona] = useState<string | null>(
-    searchParams.get("persona") || null
+    searchParams.get("persona") || null,
   );
   const [selectedTone, setSelectedTone] = useState<string | null>(
-    searchParams.get("tone") || null
+    searchParams.get("tone") || null,
   );
+  async function fetchPersonas(): Promise<Persona[]> {
+    const res = await fetch("/api/avatar/personas");
+    const result = await res.json();
+    if (!res.ok) throw new Error(result?.error || "Failed to fetch personas");
+    if (!result.data) throw new Error("No personas found");
+    if (Array.isArray(result.data)) {
+      return result.data.map((p: any) => p.persona);
+    }
+    return result.data;
+  }
+  const { data: personas = [], isLoading: personasLoading } = useQuery({
+    queryKey: ["personas"],
+    queryFn: fetchPersonas,
+  });
+  async function fetchTones(): Promise<Tone[]> {
+    const res = await fetch("/api/avatar/tones");
+    const result = await res.json();
+    if (!res.ok) throw new Error(result?.error || "Failed to fetch tones");
+    if (!result.data) throw new Error("No personas found");
+    if (Array.isArray(result.data)) {
+      return result.data.map((t: any) => t.tone);
+    }
+    return result.data;
+  }
+  const { data: tones = [], isLoading: tonesLoading } = useQuery({
+    queryKey: ["tones"],
+    queryFn: fetchTones,
+  });
   useEffect(() => {
     const fetchScenario = async () => {
       try {
@@ -84,7 +114,7 @@ export default function PreSessionPage() {
     );
   };
 
-  if (loading) {
+  if (loading || personasLoading || tonesLoading) {
     return (
       <ModernDashboardLayout>
         <div className="min-h-screen bg-white flex items-center justify-center">
@@ -293,12 +323,18 @@ export default function PreSessionPage() {
                 <p className="my-2">
                   {scenario.avatarRole && (
                     <>
-                      Role: <span className="font-semibold">{scenario.avatarRole}</span>
+                      Role:{" "}
+                      <span className="font-semibold">
+                        {scenario.avatarRole}
+                      </span>
                     </>
                   )}
                 </p>
                 <div>
-                   <Select value={selectedTone || ""} onValueChange={setSelectedTone}>
+                  <Select
+                    value={selectedTone || ""}
+                    onValueChange={setSelectedTone}
+                  >
                     <SelectTrigger className="w-48">
                       <SelectValue placeholder="Choose a tone" />
                     </SelectTrigger>
@@ -310,9 +346,13 @@ export default function PreSessionPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div><div>
+                </div>
+                <div>
                   {/* <label className="block mb-1 font-medium">Persona</label> */}
-                  <Select value={selectedPersona || ""} onValueChange={setSelectedPersona}>
+                  <Select
+                    value={selectedPersona || ""}
+                    onValueChange={setSelectedPersona}
+                  >
                     <SelectTrigger className="w-64">
                       <SelectValue placeholder="Choose a persona" />
                     </SelectTrigger>
@@ -325,7 +365,7 @@ export default function PreSessionPage() {
                     </SelectContent>
                   </Select>
                 </div>
-               
+
                 <Select defaultValue={selection} onValueChange={setSelection}>
                   <SelectTrigger className="w-[250px]">
                     <SelectValue placeholder="Choose a mode" />
