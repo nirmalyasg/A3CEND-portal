@@ -16235,6 +16235,7 @@ Format your response as a structured JSON with the following fields:
 
   /**
    * Get user activities with their AI-generated goal mappings and progress contributions
+   * SIMPLIFIED VERSION - Using only raw SQL to avoid Drizzle JSONB issues
    */
   async getUserActivitiesWithProgress(
     userId: number,
@@ -16244,94 +16245,97 @@ Format your response as a structured JSON with the following fields:
       `[Storage] Getting ${limit} activities with progress for user ${userId}`,
     );
 
-    // Step 1: Get basic activities WITHOUT JSONB fields
-    const basicActivities = await db
-      .select({
-        id: userActivities.id,
-        activityType: userActivities.activityType,
-        description: userActivities.description,
-        duration: userActivities.duration,
-        timestamp: userActivities.timestamp,
-        isAIProcessed: userActivities.isAIProcessed,
-      })
-      .from(userActivities)
-      .where(eq(userActivities.userId, userId))
-      .orderBy(desc(userActivities.timestamp))
-      .limit(limit);
+    // Get activities with raw SQL
+    const activitiesQuery = sql`
+      SELECT 
+        id,
+        activity_type as "activityType",
+        description,
+        metadata,
+        duration,
+        timestamp,
+        is_ai_processed as "isAIProcessed",
+        ai_insights as "aiInsights"
+      FROM user_activities
+      WHERE user_id = ${userId}
+      ORDER BY timestamp DESC
+      LIMIT ${limit}
+    `;
+    
+    const activitiesResult = await db.execute(activitiesQuery);
+    const activities = activitiesResult.rows as any[];
 
-    if (basicActivities.length === 0) {
+    if (activities.length === 0) {
       return [];
     }
 
-    const activityIds = basicActivities.map(a => a.id);
+    const activityIds = activities.map(a => a.id);
 
-    // Step 1.5: Get metadata and aiInsights using RAW SQL to bypass Drizzle JSONB parsing issues
-    const jsonbQuery = sql`
-      SELECT id, metadata, ai_insights as "aiInsights"
-      FROM user_activities
-      WHERE id = ANY(${activityIds})
+    // Get mappings with raw SQL
+    const mappingsQuery = sql`
+      SELECT 
+        id,
+        activity_id as "activityId",
+        goal_id as "goalId",
+        relevance_score as "relevanceScore",
+        progress_contribution as "progressContribution",
+        confidence_score as "confidenceScore",
+        ai_insights as "aiInsights",
+        suggested_milestone as "suggestedMilestone",
+        mapping_source as "mappingSource"
+      FROM goal_activity_mappings
+      WHERE activity_id = ANY(${activityIds})
     `;
-    const activitiesWithJsonb = await db.execute(jsonbQuery);
-
-    const jsonbMap = new Map();
-    for (const row of activitiesWithJsonb.rows) {
-      jsonbMap.set(row.id as number, {
-        metadata: row.metadata || {},
-        aiInsights: row.aiInsights,
-      });
-    }
-
-    // Step 2: Get all mappings for these activities
-    const mappings = await db
-      .select()
-      .from(goalActivityMappings)
-      .where(sql`${goalActivityMappings.activityId} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`);
-
-    // Step 3: Get all unique goal IDs from mappings
-    const goalIds = [...new Set(mappings.map(m => m.goalId).filter(Boolean))];
-    const goalsMap = new Map();
     
+    const mappingsResult = await db.execute(mappingsQuery);
+    const mappings = mappingsResult.rows as any[];
+
+    // Get unique goal IDs
+    const goalIds = [...new Set(mappings.map((m: any) => m.goalId).filter(Boolean))];
+    const goalsMap = new Map();
+
     if (goalIds.length > 0) {
-      const goals = await db
-        .select()
-        .from(developmentGoals)
-        .where(sql`${developmentGoals.id} IN (${sql.join(goalIds.map(id => sql`${id}`), sql`, `)})`);
-      
-      for (const goal of goals) {
+      const goalsQuery = sql`
+        SELECT id, plan_id as "planId", title, progress, status
+        FROM development_goals
+        WHERE id = ANY(${goalIds})
+      `;
+      const goalsResult = await db.execute(goalsQuery);
+      for (const goal of goalsResult.rows as any[]) {
         goalsMap.set(goal.id, goal);
       }
     }
 
-    // Step 4: Get all unique plan IDs from goals
+    // Get unique plan IDs
     const planIds = [...new Set(Array.from(goalsMap.values()).map((g: any) => g.planId).filter(Boolean))];
     const plansMap = new Map();
-    
+
     if (planIds.length > 0) {
-      const plans = await db
-        .select()
-        .from(developmentPlans)
-        .where(sql`${developmentPlans.id} IN (${sql.join(planIds.map(id => sql`${id}`), sql`, `)})`);
-      
-      for (const plan of plans) {
+      const plansQuery = sql`
+        SELECT id, title
+        FROM development_plans
+        WHERE id = ANY(${planIds})
+      `;
+      const plansResult = await db.execute(plansQuery);
+      for (const plan of plansResult.rows as any[]) {
         plansMap.set(plan.id, plan);
       }
     }
 
-    // Step 5: Build the result with mappings
-    return basicActivities.map(activity => {
-      const activityMappings = mappings.filter(m => m.activityId === activity.id);
-      const jsonbData = jsonbMap.get(activity.id) || { metadata: {}, aiInsights: null };
+    // Build final result
+    return activities.map(activity => {
+      const activityMappings = mappings.filter((m: any) => m.activityId === activity.id);
       
       return {
         id: activity.id,
         activityType: activity.activityType,
         description: activity.description,
-        metadata: jsonbData.metadata || {},
+        metadata: activity.metadata || {},
         duration: activity.duration,
         timestamp: activity.timestamp,
         isAIProcessed: activity.isAIProcessed,
-        aiInsights: jsonbData.aiInsights,
-        goalMappings: activityMappings.map(mapping => {
+        aiInsights: activity.aiInsights,
+        goalMappings: activityMappings.map((mapping: any) => {
           const goal = goalsMap.get(mapping.goalId);
           const plan = goal ? plansMap.get(goal.planId) : null;
           
