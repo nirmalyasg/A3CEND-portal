@@ -16486,13 +16486,13 @@ Format your response as a structured JSON with the following fields:
     const recentActivities = await db
       .select({
         activityType: userActivities.activityType,
-        timestamp: userActivities.timestamp,
+        createdAt: userActivities.createdAt,
       })
       .from(userActivities)
       .where(
         and(
           eq(userActivities.userId, userId),
-          gt(userActivities.timestamp, thirtyDaysAgo)
+          gt(userActivities.createdAt, thirtyDaysAgo)
         )
       );
     
@@ -16505,12 +16505,12 @@ Format your response as a structured JSON with the following fields:
       if (!existing) {
         activityTypeMap.set(activity.activityType, {
           count: 1,
-          lastActivity: activity.timestamp
+          lastActivity: activity.createdAt
         });
       } else {
         existing.count++;
-        if (activity.timestamp > existing.lastActivity) {
-          existing.lastActivity = activity.timestamp;
+        if (activity.createdAt > existing.lastActivity) {
+          existing.lastActivity = activity.createdAt;
         }
       }
     }
