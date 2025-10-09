@@ -554,7 +554,7 @@ export default function ActivitiesPage() {
                                         <Badge variant="outline" className="text-xs">
                                           {mapping.mappingSource}
                                         </Badge>
-                                        <Link href={`/development-plan/${mapping.planId}`}>
+                                        <Link href={`/development-plan/${mapping.planId}#goal-${mapping.goalId}`}>
                                           <button className="flex items-center space-x-1 text-blue-600 hover:text-blue-800 transition-colors">
                                             <ChevronRight className="h-3 w-3" />
                                             <span className="text-xs font-medium">View Goal Details</span>

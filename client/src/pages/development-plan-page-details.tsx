@@ -762,7 +762,8 @@ export default function DevelopmentPlanDetailsPage() {
                 {plan?.goals?.map((goal) => (
                   <Card
                     key={goal.id}
-                    className="border-l-4"
+                    id={`goal-${goal.id}`}
+                    className="border-l-4 scroll-mt-20"
                     style={{
                       borderLeftColor:
                         goal.status === "completed" ? "#10b981" : "#3b82f6",
