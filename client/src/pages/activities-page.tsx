@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -553,10 +554,12 @@ export default function ActivitiesPage() {
                                         <Badge variant="outline" className="text-xs">
                                           {mapping.mappingSource}
                                         </Badge>
-                                        <div className="flex items-center space-x-1">
-                                          <ChevronRight className="h-3 w-3 text-gray-400" />
-                                          <span className="text-xs text-gray-500">View Goal Details</span>
-                                        </div>
+                                        <Link href={`/development-plan/${mapping.planId}`}>
+                                          <button className="flex items-center space-x-1 text-blue-600 hover:text-blue-800 transition-colors">
+                                            <ChevronRight className="h-3 w-3" />
+                                            <span className="text-xs font-medium">View Goal Details</span>
+                                          </button>
+                                        </Link>
                                       </div>
                                     </div>
                                   ))}
