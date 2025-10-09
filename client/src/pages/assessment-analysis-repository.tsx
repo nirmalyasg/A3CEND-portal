@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "@/lib/queryClient";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
   Select,
@@ -77,14 +78,20 @@ type Document = {
   id: string | number;
   type?: "360_assessment" | "micro_assessment" | "external_document";
   title: string;
-  documentType: string;
-  url: string;
+  documentType?: string;
+  url?: string | null;
   createdAt?: string;
+  status?: string;
+  assignmentId?: number;
+  reportId?: number;
+  documentId?: number;
   metadata?: {
     description?: string;
     fileSize?: number;
     mimeType?: string;
     uploadDate?: string;
+    isAnalyzed?: boolean;
+    aiAnalysis?: string;
     assessmentInsights?: {
       strengths: (string | CompetencyItem)[];
       developmentAreas: (string | CompetencyItem)[];
@@ -872,6 +879,11 @@ export default function AssessmentAnalysisRepositoryPage() {
     }
   };
 
+  // Handle micro assessment report viewing
+  const handleViewMicroReport = (assignmentId: number) => {
+    window.open(`/micro-assessment/results/${assignmentId}`, "_blank");
+  };
+
   // Show loading state while documents are loading
   if (isLoadingDocuments) {
     return (
@@ -1163,31 +1175,31 @@ export default function AssessmentAnalysisRepositoryPage() {
                       )}
 
                       {/* Download/View PDF button - handle different report types */}
-                      {doc.type === "360_assessment" ? (
+                      {doc.type === "360_assessment" && doc.assignmentId ? (
                         <Button 
                           variant="ghost" 
                           size="sm" 
-                          onClick={() => handleView360Report(doc.assignmentId)}
-                          data-testid={`button-view-360-${doc.id}`}
+                          onClick={() => handleView360Report(doc.assignmentId!)}
+                          data-testid={`button-download-360-${doc.id}`}
                         >
                           <Download className="h-4 w-4" />
                         </Button>
-                      ) : doc.type === "micro_assessment" && doc.metadata?.aiAnalysis ? (
+                      ) : doc.type === "micro_assessment" && doc.assignmentId ? (
                         <Button 
                           variant="ghost" 
                           size="sm" 
-                          onClick={() => viewDocumentInsights(doc.id)}
-                          data-testid={`button-view-analysis-${doc.id}`}
+                          onClick={() => handleViewMicroReport(doc.assignmentId!)}
+                          data-testid={`button-download-micro-${doc.id}`}
                         >
-                          <FileText className="h-4 w-4" />
+                          <Download className="h-4 w-4" />
                         </Button>
-                      ) : doc.url ? (
+                      ) : doc.type === "external_document" && doc.url ? (
                         <a
                           href={doc.url}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          <Button variant="ghost" size="sm" data-testid={`button-download-${doc.id}`}>
+                          <Button variant="ghost" size="sm" data-testid={`button-download-external-${doc.id}`}>
                             <Download className="h-4 w-4" />
                           </Button>
                         </a>
