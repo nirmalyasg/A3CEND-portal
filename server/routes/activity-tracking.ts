@@ -1197,13 +1197,17 @@ router.post("/backfill-historical-activities", requireAuth, async (req, res) => 
 
       for (const session of completedScenarios) {
         try {
+          // Extract avatar name from avatarId (e.g., "Graham_ProfessionalLook_public" -> "Graham")
+          const avatarName = session.avatarId?.split('_')[0] || 'Unknown Avatar';
+          
           const activityData = {
             userId: effectiveUserId,
             activityType: 'ai_scenario_complete' as const,
-            description: `Completed AI roleplay session`,
+            description: `Completed AI roleplay session with ${avatarName}`,
             metadata: {
               roleplaySessionId: session.id,
               avatarId: session.avatarId,
+              avatarName: avatarName,
               knowledgeId: session.knowledgeId,
               duration: session.duration,
               backfilled: true
