@@ -49,7 +49,7 @@ const periodSchema = z.object({
 // Helper function to check if user has access to a goal
 async function checkGoalAccess(userId: number, goalId: number): Promise<boolean> {
   try {
-    const goal = await storage.getDevelopmentGoal(goalId);
+    const goal = await storage.getDevelopmentGoalById(goalId);
     if (!goal) return false;
     
     // Check if user owns the goal
@@ -895,7 +895,7 @@ router.get("/goals/:goalId/details", requireAuth, async (req, res) => {
     }
 
     // Get goal with plan information
-    const goal = await storage.getDevelopmentGoal(goalId);
+    const goal = await storage.getDevelopmentGoalById(goalId);
     if (!goal) {
       return res.status(404).json({ success: false, message: "Goal not found" });
     }
@@ -945,7 +945,7 @@ router.get("/goals/:goalId/activities", requireAuth, async (req, res) => {
     }
 
     // Verify goal ownership
-    const goal = await storage.getDevelopmentGoal(goalId);
+    const goal = await storage.getDevelopmentGoalById(goalId);
     if (!goal) {
       return res.status(404).json({ success: false, message: "Goal not found" });
     }
