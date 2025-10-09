@@ -2,6 +2,9 @@ import { Router } from "express";
 import { storage } from "../storage";
 import { requireAuth, requireCoach } from "../middleware/auth";
 import { insertUserActivitySchema, insertGoalActivityMappingSchema } from "@shared/schema";
+import { db } from "../db";
+import { developmentPlans } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { 
   processActivityImmediate, 
@@ -901,7 +904,11 @@ router.get("/goals/:goalId/details", requireAuth, async (req, res) => {
     }
 
     // Get the plan to verify ownership
-    const plan = await storage.getDevelopmentPlan(goal.planId);
+    const planResults = await db.select()
+      .from(developmentPlans)
+      .where(eq(developmentPlans.id, goal.planId));
+    
+    const plan = planResults[0];
     if (!plan || plan.userId !== userId) {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
@@ -950,7 +957,11 @@ router.get("/goals/:goalId/activities", requireAuth, async (req, res) => {
       return res.status(404).json({ success: false, message: "Goal not found" });
     }
 
-    const plan = await storage.getDevelopmentPlan(goal.planId);
+    const planResults = await db.select()
+      .from(developmentPlans)
+      .where(eq(developmentPlans.id, goal.planId));
+    
+    const plan = planResults[0];
     if (!plan || plan.userId !== userId) {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
