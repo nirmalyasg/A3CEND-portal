@@ -16244,17 +16244,15 @@ Format your response as a structured JSON with the following fields:
       `[Storage] Getting ${limit} activities with progress for user ${userId}`,
     );
 
-    // Step 1: Get basic activities WITHOUT joins
+    // Step 1: Get basic activities WITHOUT JSONB fields
     const basicActivities = await db
       .select({
         id: userActivities.id,
         activityType: userActivities.activityType,
         description: userActivities.description,
-        metadata: userActivities.metadata,
         duration: userActivities.duration,
         timestamp: userActivities.timestamp,
         isAIProcessed: userActivities.isAIProcessed,
-        aiInsights: userActivities.aiInsights,
       })
       .from(userActivities)
       .where(eq(userActivities.userId, userId))
@@ -16266,6 +16264,24 @@ Format your response as a structured JSON with the following fields:
     }
 
     const activityIds = basicActivities.map(a => a.id);
+
+    // Step 1.5: Get metadata and aiInsights separately to avoid Drizzle JSONB issues
+    const activitiesWithJsonb = await db
+      .select({
+        id: userActivities.id,
+        metadata: userActivities.metadata,
+        aiInsights: userActivities.aiInsights,
+      })
+      .from(userActivities)
+      .where(sql`${userActivities.id} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`);
+
+    const jsonbMap = new Map();
+    for (const activity of activitiesWithJsonb) {
+      jsonbMap.set(activity.id, {
+        metadata: activity.metadata,
+        aiInsights: activity.aiInsights,
+      });
+    }
 
     // Step 2: Get all mappings for these activities
     const mappings = await db
@@ -16306,16 +16322,17 @@ Format your response as a structured JSON with the following fields:
     // Step 5: Build the result with mappings
     return basicActivities.map(activity => {
       const activityMappings = mappings.filter(m => m.activityId === activity.id);
+      const jsonbData = jsonbMap.get(activity.id) || { metadata: {}, aiInsights: null };
       
       return {
         id: activity.id,
         activityType: activity.activityType,
         description: activity.description,
-        metadata: activity.metadata || {},
+        metadata: jsonbData.metadata || {},
         duration: activity.duration,
         timestamp: activity.timestamp,
         isAIProcessed: activity.isAIProcessed,
-        aiInsights: activity.aiInsights,
+        aiInsights: jsonbData.aiInsights,
         goalMappings: activityMappings.map(mapping => {
           const goal = goalsMap.get(mapping.goalId);
           const plan = goal ? plansMap.get(goal.planId) : null;
