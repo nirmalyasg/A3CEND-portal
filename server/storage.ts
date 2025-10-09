@@ -16459,6 +16459,7 @@ Format your response as a structured JSON with the following fields:
     });
 
     // Get goals that need attention (low progress or stalled)
+    console.log(`[Storage] Fetching user plans for goals needing attention`);
     const userPlans = await this.getDevelopmentPlansByUserId(userId);
     const goalsNeedingAttention = [];
 
@@ -16478,6 +16479,7 @@ Format your response as a structured JSON with the following fields:
     }
 
     // Get recent activity patterns (last 30 days)
+    console.log(`[Storage] Fetching recent activity patterns`);
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
@@ -16493,6 +16495,8 @@ Format your response as a structured JSON with the following fields:
           gt(userActivities.timestamp, thirtyDaysAgo)
         )
       );
+    
+    console.log(`[Storage] Retrieved ${recentActivities.length} recent activities`);
 
     // Group by activity type and count
     const activityTypeMap = new Map<string, {count: number, lastActivity: Date}>();
