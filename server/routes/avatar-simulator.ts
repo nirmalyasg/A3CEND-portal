@@ -1823,6 +1823,53 @@ avatarSimulator.post("/save-roleplay-session", async (req, res) => {
       })
       .returning();
 
+    // ACTIVITY TRACKING: Track AI scenario/roleplay session completion
+    if (userId && newSession) {
+      try {
+        // Get scenario/avatar details if available
+        let scenarioName = 'AI Roleplay Session';
+        if (knowledgeId) {
+          try {
+            const [scenario] = await db
+              .select()
+              .from(scenarios)
+              .where(eq(scenarios.knowledgeId, knowledgeId))
+              .limit(1);
+            if (scenario) {
+              scenarioName = scenario.name || scenarioName;
+            }
+          } catch (err) {
+            console.log('[Activity Tracking] Could not fetch scenario details:', err);
+          }
+        }
+
+        const activityData = {
+          userId: userId,
+          activityType: 'ai_scenario_complete',
+          description: `Completed AI scenario: ${scenarioName}`,
+          metadata: {
+            roleplaySessionId: newSession.id,
+            avatarId: avatarId,
+            knowledgeId: knowledgeId,
+            scenarioName: scenarioName,
+            transcriptId: transcriptId,
+            startTime: startTime,
+            endTime: endTime,
+            audioUrl: audioUrl
+          },
+          duration: duration || 0,
+          sourceSystem: 'ai_roleplay'
+        };
+
+        const createdActivity = await storage.createUserActivity(activityData);
+        await storage.addToAIProcessingQueue(userId, createdActivity.id);
+
+        console.log(`[Activity Tracking] AI scenario completion activity created for user ${userId}, session ${newSession.id}`);
+      } catch (activityError) {
+        console.error("[Activity Tracking] Error creating AI scenario completion activity:", activityError);
+      }
+    }
+
     res.json({
       success: true,
       session: newSession,

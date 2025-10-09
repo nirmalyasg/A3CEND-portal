@@ -6391,6 +6391,39 @@ Select 8-12 total components that create a comprehensive learning journey with m
         .where(eq(coachingSessions.id, sessionId))
         .returning();
       
+      // ACTIVITY TRACKING: Track coaching session completion
+      const wasCompleted = session.status === 'completed';
+      const isNowCompleted = updatedSession[0]?.status === 'completed';
+      
+      if (!wasCompleted && isNowCompleted) {
+        try {
+          const activityData = {
+            userId: session.userId, // Learner who attended the session
+            activityType: 'coaching_session_complete',
+            description: `Completed coaching session with ${session.coach.name || 'coach'}`,
+            metadata: {
+              sessionId: sessionId,
+              coachId: session.coachId,
+              coachName: session.coach.name,
+              topic: session.topic,
+              duration: updatedSession[0].duration || session.duration,
+              scheduledAt: session.scheduledAt,
+              completedAt: new Date().toISOString(),
+              updatedBy: req.user.id !== session.userId ? req.user.id : undefined
+            },
+            duration: updatedSession[0].duration || session.duration || 0,
+            sourceSystem: 'coaching_session'
+          };
+          
+          const createdActivity = await storage.createUserActivity(activityData);
+          await storage.addToAIProcessingQueue(session.userId, createdActivity.id);
+          
+          console.log(`[Activity Tracking] Coaching session completion activity created for learner ${session.userId}, session ${sessionId}`);
+        } catch (activityError) {
+          console.error("[Activity Tracking] Error creating coaching session completion activity:", activityError);
+        }
+      }
+      
       // If this was a cancellation, we need to:
       // 1. Reset the availability slot status to 'available'
       // 2. Send calendar cancellation if applicable

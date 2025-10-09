@@ -324,6 +324,35 @@ goalsRouter.post("/", requireAuth, async (req: Request, res: Response) => {
         updatedAt: new Date()
       }).returning();
       
+      // ACTIVITY TRACKING: Track goal creation
+      try {
+        const activityData = {
+          userId: userId,
+          activityType: 'goal_create',
+          description: `Created development goal: ${goal.title}`,
+          metadata: {
+            goalId: goal.id,
+            goalTitle: goal.title,
+            planId: goal.planId,
+            planTitle: plan.title,
+            priority: goal.priority,
+            status: goal.status,
+            targetDate: goal.targetDate,
+            skillId: goalData.skillId,
+            competencyId: goalData.competencyId
+          },
+          duration: 0,
+          sourceSystem: 'development_goal'
+        };
+        
+        const createdActivity = await storage.createUserActivity(activityData);
+        await storage.addToAIProcessingQueue(userId, createdActivity.id);
+        
+        console.log(`[Activity Tracking] Goal creation activity created for user ${userId}, goal ${goal.id}`);
+      } catch (activityError) {
+        console.error("[Activity Tracking] Error creating goal creation activity:", activityError);
+      }
+      
       return res.status(201).json({
         success: true,
         data: goal
@@ -355,6 +384,29 @@ goalsRouter.post("/", requireAuth, async (req: Request, res: Response) => {
       `);
       
       const goal = result.rows[0];
+      
+      // ACTIVITY TRACKING: Track goal creation (standalone table path)
+      try {
+        const activityData = {
+          userId: userId,
+          activityType: 'goal_create',
+          description: `Created development goal: ${goal.title}`,
+          metadata: {
+            goalId: goal.id,
+            goalTitle: goal.title,
+            isStandaloneGoal: true
+          },
+          duration: 0,
+          sourceSystem: 'development_goal'
+        };
+        
+        const createdActivity = await storage.createUserActivity(activityData);
+        await storage.addToAIProcessingQueue(userId, createdActivity.id);
+        
+        console.log(`[Activity Tracking] Goal creation activity created for user ${userId}, goal ${goal.id} (standalone)`);
+      } catch (activityError) {
+        console.error("[Activity Tracking] Error creating goal creation activity:", activityError);
+      }
       
       return res.status(201).json({
         success: true,
