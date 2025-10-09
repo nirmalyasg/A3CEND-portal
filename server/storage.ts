@@ -16281,8 +16281,7 @@ Format your response as a structured JSON with the following fields:
         progress_contribution as "progressContribution",
         confidence_score as "confidenceScore",
         ai_insights as "aiInsights",
-        suggested_milestone as "suggestedMilestone",
-        mapping_source as "mappingSource"
+        suggested_milestone as "suggestedMilestone"
       FROM goal_activity_mappings
       WHERE activity_id = ANY(${activityIds})
     `;
@@ -16352,7 +16351,6 @@ Format your response as a structured JSON with the following fields:
             confidenceScore: mapping.confidenceScore,
             aiInsights: mapping.aiInsights,
             suggestedMilestone: mapping.suggestedMilestone,
-            mappingSource: mapping.mappingSource,
           };
         }),
       };
