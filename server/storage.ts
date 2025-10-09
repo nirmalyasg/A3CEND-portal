@@ -16383,6 +16383,7 @@ Format your response as a structured JSON with the following fields:
     console.log(`[Storage] Getting progress insights for user ${userId}`);
 
     // Get user's activities first
+    console.log(`[Storage] Fetching activity IDs for user ${userId}`);
     const userActivitiesIds = await db
       .select({ id: userActivities.id })
       .from(userActivities)
@@ -16429,15 +16430,17 @@ Format your response as a structured JSON with the following fields:
     }
 
     // Get goal details separately
-    const goalIds = [...new Set(mappingsWithInsights.map(m => m.goalId))];
+    const goalIds = [...new Set(mappingsWithInsights.map(m => m.goalId))].filter(id => id != null);
     const goalsMap = new Map();
     
+    console.log(`[Storage] Fetching ${goalIds.length} goal details`);
     if (goalIds.length > 0) {
       const goals = await db
         .select({ id: developmentGoals.id, title: developmentGoals.title })
         .from(developmentGoals)
-        .where(sql`${developmentGoals.id} IN (${sql.join(goalIds.map(id => sql`${id}`), sql`, `)})`);
+        .where(inArray(developmentGoals.id, goalIds));
       
+      console.log(`[Storage] Retrieved ${goals.length} goals`);
       for (const goal of goals) {
         goalsMap.set(goal.id, goal);
       }
