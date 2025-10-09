@@ -526,32 +526,16 @@ export default function ActivitiesPage() {
                                         </div>
                                       </div>
                                       
-                                      <div className="grid grid-cols-3 gap-3 mb-3">
+                                      <div className="grid grid-cols-2 gap-3 mb-3">
                                         <div className="text-center bg-white rounded p-2">
                                           <div className="text-sm font-bold text-blue-600">{mapping.relevanceScore}%</div>
                                           <div className="text-xs text-gray-500">Relevance</div>
-                                        </div>
-                                        <div className="text-center bg-white rounded p-2">
-                                          <div className="text-sm font-bold text-purple-600">{mapping.confidenceScore}%</div>
-                                          <div className="text-xs text-gray-500">Confidence</div>
                                         </div>
                                         <div className="text-center bg-white rounded p-2">
                                           <div className="text-sm font-bold text-orange-600">{mapping.goalProgress}%</div>
                                           <div className="text-xs text-gray-500">Goal Progress</div>
                                         </div>
                                       </div>
-
-                                      {mapping.aiInsights && (
-                                        <div className="bg-white/60 border border-blue-200 rounded p-3">
-                                          <div className="flex items-start space-x-2">
-                                            <Lightbulb className="h-4 w-4 text-yellow-600 mt-0.5" />
-                                            <div>
-                                              <div className="text-sm font-medium text-blue-800 mb-1">AI Connection Insight:</div>
-                                              <p className="text-sm text-blue-700">{mapping.aiInsights}</p>
-                                            </div>
-                                          </div>
-                                        </div>
-                                      )}
 
                                       {mapping.suggestedMilestone && (
                                         <div className="bg-yellow-50 border border-yellow-200 rounded p-3 mt-2">
