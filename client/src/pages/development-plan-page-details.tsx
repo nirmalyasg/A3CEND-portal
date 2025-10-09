@@ -796,7 +796,7 @@ export default function DevelopmentPlanDetailsPage() {
                             {goal.priority && goal.priority.charAt(0).toUpperCase() +
                               goal.priority.slice(1)}
                           </Badge>
-                          <Link href={`/goal/${goal.id}`}>
+                          <Link to={`/goal/${goal.id}`}>
                             <Button
                               variant="ghost"
                               size="icon"
