@@ -180,16 +180,23 @@ router.put("/courses/:id", async (req, res) => {
       completedAt: z.coerce.date().nullable().optional(),
     }).parse(req.body);
     
+    // Map progressPercentage to progress for database compatibility
+    const dbEnrollmentData: any = {
+      ...enrollmentData,
+      progress: enrollmentData.progressPercentage, // Map to DB column name
+    };
+    delete dbEnrollmentData.progressPercentage; // Remove the mapped field
+    
     // Update enrollment
-    const updatedEnrollment = await storage.updateCourseEnrollment(enrollmentId, enrollmentData);
+    const updatedEnrollment = await storage.updateCourseEnrollment(enrollmentId, dbEnrollmentData);
     
     // ACTIVITY TRACKING: Check if course was just completed using final persisted state
     const wasCompleted = currentEnrollment.status === 'completed' || 
-                        currentEnrollment.progressPercentage === 100 ||
+                        currentEnrollment.progress === 100 ||
                         currentEnrollment.completedAt !== null;
     
     const isNowCompleted = updatedEnrollment.status === 'completed' || 
-                          updatedEnrollment.progressPercentage === 100 ||
+                          updatedEnrollment.progress === 100 ||
                           updatedEnrollment.completedAt !== null;
     
     // Track course completion activity
@@ -215,7 +222,7 @@ router.put("/courses/:id", async (req, res) => {
             courseId: currentEnrollment.courseId,
             courseTitle: course?.title,
             enrollmentId: enrollmentId,
-            finalProgress: updatedEnrollment.progressPercentage,
+            finalProgress: updatedEnrollment.progress,
             completionStatus: updatedEnrollment.status,
             completedAt: updatedEnrollment.completedAt,
             duration: course?.duration,
