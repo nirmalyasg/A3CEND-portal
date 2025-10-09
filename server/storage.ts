@@ -16299,14 +16299,14 @@ Format your response as a structured JSON with the following fields:
       .where(eq(userActivities.userId, userId));
     const totalActivitiesCount = allActivities.length;
 
-    // Get AI processed activities count
+    // Get AI processed activities count  
     const aiProcessedActivities = await db
       .select({ id: userActivities.id })
       .from(userActivities)
       .where(
         and(
           eq(userActivities.userId, userId),
-          eq(userActivities.isAIProcessed, true)
+          eq(userActivities.isProcessedByAI, true)
         )
       );
     const aiProcessedCount = aiProcessedActivities.length;
@@ -16403,18 +16403,30 @@ Format your response as a structured JSON with the following fields:
       };
     }
 
-    // Get recent AI insights from activity mappings WITHOUT joins
-    const mappingsWithInsights = await db
-      .select()
-      .from(goalActivityMappings)
-      .where(
-        and(
-          sql`${goalActivityMappings.activityId} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`,
-          not(isNull(goalActivityMappings.aiInsights)),
-        ),
-      )
-      .orderBy(desc(goalActivityMappings.createdAt))
-      .limit(10);
+    // Get recent AI insights from activity mappings - use raw SQL with manual array construction
+    let mappingsWithInsights: any[] = [];
+    
+    if (activityIds.length > 0) {
+      const activityIdsList = activityIds.join(',');
+      const mappingsQuery = sql.raw(`
+        SELECT 
+          id,
+          goal_id as "goalId",
+          activity_id as "activityId",
+          ai_insights as "aiInsights",
+          suggested_milestone as "suggestedMilestone",
+          confidence_score as "confidenceScore",
+          created_at as "createdAt"
+        FROM goal_activity_mappings
+        WHERE activity_id = ANY(ARRAY[${activityIdsList}]::int[])
+          AND ai_insights IS NOT NULL
+        ORDER BY created_at DESC
+        LIMIT 10
+      `);
+      
+      const mappingsResult = await db.execute(mappingsQuery);
+      mappingsWithInsights = mappingsResult.rows as any[];
+    }
 
     // Get goal details separately
     const goalIds = [...new Set(mappingsWithInsights.map(m => m.goalId))];
