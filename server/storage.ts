@@ -16250,7 +16250,7 @@ Format your response as a structured JSON with the following fields:
         id: userActivities.id,
         activityType: userActivities.activityType,
         description: userActivities.description,
-        metadata: userActivities.metadata,
+        duration: userActivities.duration,
         timestamp: userActivities.timestamp,
         isAIProcessed: userActivities.isAIProcessed,
         aiInsights: userActivities.aiInsights,
@@ -16291,6 +16291,24 @@ Format your response as a structured JSON with the following fields:
       .orderBy(desc(userActivities.timestamp))
       .limit(limit);
 
+    // Fetch metadata separately to avoid Drizzle JSON parsing issues with LEFT JOINs
+    const activityIds = activities.map(a => a.id).filter(Boolean);
+    const metadataMap = new Map<number, any>();
+    
+    if (activityIds.length > 0) {
+      const activitiesWithMetadata = await db
+        .select({
+          id: userActivities.id,
+          metadata: userActivities.metadata,
+        })
+        .from(userActivities)
+        .where(sql`${userActivities.id} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`);
+      
+      for (const activity of activitiesWithMetadata) {
+        metadataMap.set(activity.id, activity.metadata);
+      }
+    }
+
     // Group activities with their mappings
     const activitiesMap = new Map();
 
@@ -16300,7 +16318,8 @@ Format your response as a structured JSON with the following fields:
           id: row.id,
           activityType: row.activityType,
           description: row.description,
-          metadata: row.metadata,
+          metadata: metadataMap.get(row.id) || {},
+          duration: row.duration,
           timestamp: row.timestamp,
           isAIProcessed: row.isAIProcessed,
           aiInsights: row.aiInsights,
@@ -16341,14 +16360,15 @@ Format your response as a structured JSON with the following fields:
     const userPlans = await this.getDevelopmentPlansByUserId(userId);
 
     // Get total activity count
-    const totalActivitiesResult = await db
-      .select({ count: sql<number>`cast(count(*) as integer)` })
+    const allActivities = await db
+      .select({ id: userActivities.id })
       .from(userActivities)
       .where(eq(userActivities.userId, userId));
+    const totalActivitiesCount = allActivities.length;
 
     // Get AI processed activities count
-    const aiProcessedActivitiesResult = await db
-      .select({ count: sql<number>`cast(count(*) as integer)` })
+    const aiProcessedActivities = await db
+      .select({ id: userActivities.id })
       .from(userActivities)
       .where(
         and(
@@ -16356,16 +16376,18 @@ Format your response as a structured JSON with the following fields:
           eq(userActivities.isAIProcessed, true)
         )
       );
+    const aiProcessedCount = aiProcessedActivities.length;
 
     // Get total goal mappings count
-    const totalMappingsResult = await db
-      .select({ count: sql<number>`cast(count(*) as integer)` })
+    const goalMappingsResult = await db
+      .select({ id: goalActivityMappings.id })
       .from(goalActivityMappings)
       .innerJoin(
         userActivities,
         eq(goalActivityMappings.activityId, userActivities.id)
       )
       .where(eq(userActivities.userId, userId));
+    const totalMappingsCount = goalMappingsResult.length;
 
     // Calculate plan and goal statistics
     const planStats = {
@@ -16412,9 +16434,9 @@ Format your response as a structured JSON with the following fields:
       goalStats.total > 0 ? Math.round(totalGoalProgress / goalStats.total) : 0;
 
     return {
-      totalActivities: totalActivitiesResult[0]?.count || 0,
-      aiProcessedActivities: aiProcessedActivitiesResult[0]?.count || 0,
-      totalGoalMappings: totalMappingsResult[0]?.count || 0,
+      totalActivities: totalActivitiesCount,
+      aiProcessedActivities: aiProcessedCount,
+      totalGoalMappings: totalMappingsCount,
       planStats,
       goalStats,
       lastUpdated: new Date(),
@@ -16478,11 +16500,10 @@ Format your response as a structured JSON with the following fields:
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
-    const activityTypePattern = await db
+    const recentActivities = await db
       .select({
         activityType: userActivities.activityType,
-        count: sql<number>`cast(count(*) as integer)`,
-        lastActivity: sql<Date>`max(${userActivities.timestamp})`,
+        timestamp: userActivities.timestamp,
       })
       .from(userActivities)
       .where(
@@ -16490,9 +16511,30 @@ Format your response as a structured JSON with the following fields:
           eq(userActivities.userId, userId),
           gt(userActivities.timestamp, thirtyDaysAgo)
         )
-      )
-      .groupBy(userActivities.activityType)
-      .orderBy(desc(sql`cast(count(*) as integer)`));
+      );
+
+    // Group by activity type and count
+    const activityTypeMap = new Map<string, {count: number, lastActivity: Date}>();
+    for (const activity of recentActivities) {
+      const existing = activityTypeMap.get(activity.activityType);
+      if (!existing) {
+        activityTypeMap.set(activity.activityType, {
+          count: 1,
+          lastActivity: activity.timestamp
+        });
+      } else {
+        existing.count++;
+        if (activity.timestamp > existing.lastActivity) {
+          existing.lastActivity = activity.timestamp;
+        }
+      }
+    }
+
+    const activityTypePattern = Array.from(activityTypeMap.entries()).map(([activityType, data]) => ({
+      activityType,
+      count: data.count,
+      lastActivity: data.lastActivity
+    })).sort((a, b) => b.count - a.count);
 
     return {
       recentAIInsights: recentInsights,
