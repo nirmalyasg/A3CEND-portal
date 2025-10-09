@@ -959,4 +959,346 @@ router.post("/process-pending-activities", requireAuth, async (req, res) => {
   }
 });
 
+// ===============================
+// HISTORICAL DATA BACKFILL
+// ===============================
+
+// Backfill historical activities from all completed items
+router.post("/backfill-historical-activities", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const userType = req.user?.userType;
+    
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    // Only allow admin or the user themselves to backfill
+    const { targetUserId } = req.body;
+    const effectiveUserId = targetUserId || userId;
+    
+    if (effectiveUserId !== userId && userType !== 'admin' && userType !== 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. You can only backfill your own activities."
+      });
+    }
+
+    console.log(`[Activity Backfill] Starting backfill for user ${effectiveUserId}`);
+    
+    const { db } = await import('../db');
+    const { 
+      courseEnrollments, 
+      webinarEnrollments, 
+      assessmentAssignments,
+      coachingSessions,
+      roleplaySession,
+      developmentGoals,
+      hrmsProfiles
+    } = await import('@shared/schema');
+    const { eq, and, isNotNull } = await import('drizzle-orm');
+    
+    const results = {
+      courses: 0,
+      webinars: 0,
+      assessments: 0,
+      coachingSessions: 0,
+      aiScenarios: 0,
+      goals: 0,
+      errors: [] as any[]
+    };
+
+    // Get employee ID for course/webinar lookups
+    let employeeId = null;
+    try {
+      const employee = await storage.getEmployeeByUserId(effectiveUserId);
+      employeeId = employee?.employeeId;
+    } catch (err) {
+      console.log('[Activity Backfill] Could not fetch employee ID:', err);
+    }
+
+    // 1. Backfill course completions
+    if (employeeId) {
+      try {
+        const completedCourses = await db
+          .select()
+          .from(courseEnrollments)
+          .where(
+            and(
+              eq(courseEnrollments.employeeId, employeeId),
+              eq(courseEnrollments.status, 'completed')
+            )
+          );
+
+        for (const enrollment of completedCourses) {
+          try {
+            const course = await storage.getCourseById(enrollment.courseId);
+            const activityData = {
+              userId: effectiveUserId,
+              activityType: 'course_completion' as const,
+              description: `Completed course: ${course?.title || 'Unknown Course'}`,
+              metadata: {
+                courseId: enrollment.courseId,
+                courseTitle: course?.title,
+                enrollmentId: enrollment.id,
+                finalProgress: enrollment.progress,
+                completedAt: enrollment.completedAt,
+                backfilled: true
+              },
+              duration: 0,
+              sourceSystem: 'course_enrollment',
+              timestamp: enrollment.completedAt || enrollment.updatedAt || new Date()
+            };
+
+            await storage.createUserActivity(activityData);
+            results.courses++;
+          } catch (err) {
+            results.errors.push({ type: 'course', id: enrollment.id, error: String(err) });
+          }
+        }
+      } catch (err) {
+        console.error('[Activity Backfill] Error backfilling courses:', err);
+      }
+    }
+
+    // 2. Backfill webinar completions
+    if (employeeId) {
+      try {
+        const completedWebinars = await db
+          .select()
+          .from(webinarEnrollments)
+          .where(
+            and(
+              eq(webinarEnrollments.employeeId, employeeId),
+              eq(webinarEnrollments.attendanceStatus, 'attended')
+            )
+          );
+
+        for (const enrollment of completedWebinars) {
+          try {
+            const webinar = await storage.getWebinarById(enrollment.webinarId);
+            const activityData = {
+              userId: effectiveUserId,
+              activityType: 'webinar_attend' as const,
+              description: `Attended webinar: ${webinar?.title || 'Unknown Webinar'}`,
+              metadata: {
+                webinarId: enrollment.webinarId,
+                webinarTitle: webinar?.title,
+                enrollmentId: enrollment.id,
+                attendanceStatus: enrollment.attendanceStatus,
+                backfilled: true
+              },
+              duration: webinar?.duration || 0,
+              sourceSystem: 'webinar_enrollment',
+              timestamp: enrollment.updatedAt || new Date()
+            };
+
+            await storage.createUserActivity(activityData);
+            results.webinars++;
+          } catch (err) {
+            results.errors.push({ type: 'webinar', id: enrollment.id, error: String(err) });
+          }
+        }
+      } catch (err) {
+        console.error('[Activity Backfill] Error backfilling webinars:', err);
+      }
+    }
+
+    // 3. Backfill assessment completions
+    try {
+      const completedAssessments = await db
+        .select()
+        .from(assessmentAssignments)
+        .where(
+          and(
+            eq(assessmentAssignments.assignedToUserId, effectiveUserId),
+            eq(assessmentAssignments.status, 'completed')
+          )
+        );
+
+      for (const assignment of completedAssessments) {
+        try {
+          const assessment = await storage.getAssessmentById(assignment.assessmentId);
+          const activityData = {
+            userId: effectiveUserId,
+            activityType: 'assessment_completion' as const,
+            description: `Completed assessment: ${assessment?.title || 'Unknown Assessment'}`,
+            metadata: {
+              assessmentId: assignment.assessmentId,
+              assessmentTitle: assessment?.title,
+              assessmentAssignmentId: assignment.id,
+              completedAt: assignment.completedAt,
+              backfilled: true
+            },
+            duration: 0,
+            sourceSystem: 'assessment_360',
+            timestamp: assignment.completedAt || assignment.updatedAt || new Date()
+          };
+
+          await storage.createUserActivity(activityData);
+          results.assessments++;
+        } catch (err) {
+          results.errors.push({ type: 'assessment', id: assignment.id, error: String(err) });
+        }
+      }
+    } catch (err) {
+      console.error('[Activity Backfill] Error backfilling assessments:', err);
+    }
+
+    // 4. Backfill coaching session completions
+    try {
+      const completedSessions = await db
+        .select()
+        .from(coachingSessions)
+        .where(
+          and(
+            eq(coachingSessions.userId, effectiveUserId),
+            eq(coachingSessions.status, 'completed')
+          )
+        );
+
+      for (const session of completedSessions) {
+        try {
+          const coach = await storage.getCoachById(session.coachId);
+          const activityData = {
+            userId: effectiveUserId,
+            activityType: 'coaching_session_complete' as const,
+            description: `Completed coaching session with ${coach?.name || 'coach'}`,
+            metadata: {
+              sessionId: session.id,
+              coachId: session.coachId,
+              coachName: coach?.name,
+              topic: session.topic,
+              duration: session.duration,
+              scheduledAt: session.scheduledAt,
+              backfilled: true
+            },
+            duration: session.duration || 0,
+            sourceSystem: 'coaching_session',
+            timestamp: session.updatedAt || new Date()
+          };
+
+          await storage.createUserActivity(activityData);
+          results.coachingSessions++;
+        } catch (err) {
+          results.errors.push({ type: 'coaching_session', id: session.id, error: String(err) });
+        }
+      }
+    } catch (err) {
+      console.error('[Activity Backfill] Error backfilling coaching sessions:', err);
+    }
+
+    // 5. Backfill AI scenario completions
+    try {
+      const completedScenarios = await db
+        .select()
+        .from(roleplaySession)
+        .where(eq(roleplaySession.userId, effectiveUserId));
+
+      for (const session of completedScenarios) {
+        try {
+          const activityData = {
+            userId: effectiveUserId,
+            activityType: 'ai_scenario_complete' as const,
+            description: `Completed AI roleplay session`,
+            metadata: {
+              roleplaySessionId: session.id,
+              avatarId: session.avatarId,
+              knowledgeId: session.knowledgeId,
+              duration: session.duration,
+              backfilled: true
+            },
+            duration: session.duration || 0,
+            sourceSystem: 'ai_roleplay',
+            timestamp: session.endTime || session.startTime || new Date()
+          };
+
+          await storage.createUserActivity(activityData);
+          results.aiScenarios++;
+        } catch (err) {
+          results.errors.push({ type: 'ai_scenario', id: session.id, error: String(err) });
+        }
+      }
+    } catch (err) {
+      console.error('[Activity Backfill] Error backfilling AI scenarios:', err);
+    }
+
+    // 6. Backfill goal creations
+    try {
+      const userPlans = await storage.getDevelopmentPlansByUserId(effectiveUserId);
+      const userGoals = userPlans.flatMap(plan => plan.goals || []);
+
+      for (const goal of userGoals) {
+        try {
+          const plan = userPlans.find(p => p.id === goal.planId);
+          const activityData = {
+            userId: effectiveUserId,
+            activityType: 'goal_create' as const,
+            description: `Created development goal: ${goal.title}`,
+            metadata: {
+              goalId: goal.id,
+              goalTitle: goal.title,
+              planId: goal.planId,
+              planTitle: plan?.title,
+              priority: goal.priority,
+              backfilled: true
+            },
+            duration: 0,
+            sourceSystem: 'development_goal',
+            timestamp: goal.createdAt || new Date()
+          };
+
+          await storage.createUserActivity(activityData);
+          results.goals++;
+        } catch (err) {
+          results.errors.push({ type: 'goal', id: goal.id, error: String(err) });
+        }
+      }
+    } catch (err) {
+      console.error('[Activity Backfill] Error backfilling goals:', err);
+    }
+
+    console.log(`[Activity Backfill] Completed for user ${effectiveUserId}:`, results);
+
+    // Queue all newly created activities for AI processing
+    const totalActivities = results.courses + results.webinars + results.assessments + results.coachingSessions + results.aiScenarios + results.goals;
+    if (totalActivities > 0) {
+      try {
+        console.log(`[Activity Backfill] Queueing ${totalActivities} activities for AI processing`);
+        await processActivityQueue();
+        console.log(`[Activity Backfill] Successfully queued activities for AI processing`);
+      } catch (queueError) {
+        console.error('[Activity Backfill] Error queueing activities for AI processing:', queueError);
+        // Don't fail the backfill if queueing fails - activities are created
+      }
+    }
+
+    res.json({
+      success: true,
+      data: {
+        summary: {
+          courses: results.courses,
+          webinars: results.webinars,
+          assessments: results.assessments,
+          coachingSessions: results.coachingSessions,
+          aiScenarios: results.aiScenarios,
+          goals: results.goals,
+          totalActivities,
+          errors: results.errors.length
+        },
+        errors: results.errors
+      },
+      message: `Successfully backfilled ${totalActivities} historical activities and queued them for AI processing`
+    });
+
+  } catch (error) {
+    console.error("[Activity Backfill] Error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to backfill historical activities",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
 export const activityTrackingRouter = router;
