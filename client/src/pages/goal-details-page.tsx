@@ -58,11 +58,28 @@ const ACTIVITY_CONFIGS: Record<string, { icon: any; color: string; label: string
 };
 
 export default function GoalDetailsPage() {
-  const { goalId } = useParams();
+  const params = useParams();
+  const goalId = params.goalId;
   const { user } = useAuth();
 
+  console.log('[Goal Details] Page loaded with goalId:', goalId);
+  console.log('[Goal Details] Full params:', params);
+  console.log('[Goal Details] User:', user);
+
+  // Simple render test
+  if (!goalId) {
+    return (
+      <ModernDashboardLayout userType={user?.userType || "learner"}>
+        <div className="p-8">
+          <h1 className="text-2xl font-bold text-red-600">ERROR: No goal ID found in URL</h1>
+          <p>Params: {JSON.stringify(params)}</p>
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+
   // Fetch goal details
-  const { data: goalResponse, isLoading: isLoadingGoal } = useQuery<{ success: boolean; data: GoalDetails }>({
+  const { data: goalResponse, isLoading: isLoadingGoal, error: goalError } = useQuery<{ success: boolean; data: GoalDetails }>({
     queryKey: [`/api/activity-tracking/goals/${goalId}/details`],
     enabled: !!goalId,
   });
@@ -75,6 +92,10 @@ export default function GoalDetailsPage() {
     queryKey: [`/api/activity-tracking/goals/${goalId}/activities`],
     enabled: !!goalId,
   });
+
+  console.log('[Goal Details] Goal response:', goalResponse);
+  console.log('[Goal Details] Goal error:', goalError);
+  console.log('[Goal Details] Loading:', isLoadingGoal);
 
   const goal = goalResponse?.data;
   const activitiesData = activitiesResponse?.data;

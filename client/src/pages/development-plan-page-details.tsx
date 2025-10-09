@@ -38,7 +38,8 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SessionNote } from "@shared/schema";
 import { getInitials } from "@/lib/utils";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { Link } from "wouter";
 import { Progress } from "@/components/ui/progress";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Type definitions based on shared schema
@@ -796,6 +797,15 @@ export default function DevelopmentPlanDetailsPage() {
                             {goal.priority && goal.priority.charAt(0).toUpperCase() +
                               goal.priority.slice(1)}
                           </Badge>
+                          <Link href={`/goal/${goal.id}`}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="View Goal Details"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </Link>
                           <Button
                             variant="ghost"
                             size="icon"
