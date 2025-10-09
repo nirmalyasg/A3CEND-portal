@@ -1190,6 +1190,8 @@ router.post("/backfill-historical-activities", requireAuth, async (req, res) => 
 
     // 5. Backfill AI scenario completions
     try {
+      const { transcripts } = await import('@shared/schema');
+      
       const completedScenarios = await db
         .select()
         .from(roleplaySession)
@@ -1200,15 +1202,37 @@ router.post("/backfill-historical-activities", requireAuth, async (req, res) => 
           // Extract avatar name from avatarId (e.g., "Graham_ProfessionalLook_public" -> "Graham")
           const avatarName = session.avatarId?.split('_')[0] || 'Unknown Avatar';
           
+          // Try to get scenario context from transcripts
+          let scenarioContext = null;
+          try {
+            const transcript = await db
+              .select()
+              .from(transcripts)
+              .where(eq(transcripts.sessionId, session.id.toString()))
+              .limit(1);
+            
+            if (transcript.length > 0 && transcript[0].context) {
+              scenarioContext = transcript[0].context;
+            }
+          } catch (err) {
+            console.log('[Backfill] Could not fetch transcript for session', session.id);
+          }
+          
+          // Create description with scenario context if available
+          const description = scenarioContext 
+            ? `AI Roleplay with ${avatarName}: ${scenarioContext.length > 80 ? scenarioContext.substring(0, 77) + '...' : scenarioContext}`
+            : `Completed AI roleplay session with ${avatarName}`;
+          
           const activityData = {
             userId: effectiveUserId,
             activityType: 'ai_scenario_complete' as const,
-            description: `Completed AI roleplay session with ${avatarName}`,
+            description: description,
             metadata: {
               roleplaySessionId: session.id,
               avatarId: session.avatarId,
               avatarName: avatarName,
               knowledgeId: session.knowledgeId,
+              scenarioContext: scenarioContext,
               duration: session.duration,
               backfilled: true
             },
