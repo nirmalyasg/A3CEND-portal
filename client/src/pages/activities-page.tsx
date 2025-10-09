@@ -801,45 +801,47 @@ export default function ActivitiesPage() {
           {/* AI Processing Tab */}
           <TabsContent value="ai-processing" className="space-y-6">
             {/* Historical Data Backfill */}
-            {analytics && analytics.totalActivities === 0 && (
-              <Card className="border-dashed border-2 border-blue-200 bg-blue-50">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold text-blue-900 mb-2">
-                        <Activity className="h-5 w-5 inline mr-2" />
-                        Load Historical Activities
-                      </h3>
-                      <p className="text-sm text-blue-700 mb-3">
-                        Import all your past completions (courses, assessments, coaching sessions, AI scenarios) to get a complete activity timeline.
-                      </p>
-                      <div className="text-xs text-blue-600">
-                        This will create activity records for all your historical completions and queue them for AI processing.
-                      </div>
-                    </div>
-                    <Button
-                      onClick={() => backfillMutation.mutate()}
-                      disabled={backfillMutation.isPending}
-                      size="lg"
-                      className="ml-4 bg-blue-600 hover:bg-blue-700"
-                      data-testid="button-backfill-activities"
-                    >
-                      {backfillMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                          Loading...
-                        </>
+            <Card className="border-dashed border-2 border-blue-200 bg-blue-50">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-blue-900 mb-2">
+                      <Activity className="h-5 w-5 inline mr-2" />
+                      Load Historical Activities
+                    </h3>
+                    <p className="text-sm text-blue-700 mb-3">
+                      Import all your past completions (courses, assessments, coaching sessions, AI scenarios, webinars, goals) to ensure a complete activity timeline.
+                    </p>
+                    <div className="text-xs text-blue-600">
+                      {analytics && analytics.totalActivities > 0 ? (
+                        <span>You have {analytics.totalActivities} activities tracked. Backfilling will add any missing historical completions.</span>
                       ) : (
-                        <>
-                          <Activity className="h-5 w-5 mr-2" />
-                          Load Historical Data
-                        </>
+                        <span>This will create activity records for all your historical completions and queue them for AI processing.</span>
                       )}
-                    </Button>
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            )}
+                  <Button
+                    onClick={() => backfillMutation.mutate()}
+                    disabled={backfillMutation.isPending}
+                    size="lg"
+                    className="ml-4 bg-blue-600 hover:bg-blue-700"
+                    data-testid="button-backfill-activities"
+                  >
+                    {backfillMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                        Loading...
+                      </>
+                    ) : (
+                      <>
+                        <Activity className="h-5 w-5 mr-2" />
+                        Load Historical Data
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
 
             {/* AI Processing Trigger */}
             <Card className="border-dashed border-2 border-orange-200 bg-orange-50">
