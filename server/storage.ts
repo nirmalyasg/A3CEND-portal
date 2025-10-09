@@ -16439,33 +16439,66 @@ Format your response as a structured JSON with the following fields:
   async getUserProgressInsights(userId: number): Promise<any> {
     console.log(`[Storage] Getting progress insights for user ${userId}`);
 
-    // Get recent AI insights from activity mappings
-    const recentInsights = await db
-      .select({
-        goalId: goalActivityMappings.goalId,
-        goalTitle: developmentGoals.title,
-        aiInsights: goalActivityMappings.aiInsights,
-        suggestedMilestone: goalActivityMappings.suggestedMilestone,
-        confidenceScore: goalActivityMappings.confidenceScore,
-        timestamp: goalActivityMappings.createdAt,
-      })
+    // Get user's activities first
+    const userActivitiesIds = await db
+      .select({ id: userActivities.id })
+      .from(userActivities)
+      .where(eq(userActivities.userId, userId));
+
+    const activityIds = userActivitiesIds.map(a => a.id);
+
+    if (activityIds.length === 0) {
+      return {
+        recentInsights: [],
+        goalsNeedingAttention: [],
+        activityPatterns: {
+          totalActivities: 0,
+          aiProcessedCount: 0,
+          activityTypes: {},
+        },
+        recommendations: [],
+      };
+    }
+
+    // Get recent AI insights from activity mappings WITHOUT joins
+    const mappingsWithInsights = await db
+      .select()
       .from(goalActivityMappings)
-      .innerJoin(
-        userActivities,
-        eq(goalActivityMappings.activityId, userActivities.id),
-      )
-      .innerJoin(
-        developmentGoals,
-        eq(goalActivityMappings.goalId, developmentGoals.id),
-      )
       .where(
         and(
-          eq(userActivities.userId, userId),
+          sql`${goalActivityMappings.activityId} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`,
           not(isNull(goalActivityMappings.aiInsights)),
         ),
       )
       .orderBy(desc(goalActivityMappings.createdAt))
       .limit(10);
+
+    // Get goal details separately
+    const goalIds = [...new Set(mappingsWithInsights.map(m => m.goalId))];
+    const goalsMap = new Map();
+    
+    if (goalIds.length > 0) {
+      const goals = await db
+        .select({ id: developmentGoals.id, title: developmentGoals.title })
+        .from(developmentGoals)
+        .where(sql`${developmentGoals.id} IN (${sql.join(goalIds.map(id => sql`${id}`), sql`, `)})`);
+      
+      for (const goal of goals) {
+        goalsMap.set(goal.id, goal);
+      }
+    }
+
+    const recentInsights = mappingsWithInsights.map(mapping => {
+      const goal = goalsMap.get(mapping.goalId);
+      return {
+        goalId: mapping.goalId,
+        goalTitle: goal?.title || null,
+        aiInsights: mapping.aiInsights,
+        suggestedMilestone: mapping.suggestedMilestone,
+        confidenceScore: mapping.confidenceScore,
+        timestamp: mapping.createdAt,
+      };
+    });
 
     // Get goals that need attention (low progress or stalled)
     const userPlans = await this.getDevelopmentPlansByUserId(userId);
