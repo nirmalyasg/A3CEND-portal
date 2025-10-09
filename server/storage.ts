@@ -16235,7 +16235,6 @@ Format your response as a structured JSON with the following fields:
 
   /**
    * Get user activities with their AI-generated goal mappings and progress contributions
-   * SIMPLIFIED VERSION - Start with basic activities, goal mappings optional
    */
   async getUserActivitiesWithProgress(
     userId: number,
@@ -16245,42 +16244,85 @@ Format your response as a structured JSON with the following fields:
       `[Storage] Getting ${limit} activities with progress for user ${userId}`,
     );
 
-    // Get activities with raw SQL - ONE simple query
+    // Get activities with their goal mappings using JOIN
     const activitiesQuery = sql`
       SELECT 
-        id,
-        activity_type as "activityType",
-        description,
-        metadata,
-        duration,
-        timestamp,
-        is_processed_by_ai as "isAIProcessed",
-        ai_insights as "aiInsights"
-      FROM user_activities
-      WHERE user_id = ${userId}
-      ORDER BY timestamp DESC
+        ua.id,
+        ua.activity_type as "activityType",
+        ua.description,
+        ua.metadata,
+        ua.duration,
+        ua.timestamp,
+        ua.is_processed_by_ai as "isAIProcessed",
+        ua.ai_insights as "aiInsights",
+        gam.id as "mappingId",
+        gam.goal_id as "goalId",
+        gam.relevance_score as "relevanceScore",
+        gam.progress_contribution as "progressContribution",
+        gam.confidence_score as "confidenceScore",
+        gam.ai_insights as "mappingAiInsights",
+        gam.suggested_milestone as "suggestedMilestone",
+        dg.title as "goalTitle",
+        dg.progress as "goalProgress",
+        dg.status as "goalStatus",
+        dg.development_plan_id as "planId",
+        dp.title as "planTitle"
+      FROM user_activities ua
+      LEFT JOIN goal_activity_mappings gam ON ua.id = gam.activity_id
+      LEFT JOIN development_goals dg ON gam.goal_id = dg.id
+      LEFT JOIN development_plans dp ON dg.development_plan_id = dp.id
+      WHERE ua.user_id = ${userId}
+      ORDER BY ua.timestamp DESC
       LIMIT ${limit}
     `;
     
     const activitiesResult = await db.execute(activitiesQuery);
-    const activities = activitiesResult.rows as any[];
+    const rows = activitiesResult.rows as any[];
 
-    if (activities.length === 0) {
+    if (rows.length === 0) {
       return [];
     }
 
-    // For now, just return activities WITHOUT goal mappings to test basic functionality
-    return activities.map(activity => ({
-      id: activity.id,
-      activityType: activity.activityType,
-      description: activity.description,
-      metadata: activity.metadata || {},
-      duration: activity.duration,
-      timestamp: activity.timestamp,
-      isAIProcessed: activity.isAIProcessed || false,
-      aiInsights: activity.aiInsights || null,
-      goalMappings: [], // Empty for now - will add mappings once basic display works
-    }));
+    // Group by activity ID and collect goal mappings
+    const activitiesMap = new Map<number, any>();
+    
+    for (const row of rows) {
+      if (!activitiesMap.has(row.id)) {
+        activitiesMap.set(row.id, {
+          id: row.id,
+          activityType: row.activityType,
+          description: row.description,
+          metadata: row.metadata || {},
+          duration: row.duration,
+          timestamp: row.timestamp,
+          isAIProcessed: row.isAIProcessed || false,
+          aiInsights: row.aiInsights || null,
+          goalMappings: []
+        });
+      }
+      
+      // Add goal mapping if it exists
+      if (row.mappingId && row.goalId) {
+        const activity = activitiesMap.get(row.id);
+        activity.goalMappings.push({
+          mappingId: row.mappingId,
+          goalId: row.goalId,
+          goalTitle: row.goalTitle,
+          goalProgress: row.goalProgress || 0,
+          goalStatus: row.goalStatus,
+          planId: row.planId,
+          planTitle: row.planTitle,
+          relevanceScore: row.relevanceScore || 0,
+          progressContribution: row.progressContribution || 0,
+          confidenceScore: row.confidenceScore || 0,
+          aiInsights: row.mappingAiInsights,
+          suggestedMilestone: row.suggestedMilestone,
+          mappingSource: 'ai_analysis'
+        });
+      }
+    }
+
+    return Array.from(activitiesMap.values());
   }
 
   /**

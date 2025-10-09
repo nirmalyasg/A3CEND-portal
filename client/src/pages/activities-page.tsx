@@ -496,19 +496,6 @@ export default function ActivitiesPage() {
                                   {formatTimestamp(activity.timestamp)}
                                 </div>
                               </div>
-                              
-                              {/* Activity AI Insights */}
-                              {activity.aiInsights && (
-                                <div className="bg-purple-50 border border-purple-200 rounded p-3 mb-3">
-                                  <div className="flex items-start space-x-2">
-                                    <Brain className="h-4 w-4 text-purple-600 mt-0.5" />
-                                    <div>
-                                      <div className="text-sm font-medium text-purple-800 mb-1">Activity AI Analysis:</div>
-                                      <p className="text-sm text-purple-700">{activity.aiInsights}</p>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
 
                               {/* Enhanced Goal Mappings with Progress Impact */}
                               {activity.goalMappings && activity.goalMappings.length > 0 && (
