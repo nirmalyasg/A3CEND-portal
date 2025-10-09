@@ -16235,7 +16235,7 @@ Format your response as a structured JSON with the following fields:
 
   /**
    * Get user activities with their AI-generated goal mappings and progress contributions
-   * SIMPLIFIED VERSION - Using only raw SQL to avoid Drizzle JSONB issues
+   * SIMPLIFIED VERSION - Start with basic activities, goal mappings optional
    */
   async getUserActivitiesWithProgress(
     userId: number,
@@ -16245,7 +16245,7 @@ Format your response as a structured JSON with the following fields:
       `[Storage] Getting ${limit} activities with progress for user ${userId}`,
     );
 
-    // Get activities with raw SQL
+    // Get activities with raw SQL - ONE simple query
     const activitiesQuery = sql`
       SELECT 
         id,
@@ -16269,92 +16269,18 @@ Format your response as a structured JSON with the following fields:
       return [];
     }
 
-    const activityIds = activities.map(a => a.id);
-
-    // Get mappings with raw SQL
-    const mappingsQuery = sql`
-      SELECT 
-        id,
-        activity_id as "activityId",
-        goal_id as "goalId",
-        relevance_score as "relevanceScore",
-        progress_contribution as "progressContribution",
-        confidence_score as "confidenceScore",
-        ai_insights as "aiInsights",
-        suggested_milestone as "suggestedMilestone"
-      FROM goal_activity_mappings
-      WHERE activity_id = ANY(${activityIds})
-    `;
-    
-    const mappingsResult = await db.execute(mappingsQuery);
-    const mappings = mappingsResult.rows as any[];
-
-    // Get unique goal IDs
-    const goalIds = [...new Set(mappings.map((m: any) => m.goalId).filter(Boolean))];
-    const goalsMap = new Map();
-
-    if (goalIds.length > 0) {
-      const goalsQuery = sql`
-        SELECT id, plan_id as "planId", title, progress, status
-        FROM development_goals
-        WHERE id = ANY(${goalIds})
-      `;
-      const goalsResult = await db.execute(goalsQuery);
-      for (const goal of goalsResult.rows as any[]) {
-        goalsMap.set(goal.id, goal);
-      }
-    }
-
-    // Get unique plan IDs
-    const planIds = [...new Set(Array.from(goalsMap.values()).map((g: any) => g.planId).filter(Boolean))];
-    const plansMap = new Map();
-
-    if (planIds.length > 0) {
-      const plansQuery = sql`
-        SELECT id, title
-        FROM development_plans
-        WHERE id = ANY(${planIds})
-      `;
-      const plansResult = await db.execute(plansQuery);
-      for (const plan of plansResult.rows as any[]) {
-        plansMap.set(plan.id, plan);
-      }
-    }
-
-    // Build final result
-    return activities.map(activity => {
-      const activityMappings = mappings.filter((m: any) => m.activityId === activity.id);
-      
-      return {
-        id: activity.id,
-        activityType: activity.activityType,
-        description: activity.description,
-        metadata: activity.metadata || {},
-        duration: activity.duration,
-        timestamp: activity.timestamp,
-        isAIProcessed: activity.isAIProcessed,
-        aiInsights: activity.aiInsights,
-        goalMappings: activityMappings.map((mapping: any) => {
-          const goal = goalsMap.get(mapping.goalId);
-          const plan = goal ? plansMap.get(goal.planId) : null;
-          
-          return {
-            mappingId: mapping.id,
-            goalId: mapping.goalId,
-            goalTitle: goal?.title || null,
-            goalProgress: goal?.progress || null,
-            goalStatus: goal?.status || null,
-            planId: plan?.id || null,
-            planTitle: plan?.title || null,
-            relevanceScore: mapping.relevanceScore,
-            progressContribution: mapping.progressContribution,
-            confidenceScore: mapping.confidenceScore,
-            aiInsights: mapping.aiInsights,
-            suggestedMilestone: mapping.suggestedMilestone,
-          };
-        }),
-      };
-    });
+    // For now, just return activities WITHOUT goal mappings to test basic functionality
+    return activities.map(activity => ({
+      id: activity.id,
+      activityType: activity.activityType,
+      description: activity.description,
+      metadata: activity.metadata || {},
+      duration: activity.duration,
+      timestamp: activity.timestamp,
+      isAIProcessed: activity.isAIProcessed || false,
+      aiInsights: activity.aiInsights || null,
+      goalMappings: [], // Empty for now - will add mappings once basic display works
+    }));
   }
 
   /**

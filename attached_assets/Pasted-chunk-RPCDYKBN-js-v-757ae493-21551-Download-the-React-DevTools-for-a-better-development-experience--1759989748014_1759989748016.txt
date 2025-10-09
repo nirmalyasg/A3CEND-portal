@@ -1,0 +1,51 @@
+chunk-RPCDYKBN.js?v=757ae493:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:92 Fetching /api/user
+queryClient.ts:112 Successfully fetched JSON from /api/user
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1037 /activities Object
+modern-dashboard-layout.tsx:1043 Object
+queryClient.ts:92 Fetching /api/activity-tracking/activities/with-progress
+queryClient.ts:92 Fetching /api/activity-tracking/progress/analytics
+queryClient.ts:92 Fetching /api/activity-tracking/progress/insights
+queryClient.ts:92 Fetching /api/activity-tracking/progress/plans-summary
+modern-dashboard-layout.tsx:1037 /activities Object
+modern-dashboard-layout.tsx:1043 Object
+api/activity-tracking/progress/insights:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+queryClient.ts:133 Error in query function for /api/activity-tracking/progress/insights: Error: 500: {"success":false,"message":"Failed to fetch progress insights","error":"Cannot convert undefined or null to object"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:106:7
+(anonymous) @ queryClient.ts:133
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1037 /activities Object
+api/activity-tracking/activities/with-progress:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+queryClient.ts:133 Error in query function for /api/activity-tracking/activities/with-progress: Error: 500: {"success":false,"message":"Failed to fetch activities with progress","error":"op ANY/ALL (array) requires array on right side"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:106:7
+(anonymous) @ queryClient.ts:133
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1037 /activities Object
+api/activity-tracking/progress/analytics:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+queryClient.ts:133 Error in query function for /api/activity-tracking/progress/analytics: Error: 500: {"success":false,"message":"Failed to fetch progress analytics","error":"syntax error at or near \"=\""}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:106:7
+(anonymous) @ queryClient.ts:133
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1037 /activities Object
+queryClient.ts:112 Successfully fetched JSON from /api/activity-tracking/progress/plans-summary
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:115 user modern dashboard Array(6)
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:298 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1037 /activities Object
