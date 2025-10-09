@@ -145,6 +145,7 @@ import { SessionFeedback } from "@/pages/Feedback";
 import AiAssistantPage from "@/pages/ai-assistant-page";
 import SimpleAICoachPage from "@/pages/simple-ai-coach";
 import DevelopmentPlanDetailsPage from "@/pages/development-plan-page-details";
+import GoalDetailsPage from "@/pages/goal-details-page";
 import ModernDashboardTest from "@/pages/modern-dashboard-test";
 import AdminAvatarScenarioPage from "@/pages/avatar-simulator/admin/scenarios-page";
 import TonesPage from "@/pages/avatar-simulator/admin/tones-page";
@@ -666,6 +667,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <DevelopmentPlanDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/goal/:goalId"
+        element={
+          <ProtectedRoute>
+            <GoalDetailsPage />
           </ProtectedRoute>
         }
       />

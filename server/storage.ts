@@ -16620,6 +16620,33 @@ Format your response as a structured JSON with the following fields:
   }
 
   /**
+   * Get activities linked to a specific goal
+   */
+  async getGoalLinkedActivities(goalId: number): Promise<any[]> {
+    console.log(`[Storage] Getting activities linked to goal ${goalId}`);
+
+    const activitiesQuery = sql`
+      SELECT 
+        ua.id,
+        ua.activity_type as "activityType",
+        ua.description,
+        ua.timestamp,
+        ua.duration,
+        ua.metadata,
+        gam.progress_contribution as "progressContribution",
+        gam.relevance_score as "relevanceScore",
+        gam.ai_insights as "aiInsights"
+      FROM goal_activity_mappings gam
+      INNER JOIN user_activities ua ON gam.activity_id = ua.id
+      WHERE gam.goal_id = ${goalId}
+      ORDER BY ua.timestamp DESC
+    `;
+    
+    const result = await db.execute(activitiesQuery);
+    return result.rows as any[];
+  }
+
+  /**
    * Get progress summary for all user's development plans
    */
   async getUserPlansProgressSummary(userId: number): Promise<any> {

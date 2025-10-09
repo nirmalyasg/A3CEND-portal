@@ -878,6 +878,105 @@ router.get("/progress/plans-summary", requireAuth, async (req, res) => {
 });
 
 // ===============================
+// GOAL DETAILS & LINKED ACTIVITIES
+// ===============================
+
+// Get goal details with plan information
+router.get("/goals/:goalId/details", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const goalId = Number(req.params.goalId);
+    if (isNaN(goalId)) {
+      return res.status(400).json({ success: false, message: "Invalid goal ID" });
+    }
+
+    // Get goal with plan information
+    const goal = await storage.getDevelopmentGoal(goalId);
+    if (!goal) {
+      return res.status(404).json({ success: false, message: "Goal not found" });
+    }
+
+    // Get the plan to verify ownership
+    const plan = await storage.getDevelopmentPlan(goal.planId);
+    if (!plan || plan.userId !== userId) {
+      return res.status(403).json({ success: false, message: "Access denied" });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        id: goal.id,
+        title: goal.title,
+        description: goal.description,
+        status: goal.status,
+        priority: goal.priority,
+        progress: goal.progress || 0,
+        targetDate: goal.targetDate,
+        planId: goal.planId,
+        planTitle: plan.title,
+        createdAt: goal.createdAt,
+      }
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching goal details:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch goal details",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Get activities linked to a specific goal
+router.get("/goals/:goalId/activities", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const goalId = Number(req.params.goalId);
+    if (isNaN(goalId)) {
+      return res.status(400).json({ success: false, message: "Invalid goal ID" });
+    }
+
+    // Verify goal ownership
+    const goal = await storage.getDevelopmentGoal(goalId);
+    if (!goal) {
+      return res.status(404).json({ success: false, message: "Goal not found" });
+    }
+
+    const plan = await storage.getDevelopmentPlan(goal.planId);
+    if (!plan || plan.userId !== userId) {
+      return res.status(403).json({ success: false, message: "Access denied" });
+    }
+
+    // Get activities linked to this goal
+    const linkedActivities = await storage.getGoalLinkedActivities(goalId);
+    
+    res.json({
+      success: true,
+      data: {
+        activities: linkedActivities,
+        totalContribution: linkedActivities.reduce((sum, a) => sum + (a.progressContribution || 0), 0),
+        activityCount: linkedActivities.length
+      }
+    });
+  } catch (error) {
+    console.error("[Activity Tracking] Error fetching goal activities:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch goal activities",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// ===============================
 // AI Processing Trigger (USER)
 // ===============================
 
