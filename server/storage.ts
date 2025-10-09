@@ -16254,7 +16254,7 @@ Format your response as a structured JSON with the following fields:
         metadata,
         duration,
         timestamp,
-        is_ai_processed as "isAIProcessed",
+        is_processed_by_ai as "isAIProcessed",
         ai_insights as "aiInsights"
       FROM user_activities
       WHERE user_id = ${userId}
