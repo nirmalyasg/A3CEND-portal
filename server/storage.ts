@@ -16244,110 +16244,100 @@ Format your response as a structured JSON with the following fields:
       `[Storage] Getting ${limit} activities with progress for user ${userId}`,
     );
 
-    const activities = await db
+    // Step 1: Get basic activities WITHOUT joins
+    const basicActivities = await db
       .select({
-        // Activity fields
         id: userActivities.id,
         activityType: userActivities.activityType,
         description: userActivities.description,
+        metadata: userActivities.metadata,
         duration: userActivities.duration,
         timestamp: userActivities.timestamp,
         isAIProcessed: userActivities.isAIProcessed,
         aiInsights: userActivities.aiInsights,
-
-        // Goal mapping fields (if exists)
-        mappingId: goalActivityMappings.id,
-        goalId: goalActivityMappings.goalId,
-        relevanceScore: goalActivityMappings.relevanceScore,
-        progressContribution: goalActivityMappings.progressContribution,
-        confidenceScore: goalActivityMappings.confidenceScore,
-        mappingAIInsights: goalActivityMappings.aiInsights,
-        suggestedMilestone: goalActivityMappings.suggestedMilestone,
-        mappingSource: goalActivityMappings.mappingSource,
-
-        // Goal details (if exists)
-        goalTitle: developmentGoals.title,
-        goalProgress: developmentGoals.progress,
-        goalStatus: developmentGoals.status,
-
-        // Plan details (if exists)
-        planId: developmentPlans.id,
-        planTitle: developmentPlans.title,
       })
       .from(userActivities)
-      .leftJoin(
-        goalActivityMappings,
-        eq(userActivities.id, goalActivityMappings.activityId),
-      )
-      .leftJoin(
-        developmentGoals,
-        eq(goalActivityMappings.goalId, developmentGoals.id),
-      )
-      .leftJoin(
-        developmentPlans,
-        eq(developmentGoals.planId, developmentPlans.id),
-      )
       .where(eq(userActivities.userId, userId))
       .orderBy(desc(userActivities.timestamp))
       .limit(limit);
 
-    // Fetch metadata separately to avoid Drizzle JSON parsing issues with LEFT JOINs
-    const activityIds = activities.map(a => a.id).filter(Boolean);
-    const metadataMap = new Map<number, any>();
+    if (basicActivities.length === 0) {
+      return [];
+    }
+
+    const activityIds = basicActivities.map(a => a.id);
+
+    // Step 2: Get all mappings for these activities
+    const mappings = await db
+      .select()
+      .from(goalActivityMappings)
+      .where(sql`${goalActivityMappings.activityId} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`);
+
+    // Step 3: Get all unique goal IDs from mappings
+    const goalIds = [...new Set(mappings.map(m => m.goalId).filter(Boolean))];
+    const goalsMap = new Map();
     
-    if (activityIds.length > 0) {
-      const activitiesWithMetadata = await db
-        .select({
-          id: userActivities.id,
-          metadata: userActivities.metadata,
-        })
-        .from(userActivities)
-        .where(sql`${userActivities.id} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`);
+    if (goalIds.length > 0) {
+      const goals = await db
+        .select()
+        .from(developmentGoals)
+        .where(sql`${developmentGoals.id} IN (${sql.join(goalIds.map(id => sql`${id}`), sql`, `)})`);
       
-      for (const activity of activitiesWithMetadata) {
-        metadataMap.set(activity.id, activity.metadata);
+      for (const goal of goals) {
+        goalsMap.set(goal.id, goal);
       }
     }
 
-    // Group activities with their mappings
-    const activitiesMap = new Map();
-
-    for (const row of activities) {
-      if (!activitiesMap.has(row.id)) {
-        activitiesMap.set(row.id, {
-          id: row.id,
-          activityType: row.activityType,
-          description: row.description,
-          metadata: metadataMap.get(row.id) || {},
-          duration: row.duration,
-          timestamp: row.timestamp,
-          isAIProcessed: row.isAIProcessed,
-          aiInsights: row.aiInsights,
-          goalMappings: [],
-        });
-      }
-
-      // Add goal mapping if exists
-      if (row.mappingId) {
-        activitiesMap.get(row.id).goalMappings.push({
-          mappingId: row.mappingId,
-          goalId: row.goalId,
-          goalTitle: row.goalTitle,
-          goalProgress: row.goalProgress,
-          goalStatus: row.goalStatus,
-          planId: row.planId,
-          planTitle: row.planTitle,
-          relevanceScore: row.relevanceScore,
-          progressContribution: row.progressContribution,
-          confidenceScore: row.confidenceScore,
-          aiInsights: row.mappingAIInsights,
-          suggestedMilestone: row.suggestedMilestone,
-          mappingSource: row.mappingSource,
-        });
+    // Step 4: Get all unique plan IDs from goals
+    const planIds = [...new Set(Array.from(goalsMap.values()).map((g: any) => g.planId).filter(Boolean))];
+    const plansMap = new Map();
+    
+    if (planIds.length > 0) {
+      const plans = await db
+        .select()
+        .from(developmentPlans)
+        .where(sql`${developmentPlans.id} IN (${sql.join(planIds.map(id => sql`${id}`), sql`, `)})`);
+      
+      for (const plan of plans) {
+        plansMap.set(plan.id, plan);
       }
     }
 
-    return Array.from(activitiesMap.values());
+    // Step 5: Build the result with mappings
+    return basicActivities.map(activity => {
+      const activityMappings = mappings.filter(m => m.activityId === activity.id);
+      
+      return {
+        id: activity.id,
+        activityType: activity.activityType,
+        description: activity.description,
+        metadata: activity.metadata || {},
+        duration: activity.duration,
+        timestamp: activity.timestamp,
+        isAIProcessed: activity.isAIProcessed,
+        aiInsights: activity.aiInsights,
+        goalMappings: activityMappings.map(mapping => {
+          const goal = goalsMap.get(mapping.goalId);
+          const plan = goal ? plansMap.get(goal.planId) : null;
+          
+          return {
+            mappingId: mapping.id,
+            goalId: mapping.goalId,
+            goalTitle: goal?.title || null,
+            goalProgress: goal?.progress || null,
+            goalStatus: goal?.status || null,
+            planId: plan?.id || null,
+            planTitle: plan?.title || null,
+            relevanceScore: mapping.relevanceScore,
+            progressContribution: mapping.progressContribution,
+            confidenceScore: mapping.confidenceScore,
+            aiInsights: mapping.aiInsights,
+            suggestedMilestone: mapping.suggestedMilestone,
+            mappingSource: mapping.mappingSource,
+          };
+        }),
+      };
+    });
   }
 
   /**
