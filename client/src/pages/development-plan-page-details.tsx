@@ -38,8 +38,7 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SessionNote } from "@shared/schema";
 import { getInitials } from "@/lib/utils";
-import { useNavigate, useParams } from "react-router-dom";
-import { Link } from "wouter";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 // Type definitions based on shared schema
