@@ -16265,21 +16265,19 @@ Format your response as a structured JSON with the following fields:
 
     const activityIds = basicActivities.map(a => a.id);
 
-    // Step 1.5: Get metadata and aiInsights separately to avoid Drizzle JSONB issues
-    const activitiesWithJsonb = await db
-      .select({
-        id: userActivities.id,
-        metadata: userActivities.metadata,
-        aiInsights: userActivities.aiInsights,
-      })
-      .from(userActivities)
-      .where(sql`${userActivities.id} IN (${sql.join(activityIds.map(id => sql`${id}`), sql`, `)})`);
+    // Step 1.5: Get metadata and aiInsights using RAW SQL to bypass Drizzle JSONB parsing issues
+    const jsonbQuery = sql`
+      SELECT id, metadata, ai_insights as "aiInsights"
+      FROM user_activities
+      WHERE id = ANY(${activityIds})
+    `;
+    const activitiesWithJsonb = await db.execute(jsonbQuery);
 
     const jsonbMap = new Map();
-    for (const activity of activitiesWithJsonb) {
-      jsonbMap.set(activity.id, {
-        metadata: activity.metadata,
-        aiInsights: activity.aiInsights,
+    for (const row of activitiesWithJsonb.rows) {
+      jsonbMap.set(row.id as number, {
+        metadata: row.metadata || {},
+        aiInsights: row.aiInsights,
       });
     }
 
