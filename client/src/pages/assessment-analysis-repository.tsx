@@ -884,23 +884,17 @@ export default function AssessmentAnalysisRepositoryPage() {
     window.open(`/micro-assessment/results/${assignmentId}`, "_blank");
   };
 
-  // Show loading state while documents are loading
-  if (isLoadingDocuments) {
-    return (
-      <ModernDashboardLayout>
+  return (
+    <ModernDashboardLayout>
+      {isLoadingDocuments ? (
         <div className="flex justify-center items-center h-96">
           <div className="flex flex-col items-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="mt-4 text-muted-foreground">Loading reports...</p>
           </div>
         </div>
-      </ModernDashboardLayout>
-    );
-  }
-
-  return (
-    <ModernDashboardLayout>
-      <div className="flex flex-col gap-6 p-4 md:p-8">
+      ) : (
+        <div className="flex flex-col gap-6 p-4 md:p-8">
         {/* Header Section */}
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-bold tracking-tight">
@@ -1260,9 +1254,11 @@ export default function AssessmentAnalysisRepositoryPage() {
           </CardContent>
         </Card>
       </div>
+      )}
 
       {/* Dialog for displaying full insights */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      {!isLoadingDocuments && (
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center">
@@ -1442,6 +1438,7 @@ export default function AssessmentAnalysisRepositoryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      )}
     </ModernDashboardLayout>
   );
 }
