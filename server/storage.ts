@@ -16265,12 +16265,12 @@ Format your response as a structured JSON with the following fields:
         dg.title as "goalTitle",
         dg.progress as "goalProgress",
         dg.status as "goalStatus",
-        dg.development_plan_id as "planId",
+        dg.plan_id as "planId",
         dp.title as "planTitle"
       FROM user_activities ua
       LEFT JOIN goal_activity_mappings gam ON ua.id = gam.activity_id
       LEFT JOIN development_goals dg ON gam.goal_id = dg.id
-      LEFT JOIN development_plans dp ON dg.development_plan_id = dp.id
+      LEFT JOIN development_plans dp ON dg.plan_id = dp.id
       WHERE ua.user_id = ${userId}
       ORDER BY ua.timestamp DESC
       LIMIT ${limit}
