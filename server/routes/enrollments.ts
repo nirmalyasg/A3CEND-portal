@@ -472,6 +472,20 @@ router.put("/webinars/:id", async (req, res) => {
         await storage.addToAIProcessingQueue(learnerUserId, createdActivity.id);
         
         console.log(`[Activity Tracking] Webinar completion activity created for learner ${learnerUserId}, webinar ${currentEnrollment.webinarId}`);
+
+        // Update learning path component progress for webinar completion
+        try {
+          const { updateLearningPathComponentCompletion } = await import('./content-progress');
+          await updateLearningPathComponentCompletion(
+            'webinar',
+            currentEnrollment.webinarId,
+            learnerUserId,
+            currentEnrollment.employeeId
+          );
+        } catch (lpError) {
+          console.error('Error updating learning path progress for webinar:', lpError);
+          // Don't fail the request if learning path update fails
+        }
       }
       
     } catch (activityError) {

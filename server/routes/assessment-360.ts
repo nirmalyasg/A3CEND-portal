@@ -408,6 +408,27 @@ assessment360Router.patch(
       console.log(
         `[360 Router] Assignment status updated successfully: ${updatedAssignment.status}`,
       );
+
+      // If completed, update learning path component progress
+      if (status === 'completed') {
+        try {
+          // Get employee ID from user
+          const employee = await storage.getEmployeeByUserId(userId);
+          if (employee && employee.employeeId) {
+            const { updateLearningPathComponentCompletion } = await import('./content-progress');
+            await updateLearningPathComponentCompletion(
+              'assessment',
+              updatedAssignment.assessmentId,
+              userId,
+              employee.employeeId
+            );
+          }
+        } catch (lpError) {
+          console.error('Error updating learning path progress for assessment:', lpError);
+          // Don't fail the request if learning path update fails
+        }
+      }
+
       res.json({ success: true, data: updatedAssignment });
     } catch (error) {
       console.error("Error updating assessment assignment status:", error);

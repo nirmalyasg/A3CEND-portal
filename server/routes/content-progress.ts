@@ -409,74 +409,93 @@ async function updateCourseProgress(courseId: number, employeeId: string, userId
           });
           console.log(`✅ Created course completion activity for user ${user.id}, course ${courseId}`);
 
-          // Update learning path component progress
-          // Find all learning paths that contain this course
-          const learningPathsWithCourse = await db
-            .select()
-            .from(learningPaths)
-            .innerJoin(
-              learningPathAssignments,
-              eq(learningPaths.id, learningPathAssignments.learningPathId)
-            )
-            .where(eq(learningPathAssignments.employeeId, employeeId));
-
-          for (const { learning_paths: path } of learningPathsWithCourse) {
-            // Check if this course is in the learning path components
-            const components = path.components as any;
-            if (components?.sequence && Array.isArray(components.sequence)) {
-              const hasCourse = components.sequence.some(
-                (comp: any) => comp.type === 'course' && comp.componentId === courseId
-              );
-
-              if (hasCourse) {
-                // Check if progress record exists
-                const [existingProgress] = await db
-                  .select()
-                  .from(learningPathComponentProgress)
-                  .where(
-                    and(
-                      eq(learningPathComponentProgress.learningPathId, path.id),
-                      eq(learningPathComponentProgress.userId, user.id),
-                      eq(learningPathComponentProgress.componentType, 'course'),
-                      eq(learningPathComponentProgress.componentId, String(courseId))
-                    )
-                  );
-
-                if (existingProgress) {
-                  // Update existing progress
-                  await db
-                    .update(learningPathComponentProgress)
-                    .set({
-                      completionStatus: 'completed',
-                      completedAt: new Date(),
-                      updatedAt: new Date(),
-                    })
-                    .where(eq(learningPathComponentProgress.id, existingProgress.id));
-                } else {
-                  // Create new progress record
-                  await db
-                    .insert(learningPathComponentProgress)
-                    .values({
-                      learningPathId: path.id,
-                      userId: user.id,
-                      componentType: 'course',
-                      componentId: String(courseId),
-                      completionStatus: 'completed',
-                      completedAt: new Date(),
-                      createdAt: new Date(),
-                      updatedAt: new Date(),
-                    });
-                }
-                console.log(`✅ Updated learning path ${path.id} component progress for course ${courseId}`);
-              }
-            }
-          }
+          // Update learning path component progress using reusable helper
+          await updateLearningPathComponentCompletion('course', courseId, user.id, employeeId);
         }
       }
     } catch (error) {
       console.error('Error creating course completion activity or updating learning path progress:', error);
       // Don't fail the whole operation if activity creation fails
     }
+  }
+}
+
+// Reusable helper function to update learning path component progress
+export async function updateLearningPathComponentCompletion(
+  componentType: 'course' | 'assessment' | 'webinar',
+  componentId: number,
+  userId: number,
+  employeeId: string
+) {
+  try {
+    const { db } = await import('../db');
+    const { learningPaths, learningPathAssignments, learningPathComponentProgress } = await import('@shared/schema');
+    const { eq, and } = await import('drizzle-orm');
+
+    // Find all learning paths assigned to this user that contain this component
+    const learningPathsWithComponent = await db
+      .select()
+      .from(learningPaths)
+      .innerJoin(
+        learningPathAssignments,
+        eq(learningPaths.id, learningPathAssignments.learningPathId)
+      )
+      .where(eq(learningPathAssignments.employeeId, employeeId));
+
+    for (const { learning_paths: path } of learningPathsWithComponent) {
+      // Check if this component is in the learning path
+      const components = path.components as any;
+      if (components?.sequence && Array.isArray(components.sequence)) {
+        const hasComponent = components.sequence.some(
+          (comp: any) => comp.type === componentType && comp.componentId === componentId
+        );
+
+        if (hasComponent) {
+          // Check if progress record exists
+          const [existingProgress] = await db
+            .select()
+            .from(learningPathComponentProgress)
+            .where(
+              and(
+                eq(learningPathComponentProgress.learningPathId, path.id),
+                eq(learningPathComponentProgress.userId, userId),
+                eq(learningPathComponentProgress.componentType, componentType),
+                eq(learningPathComponentProgress.componentId, String(componentId))
+              )
+            );
+
+          if (existingProgress) {
+            // Update existing progress
+            await db
+              .update(learningPathComponentProgress)
+              .set({
+                completionStatus: 'completed',
+                completedAt: new Date(),
+                updatedAt: new Date(),
+              })
+              .where(eq(learningPathComponentProgress.id, existingProgress.id));
+          } else {
+            // Create new progress record
+            await db
+              .insert(learningPathComponentProgress)
+              .values({
+                learningPathId: path.id,
+                userId: userId,
+                componentType: componentType,
+                componentId: String(componentId),
+                completionStatus: 'completed',
+                completedAt: new Date(),
+                createdAt: new Date(),
+                updatedAt: new Date(),
+              });
+          }
+          console.log(`✅ Updated learning path ${path.id} component progress for ${componentType} ${componentId}`);
+        }
+      }
+    }
+  } catch (error) {
+    console.error(`Error updating learning path progress for ${componentType} ${componentId}:`, error);
+    // Don't throw - this is a secondary operation that shouldn't break the main flow
   }
 }
 
