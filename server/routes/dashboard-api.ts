@@ -340,20 +340,59 @@ router.get(["/learning-paths/assigned", "/learning-paths-assigned"], requireAuth
       
       console.log(`Found ${result.rows?.length || 0} assigned learning paths for employee ${employeeId}`);
       
-      // Format the data to ensure it matches the expected structure
-      const formattedPaths = result.rows?.map(path => ({
-        id: path.id,
-        title: path.title,
-        description: path.description,
-        duration: path.duration || 0,
-        difficulty: path.difficulty || 'intermediate',
-        components: path.components || { sequence: [] },
-        status: path.status || 'in_progress',
-        progress: path.progress || 0,
-        assignedAt: path.assigned_at,
-        dueDate: path.due_date,
-        objectives: path.objectives
-      })) || [];
+      // Calculate progress for each learning path based on component completion
+      const formattedPaths = await Promise.all(result.rows?.map(async (path) => {
+        let calculatedProgress = 0;
+        
+        // Get component progress if components exist
+        if (path.components && path.components.sequence && Array.isArray(path.components.sequence)) {
+          const components = path.components.sequence;
+          const totalComponents = components.length;
+          
+          if (totalComponents > 0) {
+            // Get completion status for all components in this learning path
+            const progressResult = await db.execute(
+              sql`SELECT component_type, component_id, completion_status
+                  FROM learning_path_component_progress
+                  WHERE learning_path_id = ${path.id}
+                  AND user_id = ${userId}
+                  AND completion_status = 'completed'`
+            );
+            
+            const completedCount = progressResult.rows?.length || 0;
+            calculatedProgress = Math.round((completedCount / totalComponents) * 100);
+            
+            // Update the assignment table with calculated progress
+            if (calculatedProgress !== path.progress) {
+              await db.execute(
+                sql`UPDATE learning_path_assignments 
+                    SET progress = ${calculatedProgress},
+                        status = CASE 
+                          WHEN ${calculatedProgress} >= 100 THEN 'completed'
+                          WHEN ${calculatedProgress} > 0 THEN 'in_progress'
+                          ELSE status
+                        END
+                    WHERE learning_path_id = ${path.id} 
+                    AND employee_id = ${employeeId}`
+              );
+            }
+          }
+        }
+        
+        return {
+          id: path.id,
+          title: path.title,
+          description: path.description,
+          duration: path.duration || 0,
+          difficulty: path.difficulty || 'intermediate',
+          components: path.components || { sequence: [] },
+          status: calculatedProgress >= 100 ? 'completed' : (calculatedProgress > 0 ? 'in_progress' : path.status || 'in_progress'),
+          progress: calculatedProgress,
+          assignedAt: path.assigned_at,
+          dueDate: path.due_date,
+          objectives: path.objectives
+        };
+      }) || []);
       
       if (formattedPaths.length > 0) {
         console.log(`Example path data:`, formattedPaths[0]);

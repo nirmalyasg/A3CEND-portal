@@ -27,13 +27,7 @@ router.get("/content/:contentId", async (req, res) => {
       return res.status(400).json({ error: "Invalid content ID" });
     }
 
-    // Get employee by user ID
-    const employee = await storage.getEmployeeByUserId(userId);
-    if (!employee) {
-      return res.status(404).json({ error: "Employee not found" });
-    }
-
-    // Get content progress
+    // Get content progress directly using userId
     const { db } = await import('../db');
     const { learningPathComponentProgress } = await import('@shared/schema');
     const { eq, and } = await import('drizzle-orm');
@@ -43,7 +37,7 @@ router.get("/content/:contentId", async (req, res) => {
       .from(learningPathComponentProgress)
       .where(
         and(
-          eq(learningPathComponentProgress.employeeId, employee.employeeId),
+          eq(learningPathComponentProgress.userId, userId),
           eq(learningPathComponentProgress.componentType, 'content'),
           eq(learningPathComponentProgress.componentId, String(contentId))
         )
@@ -82,14 +76,8 @@ router.get("/courses/:courseId", async (req, res) => {
       return res.status(400).json({ error: "Invalid course ID" });
     }
 
-    // Get employee by user ID
-    const employee = await storage.getEmployeeByUserId(userId);
-    if (!employee) {
-      return res.status(404).json({ error: "Employee not found" });
-    }
-
-    // Get all content progress for this course
-    const contentProgress = await getContentProgressForCourse(courseId, employee.employeeId);
+    // Get all content progress for this course using userId
+    const contentProgress = await getContentProgressForCourse(courseId, userId);
     
     return res.json({ success: true, data: contentProgress });
   } catch (error) {
@@ -115,7 +103,7 @@ router.put("/content/:contentId", async (req, res) => {
     // Validate input
     const progressData = contentProgressSchema.parse(req.body);
 
-    // Get employee by user ID
+    // Get employee by user ID (needed for enrollment verification)
     const employee = await storage.getEmployeeByUserId(userId);
     if (!employee) {
       return res.status(404).json({ error: "Employee not found" });
@@ -133,15 +121,15 @@ router.put("/content/:contentId", async (req, res) => {
       return res.status(403).json({ error: "Not enrolled in this course" });
     }
 
-    // Update or create content progress
+    // Update or create content progress using userId
     const progress = await updateContentProgress(
       contentId,
-      employee.employeeId,
+      userId,
       progressData
     );
 
     // Update overall course progress based on content completion
-    await updateCourseProgress(content.courseId, employee.employeeId);
+    await updateCourseProgress(content.courseId, employee.employeeId, userId);
 
     return res.json({ success: true, data: progress });
   } catch (error) {
@@ -169,7 +157,7 @@ router.post("/content/:contentId/complete", async (req, res) => {
       return res.status(400).json({ error: "Invalid content ID" });
     }
 
-    // Get employee by user ID
+    // Get employee by user ID (needed for enrollment verification)
     const employee = await storage.getEmployeeByUserId(userId);
     if (!employee) {
       return res.status(404).json({ error: "Employee not found" });
@@ -187,10 +175,10 @@ router.post("/content/:contentId/complete", async (req, res) => {
       return res.status(403).json({ error: "Not enrolled in this course" });
     }
 
-    // Mark content as completed (100% progress)
+    // Mark content as completed (100% progress) using userId
     const progress = await updateContentProgress(
       contentId,
-      employee.employeeId,
+      userId,
       {
         contentId,
         progressPercentage: 100,
@@ -200,7 +188,7 @@ router.post("/content/:contentId/complete", async (req, res) => {
     );
 
     // Update overall course progress
-    await updateCourseProgress(content.courseId, employee.employeeId);
+    await updateCourseProgress(content.courseId, employee.employeeId, userId);
 
     return res.json({ success: true, data: progress });
   } catch (error) {
@@ -210,7 +198,7 @@ router.post("/content/:contentId/complete", async (req, res) => {
 });
 
 // Helper function to get content progress for a course
-async function getContentProgressForCourse(courseId: number, employeeId: string) {
+async function getContentProgressForCourse(courseId: number, userId: number) {
   const { db } = await import('../db');
   const { courseContent, learningPathComponentProgress } = await import('@shared/schema');
   const { eq, and } = await import('drizzle-orm');
@@ -221,7 +209,7 @@ async function getContentProgressForCourse(courseId: number, employeeId: string)
     .from(courseContent)
     .where(eq(courseContent.courseId, courseId));
 
-  // Get progress for each content item
+  // Get progress for each content item using userId
   const contentWithProgress = await Promise.all(
     allContent.map(async (content) => {
       // Check if there's existing progress for this content
@@ -230,7 +218,7 @@ async function getContentProgressForCourse(courseId: number, employeeId: string)
         .from(learningPathComponentProgress)
         .where(
           and(
-            eq(learningPathComponentProgress.employeeId, employeeId),
+            eq(learningPathComponentProgress.userId, userId),
             eq(learningPathComponentProgress.componentType, 'content'),
             eq(learningPathComponentProgress.componentId, String(content.id))
           )
@@ -259,29 +247,29 @@ async function getContentProgressForCourse(courseId: number, employeeId: string)
 // Helper function to update content progress
 async function updateContentProgress(
   contentId: number,
-  employeeId: string,
+  userId: number,
   progressData: z.infer<typeof contentProgressSchema>
 ) {
   const { db } = await import('../db');
   const { learningPathComponentProgress } = await import('@shared/schema');
   const { eq, and } = await import('drizzle-orm');
 
-  // Check if progress record already exists
+  // Check if progress record already exists using userId (componentId must be string)
   const [existingProgress] = await db
     .select()
     .from(learningPathComponentProgress)
     .where(
       and(
-        eq(learningPathComponentProgress.employeeId, employeeId),
+        eq(learningPathComponentProgress.userId, userId),
         eq(learningPathComponentProgress.componentType, 'content'),
-        eq(learningPathComponentProgress.componentId, contentId)
+        eq(learningPathComponentProgress.componentId, String(contentId))
       )
     );
 
   const progressRecord = {
-    employeeId,
+    userId,
     componentType: 'content' as const,
-    componentId: contentId,
+    componentId: String(contentId), // Convert to string to match schema
     progressPercentage: progressData.progressPercentage,
     watchTime: progressData.watchTime || 0,
     completed: progressData.completed || progressData.progressPercentage >= 100,
@@ -313,7 +301,7 @@ async function updateContentProgress(
 }
 
 // Helper function to update overall course progress based on content completion
-async function updateCourseProgress(courseId: number, employeeId: string) {
+async function updateCourseProgress(courseId: number, employeeId: string, userId: number) {
   const { db } = await import('../db');
   const { courseContent, learningPathComponentProgress, courseEnrollments } = await import('@shared/schema');
   const { eq, and } = await import('drizzle-orm');
@@ -334,7 +322,7 @@ async function updateCourseProgress(courseId: number, employeeId: string) {
     return;
   }
 
-  // Get progress for required content
+  // Get progress for required content using userId
   const contentProgress = await Promise.all(
     requiredContent.map(async (content) => {
       const [progress] = await db
@@ -342,7 +330,7 @@ async function updateCourseProgress(courseId: number, employeeId: string) {
         .from(learningPathComponentProgress)
         .where(
           and(
-            eq(learningPathComponentProgress.employeeId, employeeId),
+            eq(learningPathComponentProgress.userId, userId),
             eq(learningPathComponentProgress.componentType, 'content'),
             eq(learningPathComponentProgress.componentId, String(content.id))
           )
@@ -386,16 +374,17 @@ async function updateCourseProgress(courseId: number, employeeId: string) {
       )
     );
 
-  console.log(`Updated course ${courseId} progress for ${employeeId}: ${averageProgress}%`);
+  console.log(`Updated course ${courseId} progress for ${employeeId} (userId ${userId}): ${averageProgress}%`);
 
-  // Create activity when course is completed (only once)
+  // Create activity and update learning path progress when course is completed (only once)
   if (isNowCompleted && !wasCompleted) {
     try {
       // Get course details
       const course = await storage.getCourseById(courseId);
       if (course) {
         // Get user ID from employee
-        const { users } = await import('@shared/schema');
+        const { users, learningPaths, learningPathAssignments } = await import('@shared/schema');
+        const { sql } = await import('drizzle-orm');
         const [user] = await db
           .select()
           .from(users)
@@ -419,10 +408,73 @@ async function updateCourseProgress(courseId: number, employeeId: string) {
             isAIProcessed: false,
           });
           console.log(`✅ Created course completion activity for user ${user.id}, course ${courseId}`);
+
+          // Update learning path component progress
+          // Find all learning paths that contain this course
+          const learningPathsWithCourse = await db
+            .select()
+            .from(learningPaths)
+            .innerJoin(
+              learningPathAssignments,
+              eq(learningPaths.id, learningPathAssignments.learningPathId)
+            )
+            .where(eq(learningPathAssignments.employeeId, employeeId));
+
+          for (const { learning_paths: path } of learningPathsWithCourse) {
+            // Check if this course is in the learning path components
+            const components = path.components as any;
+            if (components?.sequence && Array.isArray(components.sequence)) {
+              const hasCourse = components.sequence.some(
+                (comp: any) => comp.type === 'course' && comp.componentId === courseId
+              );
+
+              if (hasCourse) {
+                // Check if progress record exists
+                const [existingProgress] = await db
+                  .select()
+                  .from(learningPathComponentProgress)
+                  .where(
+                    and(
+                      eq(learningPathComponentProgress.learningPathId, path.id),
+                      eq(learningPathComponentProgress.userId, user.id),
+                      eq(learningPathComponentProgress.componentType, 'course'),
+                      eq(learningPathComponentProgress.componentId, String(courseId))
+                    )
+                  );
+
+                if (existingProgress) {
+                  // Update existing progress
+                  await db
+                    .update(learningPathComponentProgress)
+                    .set({
+                      completionStatus: 'completed',
+                      completedAt: new Date(),
+                      updatedAt: new Date(),
+                    })
+                    .where(eq(learningPathComponentProgress.id, existingProgress.id));
+                } else {
+                  // Create new progress record
+                  await db
+                    .insert(learningPathComponentProgress)
+                    .values({
+                      learningPathId: path.id,
+                      userId: user.id,
+                      componentType: 'course',
+                      componentId: String(courseId),
+                      completionStatus: 'completed',
+                      completedAt: new Date(),
+                      createdAt: new Date(),
+                      updatedAt: new Date(),
+                    });
+                }
+                console.log(`✅ Updated learning path ${path.id} component progress for course ${courseId}`);
+              }
+            }
+          }
         }
       }
     } catch (error) {
-      console.error('Error creating course completion activity:', error);
+      console.error('Error creating course completion activity or updating learning path progress:', error);
       // Don't fail the whole operation if activity creation fails
     }
   }
