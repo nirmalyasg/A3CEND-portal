@@ -15,8 +15,10 @@ import { eq, sql } from "drizzle-orm";
 import { getBaseUrl } from "../utils/url-helper";
 import {
   sendAssessmentAssignedEmailToCoachee,
-  sendReportSharedEmailToCoach,sendAssessmentCompletedEmailToCoach
+  sendReportSharedEmailToCoach,
+  sendAssessmentCompletedEmailToCoach,
 } from "../utils/email";
+import { refreshDocumentUrl } from "../utils/document-url-refresher";
 
 export const assessment360Router = Router();
 
@@ -744,7 +746,7 @@ assessment360Router.get(
       const isAdmin = req.user?.isAdmin;
       const isAssignedUser = assignment.assignedToUserId === userId;
       const isAssignedBy = assignment.assignedByUserId === userId;
-
+      
       console.log(
         `[Download Report] Auth check: userId=${userId}, isAdmin=${isAdmin}, isAssignedUser=${isAssignedUser}, isAssignedBy=${isAssignedBy}`,
       );
@@ -758,6 +760,17 @@ assessment360Router.get(
           error: "Not authorized to download report for this assessment",
         });
       }
+      const report = await storage.getAssessmentReport(assignmentId);
+      // if (report?.reportUrl) {
+      //   console.log("existing report url", report.reportUrl);
+
+      //   const freshUrl = await refreshDocumentUrl({
+      //     id: assignment.id,
+      //     url: report?.reportUrl,
+      //     fileKey: null,
+      //   });
+      //   return res.json({ success: true, data: { url: freshUrl.url } });
+      // }
 
       console.log(`[Download Report] User authorized, generating report...`);
       const downloadResult =
@@ -788,13 +801,12 @@ assessment360Router.get(
       );
 
       // Refresh URL before returning
-      const { refreshDocumentUrl } = await import("../utils/document-url-refresher");
-      const freshUrl = await refreshDocumentUrl({ 
-        id: assignment.id, 
-        url: downloadResult.url, 
-        fileKey: null 
+      const freshUrl = await refreshDocumentUrl({
+        id: assignment.id,
+        url: downloadResult.url,
+        fileKey: null,
       });
-      
+
       // Return consistent format with fresh url in data object
       res.json({ success: true, data: { url: freshUrl.url } });
     } catch (error) {
@@ -835,7 +847,11 @@ assessment360Router.get(
       const isAdmin = req.user?.isAdmin;
       const isAssignedUser = assignment.assignedToUserId === userId;
       const isAssignedBy = assignment.assignedByUserId === userId;
-
+      let userName = 'User';
+      if (assignment.assignedToUser) {
+        userName = assignment.assignedToUser.displayName || assignment.assignedToUser.username || 'User';
+        console.log(`[Inline View] Found user name: ${userName} from assignedToUser`);
+      }
       if (!isAdmin && !isAssignedUser && !isAssignedBy) {
         return res.status(403).json({
           success: false,
@@ -1010,7 +1026,7 @@ assessment360Router.get(
         // Generate the PDF with all questions
         console.log("[Direct Download] Generating PDF with all questions...");
         const { pdfBuffer, filePath } =
-          await generate360AssessmentReportPDF(report);
+          await generate360AssessmentReportPDF(report,assignment,userName);
         console.log(
           "[Direct Download] PDF generated successfully, buffer size:",
           pdfBuffer.length,
@@ -1584,13 +1600,15 @@ assessment360Router.get(
       }
 
       // Refresh URL before returning
-      const { refreshDocumentUrl } = await import("../utils/document-url-refresher");
-      const freshUrl = await refreshDocumentUrl({ 
-        id: assignment.id, 
-        url: downloadResult.url, 
-        fileKey: null 
+      const { refreshDocumentUrl } = await import(
+        "../utils/document-url-refresher"
+      );
+      const freshUrl = await refreshDocumentUrl({
+        id: assignment.id,
+        url: downloadResult.url,
+        fileKey: null,
       });
-      
+
       res.json({ success: true, data: { url: freshUrl.url } });
     } catch (error) {
       console.error("Error downloading assessment report:", error);
@@ -2073,42 +2091,48 @@ assessment360Router.post(
 
       // Submit the response
       const response = await storage.submitAssessmentResponse(responseData);
-      
+
       // ACTIVITY TRACKING: Track assessment completion (only for final submissions, not drafts)
       if (!isDraft) {
         try {
           const activityData = {
             userId: userId,
-            activityType: 'assessment_completion',
-            description: `Completed self-assessment: ${assignment?.assessment?.title || 'Unknown Assessment'}`,
+            activityType: "assessment_completion",
+            description: `Completed self-assessment: ${assignment?.assessment?.title || "Unknown Assessment"}`,
             metadata: {
               assessmentId: assignment.assessmentId,
               assessmentTitle: assignment?.assessment?.title,
               assessmentAssignmentId: assignmentId,
-              assessmentType: 'self_assessment',
+              assessmentType: "self_assessment",
               responseCount: answers.length,
-              validResponseCount: answers.filter((a: any) => a.answer > 0).length,
+              validResponseCount: answers.filter((a: any) => a.answer > 0)
+                .length,
               completionDate: new Date().toISOString(),
-              comments: req.body.comments || null
+              comments: req.body.comments || null,
             },
             duration: 0, // Assessment completion is an instant event
-            sourceSystem: 'assessment_360'
+            sourceSystem: "assessment_360",
           };
-          
+
           // Create activity record
-          const createdActivity = await storage.createUserActivity(activityData);
-          
+          const createdActivity =
+            await storage.createUserActivity(activityData);
+
           // Queue for AI processing to map to development goals
           await storage.addToAIProcessingQueue(userId, createdActivity.id);
-          
-          console.log(`[Activity Tracking] Self-assessment completion activity created for user ${userId}, assignment ${assignmentId}`);
-          
+
+          console.log(
+            `[Activity Tracking] Self-assessment completion activity created for user ${userId}, assignment ${assignmentId}`,
+          );
         } catch (activityError) {
           // Don't fail the assessment submission if activity tracking fails
-          console.error("[Activity Tracking] Error creating self-assessment completion activity:", activityError);
+          console.error(
+            "[Activity Tracking] Error creating self-assessment completion activity:",
+            activityError,
+          );
         }
       }
-      
+
       const assignedByUser = assignment?.assignedByUser;
       console.log("assignment", JSON.stringify(assignment, null, 2));
       if (assignedByUser?.userType === "coach") {
@@ -2118,7 +2142,7 @@ assessment360Router.post(
           assignedByUser?.displayName,
           assignedByUser?.email,
           assessmentLink,
-          assignment?.assessment?.title||''
+          assignment?.assessment?.title || "",
         );
       }
       console.log(
@@ -2328,14 +2352,14 @@ assessment360Router.post(
       console.log(
         `[360 Router] Successfully submitted response, ID: ${response.id}`,
       );
-      
+
       // ACTIVITY TRACKING: Track assessment completion (only for final submissions, not drafts)
       if (!isDraft) {
         try {
           // For respondent assessments, we need to check if the respondent has a user ID
           // If not, we should track the activity for the assignment's assigned user (the person being assessed)
           let activityUserId = null;
-          
+
           // Try to get user ID from the respondent first (if they're a platform user)
           if (respondent.respondentUserId) {
             activityUserId = respondent.respondentUserId;
@@ -2343,45 +2367,59 @@ assessment360Router.post(
             // For external respondents, track the activity for the person being assessed
             activityUserId = respondent.assessmentAssignment.assignedToUserId;
           }
-          
+
           if (activityUserId) {
             const activityData = {
               userId: activityUserId,
-              activityType: 'assessment_completion',
-              description: `${respondent.respondentUserId ? 'Completed' : 'Received feedback for'} assessment: ${assessmentWithQuestions?.title || 'Unknown Assessment'}`,
+              activityType: "assessment_completion",
+              description: `${respondent.respondentUserId ? "Completed" : "Received feedback for"} assessment: ${assessmentWithQuestions?.title || "Unknown Assessment"}`,
               metadata: {
                 assessmentId: respondent.assessmentAssignment.assessmentId,
                 assessmentTitle: assessmentWithQuestions?.title,
                 assessmentAssignmentId: respondent.assessmentAssignment.id,
-                assessmentType: respondent.relationship === 'self' ? 'self_assessment' : 'respondent_feedback',
+                assessmentType:
+                  respondent.relationship === "self"
+                    ? "self_assessment"
+                    : "respondent_feedback",
                 respondentId: respondent.id,
                 respondentName: respondent.respondentName,
                 respondentEmail: respondent.respondentEmail,
                 respondentRelationship: respondent.relationship,
                 responseCount: answers.length,
-                validResponseCount: answers.filter((a: any) => a.answer > 0).length,
+                validResponseCount: answers.filter((a: any) => a.answer > 0)
+                  .length,
                 completionDate: new Date().toISOString(),
                 comments: req.body.comments || null,
-                isExternalRespondent: !respondent.respondentUserId
+                isExternalRespondent: !respondent.respondentUserId,
               },
               duration: 0, // Assessment completion is an instant event
-              sourceSystem: 'assessment_360'
+              sourceSystem: "assessment_360",
             };
-            
+
             // Create activity record
-            const createdActivity = await storage.createUserActivity(activityData);
-            
+            const createdActivity =
+              await storage.createUserActivity(activityData);
+
             // Queue for AI processing to map to development goals
-            await storage.addToAIProcessingQueue(activityUserId, createdActivity.id);
-            
-            console.log(`[Activity Tracking] Assessment completion activity created for user ${activityUserId}, respondent ${respondent.id}, assignment ${respondent.assessmentAssignment.id}`);
+            await storage.addToAIProcessingQueue(
+              activityUserId,
+              createdActivity.id,
+            );
+
+            console.log(
+              `[Activity Tracking] Assessment completion activity created for user ${activityUserId}, respondent ${respondent.id}, assignment ${respondent.assessmentAssignment.id}`,
+            );
           } else {
-            console.log(`[Activity Tracking] Could not determine user ID for assessment activity tracking, respondent ${respondent.id}`);
+            console.log(
+              `[Activity Tracking] Could not determine user ID for assessment activity tracking, respondent ${respondent.id}`,
+            );
           }
-          
         } catch (activityError) {
           // Don't fail the assessment submission if activity tracking fails
-          console.error("[Activity Tracking] Error creating assessment completion activity:", activityError);
+          console.error(
+            "[Activity Tracking] Error creating assessment completion activity:",
+            activityError,
+          );
         }
       }
 

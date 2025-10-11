@@ -7618,87 +7618,195 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
+  // async downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
+  //   success: boolean;
+  //   url?: string;
+  //   error?: string;
+  // }> {
+  //   try {
+  //     // Get the report
+  //     const report = await this.getAssessmentReport(assessmentAssignmentId);
+  //     const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
+
+  //     if (!report) {
+  //       return {
+  //         success: false,
+  //         error: "Report not found",
+  //       };
+  //     }
+
+  //     // Import the PDF generator and S3 utils dynamically to avoid circular dependencies
+  //     const { generate360AssessmentReportPDF } = await import(
+  //       "./utils/pdfGenerator"
+  //     );
+  //     const { uploadBufferToS3, generateAssessmentReportKey } = await import(
+  //       "./utils/s3Utils"
+  //     );
+
+  //     try {
+  //       console.log(`Generating PDF for assessment report: ${report.id}`);
+
+  //       // Generate PDF from the report data
+  //       const { pdfBuffer } = await generate360AssessmentReportPDF(report);
+
+  //       if (!pdfBuffer || pdfBuffer.length === 0) {
+  //         throw new Error("PDF generation failed - buffer is empty");
+  //       }
+
+  //       console.log(
+  //         `PDF generated successfully, size: ${pdfBuffer.length} bytes`,
+  //       );
+
+  //       // Get user and assessment details for better file organization
+  //       let userName = "";
+  //       let assessmentTitle = "";
+
+  //       try {
+  //         // Get the user - but handle the case where this might fail
+  //         const userResult = await db
+  //           .select()
+  //           .from(users)
+  //           .where(eq(users.id, report.assignedToUserId))
+  //           .limit(1);
+
+  //         if (userResult.length > 0) {
+  //           const user = userResult[0];
+  //           userName = user.displayName || user.username || "";
+  //         }
+
+  //         // Get the assessment - but handle the case where this might fail
+  //         const assessmentResult = await db
+  //           .select()
+  //           .from(assessments)
+  //           .where(eq(assessments.id, report.assessmentId))
+  //           .limit(1);
+
+  //         if (assessmentResult.length > 0) {
+  //           assessmentTitle = assessmentResult[0].title || "";
+  //         }
+  //       } catch (error) {
+  //         console.error(
+  //           "Error getting user or assessment details for S3 key:",
+  //           error,
+  //         );
+  //         // Continue even if we couldn't get the details - the key will still work without them
+  //       }
+
+  //       // Use the enhanced key generation with user and assessment details
+  //       const s3Key = generateAssessmentReportKey(
+  //         assignment.assessmentId,
+  //         assignment.assignedToUserId,
+  //         userName,
+  //         assessmentTitle,
+  //       );
+
+  //       console.log(`Generated S3 key for assessment report: ${s3Key}`);
+
+  //       // Upload the PDF buffer to S3
+  //       const url = await uploadBufferToS3(pdfBuffer, s3Key, "application/pdf");
+
+  //       if (!url) {
+  //         throw new Error("S3 upload failed - no URL returned");
+  //       }
+
+  //       console.log(
+  //         `Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`,
+  //       );
+
+  //       // If we have a report URL, save it to the report record
+  //       try {
+  //         const [updated] = await db
+  //           .update(assessmentReports)
+  //           .set({ reportUrl: url })
+  //           .where(eq(assessmentReports.id, report.id))
+  //           .returning();
+
+  //         console.log(
+  //           `Updated report ${report.id} with URL: ${url.substring(0, 50)}...`,
+  //         );
+  //       } catch (dbError) {
+  //         console.error("Error saving report URL to database:", dbError);
+  //         // Continue even if database update fails - we still have the URL
+  //         // so the download can continue
+  //       }
+
+  //       return {
+  //         success: true,
+  //         url,
+  //       };
+  //     } catch (pdfError) {
+  //       console.error(
+  //         "Error generating or uploading PDF for assessment report:",
+  //         pdfError,
+  //       );
+
+  //       // As a fallback, return a download endpoint URL that will handle generation on-demand
+  //       return {
+  //         success: true,
+  //         url: `/api/reports/download/${assessmentAssignmentId}`,
+  //       };
+  //     }
+  //   } catch (error) {
+  //     console.error("Error downloading assessment report:", error);
+  //     return {
+  //       success: false,
+  //       error: "Error generating report for download",
+  //     };
+  //   }
+  // }
+
   async downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
     success: boolean;
     url?: string;
     error?: string;
   }> {
     try {
-      // Get the report
-      const report = await this.getAssessmentReport(assessmentAssignmentId);
+      // ✅ Use getAssessmentAssignment instead of getAssessmentReport
+      const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
 
-      if (!report) {
+      if (!assignment || !assignment.report) {
         return {
           success: false,
           error: "Report not found",
         };
       }
 
-      // Import the PDF generator and S3 utils dynamically to avoid circular dependencies
-      const { generate360AssessmentReportPDF } = await import(
-        "./utils/pdfGenerator"
-      );
-      const { uploadBufferToS3, generateAssessmentReportKey } = await import(
-        "./utils/s3Utils"
-      );
+      const report = assignment.report;
 
+      // Import dynamically to avoid circular dependencies
+      const { generate360AssessmentReportPDF } = await import("./utils/pdfGenerator");
+      const { uploadBufferToS3, generateAssessmentReportKey } = await import("./utils/s3Utils");
+      const userName =
+        assignment.assignedToUser?.displayName ||
+        assignment.assignedToUser?.username ||
+        "";
       try {
         console.log(`Generating PDF for assessment report: ${report.id}`);
 
         // Generate PDF from the report data
-        const { pdfBuffer } = await generate360AssessmentReportPDF(report);
+        const { pdfBuffer } = await generate360AssessmentReportPDF(report,assignment,userName);
 
         if (!pdfBuffer || pdfBuffer.length === 0) {
           throw new Error("PDF generation failed - buffer is empty");
         }
 
-        console.log(
-          `PDF generated successfully, size: ${pdfBuffer.length} bytes`,
-        );
+        console.log(`PDF generated successfully, size: ${pdfBuffer.length} bytes`);
 
-        // Get user and assessment details for better file organization
-        let userName = "";
-        let assessmentTitle = "";
+        // ✅ Use data directly from the assignment
+        const userId = assignment.assignedToUser?.id ?? 0;
+       
 
-        try {
-          // Get the user - but handle the case where this might fail
-          const userResult = await db
-            .select()
-            .from(users)
-            .where(eq(users.id, report.assignedToUserId))
-            .limit(1);
+        const assessmentId = assignment.assessment?.id ?? 0;
+        const assessmentTitle = assignment.assessment?.title || "";
 
-          if (userResult.length > 0) {
-            const user = userResult[0];
-            userName = user.displayName || user.username || "";
-          }
-
-          // Get the assessment - but handle the case where this might fail
-          const assessmentResult = await db
-            .select()
-            .from(assessments)
-            .where(eq(assessments.id, report.assessmentId))
-            .limit(1);
-
-          if (assessmentResult.length > 0) {
-            assessmentTitle = assessmentResult[0].title || "";
-          }
-        } catch (error) {
-          console.error(
-            "Error getting user or assessment details for S3 key:",
-            error,
-          );
-          // Continue even if we couldn't get the details - the key will still work without them
-        }
-
-        // Use the enhanced key generation with user and assessment details
+        
+        // Generate S3 key with proper IDs and names
         const s3Key = generateAssessmentReportKey(
-          report.assessmentId,
-          report.assignedToUserId,
+          assessmentId,
+          userId,
           userName,
           assessmentTitle,
-        );
-
+        )
         console.log(`Generated S3 key for assessment report: ${s3Key}`);
 
         // Upload the PDF buffer to S3
@@ -7708,11 +7816,9 @@ Format your response as a structured JSON with the following fields:
           throw new Error("S3 upload failed - no URL returned");
         }
 
-        console.log(
-          `Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`,
-        );
+        console.log(`Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`);
 
-        // If we have a report URL, save it to the report record
+        // Save the report URL in the DB
         try {
           const [updated] = await db
             .update(assessmentReports)
@@ -7720,13 +7826,9 @@ Format your response as a structured JSON with the following fields:
             .where(eq(assessmentReports.id, report.id))
             .returning();
 
-          console.log(
-            `Updated report ${report.id} with URL: ${url.substring(0, 50)}...`,
-          );
+          console.log(`Updated report ${report.id} with URL: ${url.substring(0, 50)}...`);
         } catch (dbError) {
           console.error("Error saving report URL to database:", dbError);
-          // Continue even if database update fails - we still have the URL
-          // so the download can continue
         }
 
         return {
@@ -7734,12 +7836,9 @@ Format your response as a structured JSON with the following fields:
           url,
         };
       } catch (pdfError) {
-        console.error(
-          "Error generating or uploading PDF for assessment report:",
-          pdfError,
-        );
+        console.error("Error generating or uploading PDF for assessment report:", pdfError);
 
-        // As a fallback, return a download endpoint URL that will handle generation on-demand
+        // Fallback URL
         return {
           success: true,
           url: `/api/reports/download/${assessmentAssignmentId}`,
@@ -7754,6 +7853,7 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
+  
   async updateAssessmentReport(
     id: number,
     data: Partial<AssessmentReport>,

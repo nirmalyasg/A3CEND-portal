@@ -1,7 +1,7 @@
 import { generateSignedUrl } from "./s3";
 
 export interface DocumentWithUrl {
-  id: number;
+  id?: number;
   url?: string | null;
   fileKey?: string | null;
   [key: string]: any;
@@ -10,45 +10,79 @@ export interface DocumentWithUrl {
 /**
  * Refreshes expired S3 URLs for a single document
  */
-export async function refreshDocumentUrl<T extends DocumentWithUrl>(
-  document: T
-): Promise<T> {
+// export async function refreshDocumentUrl<T extends DocumentWithUrl>(
+//   document: T
+// ): Promise<T> {
+//   if (!document) return document;
+
+//   try {
+//     // If document has a fileKey, use it to generate fresh URL
+//     if (document.fileKey) {
+//       console.log(`Refreshing URL for document ${document.id} using fileKey: ${document.fileKey}`);
+//       const freshUrl = await generateSignedUrl(document.fileKey, "application/pdf");
+//       return { ...document, url: freshUrl };
+//     }
+    
+//     // If no fileKey but has URL, try to extract S3 key from the URL
+//     if (document.url) {
+//       try {
+//         const urlObj = new URL(document.url);
+//         // Extract key from S3 URL path
+//         const pathParts = urlObj.pathname.split('/');
+//         if (pathParts.length > 1) {
+//           const s3Key = pathParts.slice(1).join('/').split('?')[0]; // Remove query params
+//           console.log(`Extracted S3 key from URL for document ${document.id}: ${s3Key}`);
+          
+//           const freshUrl = await generateSignedUrl(s3Key, "application/pdf");
+//           return { ...document, url: freshUrl };
+//         }
+//       } catch (urlError) {
+//         console.error(`Error extracting S3 key from URL for document ${document.id}:`, urlError);
+//       }
+//     }
+    
+//     // Return unchanged if no S3 key could be determined
+//     return document;
+//   } catch (error) {
+//     console.error(`Error refreshing URL for document ${document.id}:`, error);
+//     // Return original document if URL refresh fails
+//     return document;
+//   }
+// }
+
+export async function refreshDocumentUrl<T extends DocumentWithUrl>(document: T): Promise<T> {
   if (!document) return document;
 
   try {
-    // If document has a fileKey, use it to generate fresh URL
     if (document.fileKey) {
-      console.log(`Refreshing URL for document ${document.id} using fileKey: ${document.fileKey}`);
+      console.log(`Refreshing URL${document.id ? ` for document ${document.id}` : ""} using fileKey: ${document.fileKey}`);
       const freshUrl = await generateSignedUrl(document.fileKey, "application/pdf");
       return { ...document, url: freshUrl };
     }
-    
-    // If no fileKey but has URL, try to extract S3 key from the URL
+
     if (document.url) {
       try {
         const urlObj = new URL(document.url);
-        // Extract key from S3 URL path
         const pathParts = urlObj.pathname.split('/');
         if (pathParts.length > 1) {
-          const s3Key = pathParts.slice(1).join('/').split('?')[0]; // Remove query params
-          console.log(`Extracted S3 key from URL for document ${document.id}: ${s3Key}`);
-          
+          const s3Key = pathParts.slice(1).join('/').split('?')[0];
+          console.log(`Extracted S3 key${document.id ? ` for document ${document.id}` : ""}: ${s3Key}`);
+
           const freshUrl = await generateSignedUrl(s3Key, "application/pdf");
           return { ...document, url: freshUrl };
         }
       } catch (urlError) {
-        console.error(`Error extracting S3 key from URL for document ${document.id}:`, urlError);
+        console.error(`Error extracting S3 key${document.id ? ` for document ${document.id}` : ""}:`, urlError);
       }
     }
-    
-    // Return unchanged if no S3 key could be determined
+
     return document;
   } catch (error) {
-    console.error(`Error refreshing URL for document ${document.id}:`, error);
-    // Return original document if URL refresh fails
+    console.error(`Error refreshing URL${document.id ? ` for document ${document.id}` : ""}:`, error);
     return document;
   }
 }
+
 
 /**
  * Refreshes expired S3 URLs for an array of documents

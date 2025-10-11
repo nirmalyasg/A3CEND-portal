@@ -40,6 +40,7 @@ import { db, pool } from "./db";
 import { and, eq, sql, inArray, desc } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
+import {refreshDocumentUrl} from './utils/document-url-refresher'
 import fs from "fs";
 import {
   summarizeCourseContent,
@@ -7085,6 +7086,39 @@ Select 8-12 total components that create a comprehensive learning journey with m
         success: false,
         message: "Error running calendar test",
         error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+  app.get("/api/refresh-s3-link", async (req, res) => {
+    try {
+      const { url } = req.query;
+
+      if (!url) {
+        return res.status(400).json({
+          success: false,
+          message: "URL is required",
+        });
+      }
+
+      const freshUrl = await refreshDocumentUrl({ url: url as string });
+
+      if (!freshUrl?.url) {
+        return res.status(500).json({
+          success: false,
+          message: "Could not refresh S3 link",
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: { url: freshUrl.url },
+      });
+    } catch (error) {
+      console.error("Error refreshing S3 link:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Error refreshing S3 link",
+        error: error instanceof Error ? error.message : error,
       });
     }
   });

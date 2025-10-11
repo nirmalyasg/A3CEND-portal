@@ -396,7 +396,6 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-    
       <Route
         path="/assessments/:id/assign"
         element={

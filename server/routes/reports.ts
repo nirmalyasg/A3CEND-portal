@@ -361,7 +361,7 @@ reportsRouter.get('/inline-view/:assignmentId', requireAuth, async (req: Request
     
     try {
       // Generate PDF file with complete data
-      const { pdfBuffer } = await generate360AssessmentReportPDF(report);
+      const { pdfBuffer } = await generate360AssessmentReportPDF(report,assignment,userName);
       
       // Set headers for inline display in browser (not download)
       res.setHeader('Content-Disposition', 'inline');
@@ -741,7 +741,7 @@ reportsRouter.get('/download/:assignmentId', requireAuth, async (req: Request, r
       }
       
       // Generate PDF file with complete data
-      const { filePath, pdfBuffer } = await generate360AssessmentReportPDF(report);
+      const { filePath, pdfBuffer } = await generate360AssessmentReportPDF(report,assignment,userName);
       
       // Get the filename from the path
       const filename = path.basename(filePath);
