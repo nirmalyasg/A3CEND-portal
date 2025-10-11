@@ -123,10 +123,7 @@ function calculateOverallProgress(assessments: Assessment[] = [], learningPaths:
 export function LearnerWelcomeDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("overview");
-  
-  // Debugging initial render
-  console.log("LearnerWelcomeDashboard rendering");
+  const [showAllActivities, setShowAllActivities] = useState(false);
   
   // Fetch user profile
   const { data: profileResponse } = useQuery<{ success: boolean; data: UserProfile }>({
@@ -134,96 +131,421 @@ export function LearnerWelcomeDashboard() {
     enabled: !!user?.id,
   });
   
-  // Extract profile from response
   const profile = profileResponse?.success ? profileResponse.data : null;
   
-  // Fetch learning paths from the dashboard API endpoint 
-  const { data: learningPathsResponse, isLoading: learningPathsLoading, isError: learningPathsError } = useQuery<{ success: boolean; data: LearningPath[] }>({
+  // Fetch learning paths
+  const { data: learningPathsResponse, isLoading: learningPathsLoading } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths-assigned"],
     enabled: !!user?.id,
   });
   
-  // Extract learning paths from response
   const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
-  console.log("Learning paths loaded:", learningPaths);
   
   // Fetch courses
-  const { data: coursesResponse, isLoading: coursesLoading, isError: coursesError } = useQuery<{ success: boolean; data: Course[] }>({
+  const { data: coursesResponse, isLoading: coursesLoading } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses/enrolled"],
     enabled: !!user?.id,
   });
   
-  // Extract courses from response
   const courses = coursesResponse?.success ? coursesResponse.data : [];
   
   // Fetch assessments
-  const { data: assessmentsResponse, isLoading: assessmentsLoading, isError: assessmentsError } = useQuery<{ success: boolean; data: Assessment[] }>({
+  const { data: assessmentsResponse, isLoading: assessmentsLoading } = useQuery<{ success: boolean; data: Assessment[] }>({
     queryKey: ["/api/assessments/user"],
     enabled: !!user?.id,
   });
   
-  // Extract assessments from response
   const assessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
   
   // Fetch coaching sessions
-  const { data: coachingSessionsResponse, isLoading: coachingSessionsLoading, isError: coachingSessionsError } = useQuery<{ success: boolean; data: CoachingSession[] }>({
+  const { data: coachingSessionsResponse, isLoading: coachingSessionsLoading } = useQuery<{ success: boolean; data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions/user"],
     enabled: !!user?.id,
   });
   
-  // Extract coaching sessions from response
   const coachingSessions = coachingSessionsResponse?.success ? coachingSessionsResponse.data : [];
-  console.log("Coaching sessions loaded:", coachingSessions);
   
   // Fetch webinars
-  const { data: webinarsResponse, isLoading: webinarsLoading, isError: webinarsError } = useQuery<{ success: boolean; data: Webinar[] }>({
+  const { data: webinarsResponse, isLoading: webinarsLoading } = useQuery<{ success: boolean; data: Webinar[] }>({
     queryKey: ["/api/webinars/enrolled"],
     enabled: !!user?.id,
   });
   
-  // Extract webinars from response
   const webinars = webinarsResponse?.success ? webinarsResponse.data : [];
-  
+
+  // Calculate next actions based on user's current state
+  const getNextActions = () => {
+    const actions = [];
+    
+    // Check for pending assessments
+    const pendingAssessments = assessments.filter(a => a.status === "not_started" || a.status === "in_progress");
+    if (pendingAssessments.length > 0) {
+      actions.push({
+        title: "Complete Your Assessment",
+        description: `${pendingAssessments.length} assessment${pendingAssessments.length > 1 ? 's' : ''} waiting`,
+        icon: ClipboardCheck,
+        action: () => navigate("/assessments"),
+        priority: "high"
+      });
+    }
+
+    // Check for upcoming coaching sessions
+    const upcomingSessions = coachingSessions.filter(s => new Date(s.startTime) > new Date());
+    if (upcomingSessions.length > 0) {
+      const nextSession = upcomingSessions.sort((a, b) => 
+        new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+      )[0];
+      actions.push({
+        title: "Upcoming Coaching Session",
+        description: `Next session on ${new Date(nextSession.startTime).toLocaleDateString()}`,
+        icon: Users,
+        action: () => navigate("/coaching/sessions"),
+        priority: "medium"
+      });
+    }
+
+    // Check for learning paths in progress
+    const inProgressPaths = learningPaths.filter(p => p.progress && p.progress > 0 && p.progress < 100);
+    if (inProgressPaths.length > 0) {
+      actions.push({
+        title: "Continue Learning Path",
+        description: `Resume "${inProgressPaths[0].title}"`,
+        icon: BookMarked,
+        action: () => navigate(`/learning-paths/${inProgressPaths[0].id}`),
+        priority: "medium"
+      });
+    }
+
+    // If no specific actions, suggest exploration
+    if (actions.length === 0) {
+      if (learningPaths.length === 0) {
+        actions.push({
+          title: "Explore Learning Paths",
+          description: "Start your learning journey",
+          icon: Compass,
+          action: () => navigate("/learning-paths"),
+          priority: "low"
+        });
+      }
+      if (!profile?.jobTitle || !profile?.bio) {
+        actions.push({
+          title: "Complete Your Profile",
+          description: "Help us personalize your experience",
+          icon: User,
+          action: () => navigate("/user-profile"),
+          priority: "high"
+        });
+      }
+    }
+
+    return actions;
+  };
+
+  const nextActions = getNextActions();
+  const isLoading = learningPathsLoading || coursesLoading || assessmentsLoading || coachingSessionsLoading;
+
   return (
     <div className="space-y-6">
-      {/* New Personalized Learning Journey Dashboard */}
+      {/* Personalized Learning Journey Dashboard */}
       <PersonalizedLearningJourneyDashboard />
       
-      {/* Legacy quick access preserved for navigation */}
-      <Card className="mt-8">
-        <CardHeader>
-          <CardTitle className="text-lg">Quick Access</CardTitle>
-          <CardDescription>Direct navigation to key features</CardDescription>
+      {/* Welcome Header with Key Stats */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl">Welcome back, {user?.displayName || user?.username}!</CardTitle>
+              <CardDescription className="mt-1">Here's your learning overview</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <QuickAccessItem 
-              icon={User} 
-              label="My Profile"
-              description="View and update your profile"
-              onClick={() => navigate("/user-profile")}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatCard
+              icon={BookMarked}
+              label="Learning Paths"
+              value={learningPaths.length}
+              isLoading={learningPathsLoading}
+              onClick={() => navigate("/learning-paths")}
             />
-            <QuickAccessItem 
-              icon={Target} 
-              label="Development Plan"
-              description="Set your professional goals"
-              onClick={() => navigate("/development-plan")}
+            <StatCard
+              icon={BookOpen}
+              label="Courses"
+              value={courses.length}
+              isLoading={coursesLoading}
+              onClick={() => navigate("/courses")}
             />
-            <QuickAccessItem 
-              icon={ClipboardCheck} 
+            <StatCard
+              icon={ClipboardCheck}
               label="Assessments"
-              description="Take your assessments"
+              value={assessments.length}
+              isLoading={assessmentsLoading}
               onClick={() => navigate("/assessments")}
             />
-            <QuickAccessItem 
-              icon={Users} 
-              label="Coaching"
-              description="Connect with coaches"
-              onClick={() => navigate("/coaching")}
+            <StatCard
+              icon={Users}
+              label="Sessions"
+              value={coachingSessions.filter(s => new Date(s.startTime) > new Date()).length}
+              isLoading={coachingSessionsLoading}
+              onClick={() => navigate("/coaching/sessions")}
             />
           </div>
         </CardContent>
       </Card>
+
+      {/* Next Actions Section - Prominently displayed */}
+      {isLoading ? (
+        <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-primary" />
+              What's Next?
+            </CardTitle>
+            <CardDescription>Loading your recommended next steps...</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {[1, 2].map(i => (
+                <div key={i} className="w-full flex items-center gap-4 p-4 rounded-lg border animate-pulse">
+                  <div className="p-2 rounded-lg bg-muted w-12 h-12" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 bg-muted rounded w-3/4" />
+                    <div className="h-3 bg-muted rounded w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : nextActions.length > 0 ? (
+        <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-primary" />
+              What's Next?
+            </CardTitle>
+            <CardDescription>Your recommended next steps</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {nextActions.slice(0, 3).map((action, index) => (
+                <button
+                  key={index}
+                  onClick={action.action}
+                  className="w-full flex items-center gap-4 p-4 rounded-lg border bg-background hover:bg-accent hover:border-primary/30 transition-all group"
+                  data-testid={`action-${action.title.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  <div className={`p-2 rounded-lg ${
+                    action.priority === "high" ? "bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400" :
+                    action.priority === "medium" ? "bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400" :
+                    "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
+                  }`}>
+                    <action.icon className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <div className="font-medium group-hover:text-primary transition-colors">{action.title}</div>
+                    <div className="text-sm text-muted-foreground">{action.description}</div>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Quick Access - Simplified */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg">Quick Access</CardTitle>
+          <CardDescription>Navigate to key features</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <QuickAccessItem 
+              icon={User} 
+              label="My Profile"
+              onClick={() => navigate("/user-profile")}
+            />
+            <QuickAccessItem 
+              icon={Target} 
+              label="Goals"
+              onClick={() => navigate("/development-plan")}
+            />
+            <QuickAccessItem 
+              icon={Award} 
+              label="Skills"
+              onClick={() => navigate("/skills")}
+            />
+            <QuickAccessItem 
+              icon={Calendar} 
+              label="Calendar"
+              onClick={() => navigate("/coaching/sessions")}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Learning Progress & Activity */}
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* In Progress Section */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              In Progress
+            </CardTitle>
+            <CardDescription>Continue where you left off</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {learningPathsLoading ? (
+                <div className="space-y-3">
+                  {[1, 2].map(i => (
+                    <div key={i} className="p-3 rounded-lg border animate-pulse">
+                      <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                      <div className="h-3 bg-muted rounded w-1/2" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  {learningPaths
+                    .filter(p => p.progress && p.progress > 0 && p.progress < 100)
+                    .slice(0, 3)
+                    .map(path => (
+                      <button
+                        key={path.id}
+                        onClick={() => navigate(`/learning-paths/${path.id}`)}
+                        className="w-full p-3 rounded-lg border hover:bg-accent hover:border-primary/30 transition-all text-left group"
+                        data-testid={`in-progress-path-${path.id}`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-medium text-sm group-hover:text-primary transition-colors">
+                            {path.title}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{path.progress}%</span>
+                        </div>
+                        <Progress value={path.progress || 0} className="h-1.5" />
+                      </button>
+                    ))}
+                  {learningPaths.filter(p => p.progress && p.progress > 0 && p.progress < 100).length === 0 && (
+                    <div className="text-center py-6 text-muted-foreground">
+                      <BookOpen className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No learning paths in progress</p>
+                      <Button 
+                        variant="link" 
+                        className="mt-2"
+                        onClick={() => navigate("/learning-paths")}
+                      >
+                        Explore learning paths
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Upcoming Activities */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Upcoming Activities
+            </CardTitle>
+            <CardDescription>Your scheduled events</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {coachingSessionsLoading || webinarsLoading ? (
+                <div className="space-y-3">
+                  {[1, 2].map(i => (
+                    <div key={i} className="p-3 rounded-lg border animate-pulse">
+                      <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                      <div className="h-3 bg-muted rounded w-1/2" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  {(() => {
+                    const upcomingSessions = coachingSessions
+                      .filter(s => new Date(s.startTime) > new Date())
+                      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+                      .slice(0, 2);
+                    
+                    const upcomingWebinars = webinars
+                      .filter(w => new Date(w.date) > new Date())
+                      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                      .slice(0, 1);
+
+                    const allUpcoming = [...upcomingSessions, ...upcomingWebinars]
+                      .sort((a, b) => {
+                        const dateA = new Date('startTime' in a ? a.startTime : a.date);
+                        const dateB = new Date('startTime' in b ? b.startTime : b.date);
+                        return dateA.getTime() - dateB.getTime();
+                      })
+                      .slice(0, 3);
+
+                    if (allUpcoming.length === 0) {
+                      return (
+                        <div className="text-center py-6 text-muted-foreground">
+                          <Calendar className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                          <p className="text-sm">No upcoming activities</p>
+                          <div className="flex justify-center gap-2 mt-2">
+                            <Button 
+                              variant="link" 
+                              size="sm"
+                              onClick={() => navigate("/coaching")}
+                            >
+                              Book a session
+                            </Button>
+                            <Button 
+                              variant="link" 
+                              size="sm"
+                              onClick={() => navigate("/webinars")}
+                            >
+                              Join webinars
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return allUpcoming.map((item, index) => {
+                      const isSession = 'startTime' in item;
+                      const date = new Date(isSession ? item.startTime : item.date);
+                      
+                      return (
+                        <button
+                          key={index}
+                          onClick={() => navigate(isSession ? `/coaching/sessions/${item.id}` : `/webinars/${item.id}`)}
+                          className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-accent hover:border-primary/30 transition-all text-left group"
+                          data-testid={`upcoming-${isSession ? 'session' : 'webinar'}-${item.id}`}
+                        >
+                          <div className={`p-2 rounded-lg ${isSession ? 'bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400' : 'bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400'}`}>
+                            {isSession ? <Users className="h-4 w-4" /> : <Video className="h-4 w-4" />}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm group-hover:text-primary transition-colors truncate">
+                              {isSession ? (item.title || "Coaching Session") : item.title}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {date.toLocaleDateString()} at {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    });
+                  })()}
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
       
       {/* Main Dashboard Tabs */}
       {/* <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
@@ -752,6 +1074,39 @@ export function LearnerWelcomeDashboard() {
   );
 }
 
+// Stat card component for dashboard metrics
+function StatCard({ 
+  icon: Icon, 
+  label, 
+  value,
+  isLoading,
+  onClick 
+}: { 
+  icon: React.ElementType; 
+  label: string; 
+  value: number;
+  isLoading?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button 
+      className="flex flex-col items-start p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/30 transition-all group text-left"
+      onClick={onClick}
+      data-testid={`stat-${label.toLowerCase().replace(/\s+/g, '-')}`}
+    >
+      <div className="flex items-center justify-between w-full mb-2">
+        <Icon className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+        {isLoading ? (
+          <div className="h-8 w-12 bg-muted rounded animate-pulse" />
+        ) : (
+          <span className="text-2xl font-bold group-hover:text-primary transition-colors">{value}</span>
+        )}
+      </div>
+      <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors">{label}</span>
+    </button>
+  );
+}
+
 // Quick access item component
 function QuickAccessItem({ 
   icon: Icon, 
@@ -761,19 +1116,20 @@ function QuickAccessItem({
 }: { 
   icon: React.ElementType; 
   label: string; 
-  description: string;
+  description?: string;
   onClick: () => void;
 }) {
   return (
-    <div 
-      className="flex flex-col items-center text-center gap-1 p-3 rounded-lg bg-white/50 cursor-pointer hover:bg-[#ff97a6]/10 transition-colors shadow-sm hover:shadow group"
+    <button 
+      className="flex flex-col items-center text-center gap-2 p-3 rounded-lg border bg-card hover:bg-accent hover:border-primary/30 transition-all group"
       onClick={onClick}
+      data-testid={`quick-access-${label.toLowerCase().replace(/\s+/g, '-')}`}
     >
-      <div className="bg-[#04aac4]/10 p-2 rounded-full group-hover:bg-[#fa6793]/10">
-        <Icon className="h-5 w-5 text-[#04aac4] group-hover:text-[#fa6793]" />
+      <div className="p-2 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
+        <Icon className="h-5 w-5 text-primary" />
       </div>
-      <h3 className="font-medium text-sm text-[#028096] group-hover:text-[#fa6793]">{label}</h3>
-      <p className="text-xs text-muted-foreground">{description}</p>
-    </div>
+      <span className="font-medium text-sm group-hover:text-primary transition-colors">{label}</span>
+      {description && <p className="text-xs text-muted-foreground">{description}</p>}
+    </button>
   );
 }
