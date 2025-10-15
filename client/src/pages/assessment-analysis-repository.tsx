@@ -280,239 +280,11 @@ export default function AssessmentAnalysisRepositoryPage() {
     }
   };
 
-  // Process PDF file to extract text
-  const handleProcessFile = async () => {
-    if (!file) {
-      setProcessingError("Please select a PDF file first");
-      return;
-    }
-
-    setIsProcessing(true);
-    setProcessingError(null);
-
-    try {
-      // First ensure the file is valid
-      if (file.size === 0) {
-        throw new Error(
-          "The selected file is empty. Please choose a valid PDF file.",
-        );
-      }
-
-      // Look for an existing, unanalyzed version of this file
-      if (!currentDocumentId) {
-        const existingDoc = assessmentReports.find(
-          (doc) => doc.title === file.name && !doc.metadata?.assessmentInsights,
-        );
-
-        if (existingDoc) {
-          // Use the existing document instead of uploading again
-          setCurrentDocumentId(existingDoc.id);
-
-          toast({
-            title: "Using Existing Document",
-            description:
-              "This document was already uploaded. Proceeding with analysis.",
-          });
-
-          // Skip the upload and go straight to analysis
-          setIsProcessing(false);
-          return;
-        }
-      }
-
-      const formData = new FormData();
-      formData.append("pdfFile", file);
-      formData.append("documentType", queryParams.documentType);
-      formData.append("source", queryParams.source);
-
-      if (queryParams.assessmentId) {
-        formData.append("assessmentId", queryParams.assessmentId);
-      }
-      if (queryParams.assessmentTitle) {
-        formData.append("assessmentTitle", queryParams.assessmentTitle);
-      }
-      if (assignmentId) {
-        formData.append("assignmentId", assignmentId.toString());
-      }
-
-      // const response = await fetch("/api/debug-assessment-improved/upload", {
-      const response = await fetch(
-        "/api/debug-assessment-improved/test-pdf-processing",
-        {
-          method: "POST",
-          credentials: "include",
-          body: formData,
-        },
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to process PDF");
-      }
-
-      const data = await response.json();
-
-      if (data.success) {
-        setProcessingResults(data);
-        setCurrentDocumentId(data.documentId);
-
-        toast({
-          title: "Processing Complete",
-          description: "PDF uploaded successfully. You can now analyze it.",
-        });
-
-        refetchDocuments();
-      } else {
-        throw new Error(data.error || "Processing failed");
-      }
-    } catch (err) {
-      console.error("Error processing file:", err);
-      setProcessingError(
-        err instanceof Error ? err.message : "An unknown error occurred",
-      );
-
-      toast({
-        title: "Processing Failed",
-        description:
-          err instanceof Error ? err.message : "An unknown error occurred",
-        variant: "destructive",
-      });
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  // Analyze the file with AI
-  const handleAnalyzeFile = async () => {
-    if (!file && !currentDocumentId) {
-      setProcessingError(
-        "Please upload a PDF file first or select an existing document to analyze",
-      );
-      return;
-    }
-
-    // If we have a file but no document ID, process the file first
-    if (file && !currentDocumentId) {
-      await handleProcessFile();
-      // Wait a bit for the processing to complete before analyzing
-      if (!currentDocumentId) {
-        toast({
-          title: "Upload First",
-          description: "Please upload the file before analyzing it.",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
-    setIsAnalyzing(true);
-    setProcessingError(null);
-
-    try {
-      const formData = new FormData();
-
-      if (file) {
-        formData.append("file", file);
-      }
-
-      formData.append("documentType", queryParams.documentType);
-      formData.append("source", queryParams.source);
-
-      if (queryParams.assessmentId) {
-        formData.append("assessmentId", queryParams.assessmentId);
-      }
-      if (queryParams.assessmentTitle) {
-        formData.append("assessmentTitle", queryParams.assessmentTitle);
-      }
-      if (assignmentId) {
-        formData.append("assignmentId", assignmentId.toString());
-      }
-      if (currentDocumentId) {
-        formData.append("documentId", currentDocumentId.toString());
-      }
-
-      const response = await fetch(
-        "/api/debug-assessment-improved/analyze-file",
-        {
-          method: "POST",
-          credentials: "include",
-          body: formData,
-        },
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to analyze file");
-      }
-
-      let data;
-      try {
-        data = await response.json();
-      } catch (error) {
-        const jsonError = error as Error;
-        throw new Error(
-          `Failed to parse API response as JSON: ${jsonError.message}`,
-        );
-      }
-
-      // Check for API-level errors
-      if (data.success === false) {
-        throw new Error(
-          data.error || "Analysis failed without specific error message",
-        );
-      }
-
-      // Store the analysis results
-      const resultData = data.data || data;
-      let formattedResults = { ...resultData };
-
-      // Check if we need to construct a proper result object
-      if (!formattedResults.summary && !formattedResults.strengths) {
-        formattedResults = {
-          summary: data.summary || data.data?.summary || "No summary available",
-          strengths: data.strengths || data.data?.strengths || [],
-          developmentAreas:
-            data.developmentAreas || data.data?.developmentAreas || [],
-          recommendations:
-            data.recommendations || data.data?.recommendations || [],
-        };
-      }
-
-      // Set the analysis results with our properly structured data
-      setAnalysisResults(formattedResults);
-
-      // Auto-save the insights
-      if (currentDocumentId) {
-        await handleSaveInsights(formattedResults);
-      }
-
-      toast({
-        title: "Analysis Complete",
-        description:
-          "Your assessment document has been successfully analyzed and saved.",
-      });
-    } catch (err) {
-      console.error("Error analyzing file:", err);
-      setProcessingError(
-        err instanceof Error ? err.message : "An unknown error occurred",
-      );
-
-      toast({
-        title: "Analysis Failed",
-        description:
-          err instanceof Error ? err.message : "An unknown error occurred",
-        variant: "destructive",
-      });
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
   // Handle saving insights to document
-  const handleSaveInsights = async (insights?: any) => {
+  const handleSaveInsights = async (insights?: any, documentId: string) => {
     const insightsToSave = insights || analysisResults;
 
-    if (!currentDocumentId || !insightsToSave) {
+    if (!documentId || !insightsToSave) {
       console.error(
         "Cannot save insights: missing document ID or analysis results",
       );
@@ -613,7 +385,7 @@ export default function AssessmentAnalysisRepositoryPage() {
 
     try {
       const response = await fetch(
-        `/api/documents/${currentDocumentId}/save-insights`,
+        `/api/documents/${documentId || currentDocumentId}/save-insights`,
         {
           method: "POST",
           headers: {
@@ -677,6 +449,7 @@ export default function AssessmentAnalysisRepositoryPage() {
 
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/all-assessment-reports"] });
 
       toast({
         title: "Document Deleted",
@@ -697,10 +470,10 @@ export default function AssessmentAnalysisRepositoryPage() {
   const handleAnalyzeDocument = async (documentId: number) => {
     setIsAnalyzing(true);
     setProcessingError(null);
-    setCurrentDocumentId(documentId);
 
     try {
       const document = assessmentReports.find((doc) => doc.id === documentId);
+      setCurrentDocumentId(document.documentId);
       console.log("document", document);
       if (!document) {
         throw new Error(
@@ -724,7 +497,7 @@ export default function AssessmentAnalysisRepositoryPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            documentId: documentId,
+            documentId: document.documentId,
             documentUrl: documentUrl,
           }),
         },
@@ -776,7 +549,7 @@ export default function AssessmentAnalysisRepositoryPage() {
       }
 
       // Save the insights automatically
-      await handleSaveInsights(formattedResults);
+      await handleSaveInsights(formattedResults, document.documentId);
 
       toast({
         title: "Analysis Complete",
@@ -986,7 +759,7 @@ export default function AssessmentAnalysisRepositoryPage() {
           </div>
 
           {/* Upload Section */}
-          {!isCoach && (
+          {/* {!isCoach && (
             <Card className="border-dashed border-2 border-muted-foreground/25 bg-muted/20">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -1090,7 +863,12 @@ export default function AssessmentAnalysisRepositoryPage() {
                 </div>
               </CardContent>
             </Card>
-          )}
+          )} */}
+          {/* <ExternalReportUploader
+            refetchDocuments={refetchDocuments}
+            assessmentReports={assessmentReports}
+          /> */}
+          {/* handleSaveInsights={handleSaveInsights} */}
 
           {/* Repository Statistics */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1324,7 +1102,7 @@ export default function AssessmentAnalysisRepositoryPage() {
                         {!isCoach && (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <ShareReportDialog documentId={doc.id} />
+                              <ShareReportDialog documentId={doc.documentId} />
                             </TooltipTrigger>
                             <TooltipContent>
                               <p>Share report with coach</p>
@@ -1344,7 +1122,7 @@ export default function AssessmentAnalysisRepositoryPage() {
                                   "Are you sure you want to delete this document and all its insights? This action cannot be undone.",
                                 )
                               ) {
-                                deleteDocumentMutation.mutate(doc.id);
+                                deleteDocumentMutation.mutate(doc.documentId);
                               }
                             }}
                             disabled={deleteDocumentMutation.isPending}
@@ -1465,7 +1243,7 @@ export default function AssessmentAnalysisRepositoryPage() {
                 </div>
 
                 {/* Blind Spots */}
-                {selectedDocumentInsights.blindSpots?.length > 0 && (
+                {selectedDocumentInsights?.blindSpots?.length > 0 && (
                   <div className="space-y-2">
                     <h3 className="text-lg font-semibold flex items-center">
                       <AlertCircle className="h-5 w-5 mr-2 text-orange-500" />
@@ -1484,7 +1262,7 @@ export default function AssessmentAnalysisRepositoryPage() {
                 )}
 
                 {/* Hidden Strengths */}
-                {selectedDocumentInsights.hiddenStrengths?.length > 0 && (
+                {selectedDocumentInsights?.hiddenStrengths?.length > 0 && (
                   <div className="space-y-2">
                     <h3 className="text-lg font-semibold flex items-center">
                       <Award className="h-5 w-5 mr-2 text-purple-500" />
@@ -1694,5 +1472,570 @@ export function ShareReportDialog({ documentId }: { documentId: number }) {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface ExternalReportUploaderProps {
+  assignmentId?: number | null;
+  assessmentReports?: any[];
+  refetchDocuments?: () => void;
+  assessmentTitle?: string;
+  // handleSaveInsights?: (data: any) => Promise<void>;
+}
+
+export function ExternalReportUploader({
+  assignmentId,
+  assessmentReports,
+  refetchDocuments,
+  assessmentTitle,
+  // handleSaveInsights,
+}: ExternalReportUploaderProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [currentDocumentId, setCurrentDocumentId] = useState<number | null>(
+    null,
+  );
+  const [processingResults, setProcessingResults] = useState<any>(null);
+  const [analysisResults, setAnalysisResults] = useState<any>(null);
+  const { user } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [processingError, setProcessingError] = useState<string | null>(null);
+  const [selectedDocumentInsights, setSelectedDocumentInsights] =
+    useState<any>(null);
+  const [selectedDocumentTitle, setSelectedDocumentTitle] =
+    useState<string>("");
+  const [selectedDocumentId, setSelectedDocumentId] = useState<number | null>(
+    null,
+  );
+  const isCoach = user?.userType === "coach";
+  const [searchParams] = useSearchParams();
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setFile(e.target.files[0]);
+    }
+  };
+
+  // Parse URL query parameters for assessment info
+  const getQueryParams = () => {
+    const searchParams = new URLSearchParams(window.location.search);
+    return {
+      assessmentId: searchParams.get("assessmentId"),
+      assessmentTitle: searchParams.get("assessmentTitle"),
+      documentType: searchParams.get("documentType") || "assessment",
+      source: searchParams.get("source") || "external",
+    };
+  };
+
+  // Get query parameters
+  const queryParams = getQueryParams();
+  // Handle saving insights to document
+  const handleSaveInsights = async (insights?: any, documentId) => {
+    const insightsToSave = insights || analysisResults;
+
+    if (!documentId || !insightsToSave) {
+      console.error(
+        "Cannot save insights: missing document ID or analysis results",
+      );
+      toast({
+        title: "Cannot Save Insights",
+        description:
+          "Missing required data to save insights. Try reanalyzing the document.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Format the insights for saving
+    const ensureArray = (
+      items: any[] | undefined,
+      mapper: (item: any) => any,
+    ): any[] => {
+      if (!items) return [];
+      if (!Array.isArray(items)) {
+        if (typeof items === "object") {
+          return Object.entries(items).map(([key, value]) =>
+            mapper({ key, value }),
+          );
+        }
+        return [];
+      }
+      return items.map(mapper);
+    };
+
+    const strengths = ensureArray(insightsToSave.strengths, (item) => {
+      if (typeof item === "string") {
+        return { competency: item, description: item };
+      }
+      return {
+        competency:
+          item.competency || item.name || item.key || "Unnamed Strength",
+        description:
+          item.description ||
+          (typeof item.value === "string"
+            ? item.value
+            : JSON.stringify(item.value)) ||
+          "No description provided",
+      };
+    });
+
+    const developmentAreas = ensureArray(
+      insightsToSave.developmentAreas,
+      (item) => {
+        if (typeof item === "string") {
+          return { competency: item, description: item };
+        }
+        return {
+          competency:
+            item.competency ||
+            item.name ||
+            item.key ||
+            "Unnamed Development Area",
+          description:
+            item.description ||
+            (typeof item.value === "string"
+              ? item.value
+              : JSON.stringify(item.value)) ||
+            "No description provided",
+        };
+      },
+    );
+
+    const recommendations = ensureArray(
+      insightsToSave.recommendations,
+      (item) => {
+        if (typeof item === "string") {
+          return { text: item };
+        }
+        return {
+          text:
+            item.text ||
+            item.recommendation ||
+            (typeof item.value === "string"
+              ? item.value
+              : JSON.stringify(item.value)) ||
+            "No recommendation text",
+        };
+      },
+    );
+
+    const formattedInsights = {
+      strengths,
+      developmentAreas,
+      summary: insightsToSave.summary || "Assessment analysis complete.",
+      recommendations,
+      blindSpots: insightsToSave.blindSpots || [],
+      hiddenStrengths: insightsToSave.hiddenStrengths || [],
+      processingMethod: "improved",
+      extractionMethod: "openai",
+      textLength: processingResults?.text?.length || 0,
+      chunkCount: insightsToSave.chunkCount || 0,
+    };
+
+    try {
+      const response = await fetch(
+        `/api/documents/${documentId || currentDocumentId}/save-insights`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ insights: formattedInsights }),
+        },
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to save assessment insights");
+      }
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Reset forms to clear state
+        resetForm();
+
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+
+       
+      }
+    } catch (error) {
+      console.error("Error saving insights:", error);
+      throw error;
+    }
+  };
+
+  const handleProcessFile = async () => {
+    if (!file) {
+      setProcessingError("Please select a PDF file first");
+      return;
+    }
+
+    setIsProcessing(true);
+    setProcessingError(null);
+
+    try {
+      if (file.size === 0) throw new Error("The selected file is empty.");
+
+      // Check existing unprocessed doc
+      if (!currentDocumentId && assessmentReports) {
+        const existingDoc = assessmentReports?.find(
+          (doc) => doc.title === file.name && !doc.metadata?.assessmentInsights,
+        );
+
+        if (existingDoc) {
+          setCurrentDocumentId(existingDoc.id);
+          toast({
+            title: "Using Existing Document",
+            description:
+              "This document was already uploaded. Proceeding with analysis.",
+          });
+          setIsProcessing(false);
+          return;
+        }
+      }
+
+      const formData = new FormData();
+      formData.append("document", file);
+      formData.append("title", file.name);
+      formData.append("documentType", queryParams.documentType || "pdf");
+      formData.append(
+        "description",
+        queryParams.description || "Uploaded report",
+      );
+
+      if (queryParams.courseId)
+        formData.append("courseId", queryParams.courseId);
+      if (assignmentId)
+        formData.append("assessmentAssignmentId", assignmentId.toString());
+
+      const metadata = {
+        source: queryParams.source || "manual-upload",
+        assessmentId:
+          queryParams.assessmentId || assignmentId.toString() || null,
+        assessmentTitle: queryParams.assessmentTitle || assessmentTitle || null,
+      };
+      formData.append("metadata", JSON.stringify(metadata));
+
+      const response = await fetch("/api/documents/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to upload document");
+      }
+
+      console.log("Document uploaded successfully:", data);
+      setProcessingResults(data);
+      setCurrentDocumentId(data.data?.id || data.data?.document?.id);
+
+      toast({
+        title: "Upload Complete",
+        description: "Document uploaded successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+
+      // refetchDocuments && refetchDocuments();
+      return data;
+    } catch (err) {
+      console.error("Error uploading file:", err);
+      setProcessingError(
+        err instanceof Error ? err.message : "Unknown error occurred",
+      );
+      toast({
+        title: "Upload Failed",
+        description:
+          err instanceof Error ? err.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleAnalyzeFile = async () => {
+    setIsAnalyzing(true);
+    setProcessingError(null);
+    if (!file && !currentDocumentId) {
+      setProcessingError(
+        "Please upload a PDF first or select an existing document to analyze",
+      );
+      return;
+    }
+    if (!file) {
+      setProcessingError("Please select a PDF file first");
+      return;
+    }
+    let processedFile = processingResults;
+    if (!processedFile) {
+      console.log("Processing file first...");
+      processedFile = await handleProcessFile();
+    }
+    const docId = processedFile?.data?.id || processedFile?.data?.document?.id;
+
+    const documentUrl = processedFile?.data?.url;
+    console.log("documentUrl", documentUrl);
+    try {
+      const response = await fetch(
+        "/api/debug-assessment-improved/analyze-by-url",
+        {
+   
+          method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          body: JSON.stringify({
+            documentId: docId,
+            documentUrl: documentUrl,
+          }),
+        },
+      );
+
+      const data = await response.json();
+      if (!response.ok || data.success === false) {
+        throw new Error(data.error || "Failed to analyze file");
+      }
+
+      const resultData = data.data || data;
+      const formattedResults = {
+        summary: resultData.summary || "No summary available",
+        strengths: resultData.strengths || [],
+        developmentAreas: resultData.developmentAreas || [],
+        recommendations: resultData.recommendations || [],
+      };
+
+      setAnalysisResults(formattedResults);
+       setSelectedDocumentInsights(formattedResults);
+        setSelectedDocumentTitle(processedFile?.data?.title||'');
+      if (docId) {
+        await handleSaveInsights(formattedResults, docId);
+      }
+
+      toast({
+        title: "Analysis Complete",
+        description: "Your document has been analyzed successfully.",
+      });
+    } catch (err) {
+      console.error("Error analyzing file:", err);
+      setProcessingError(
+        err instanceof Error ? err.message : "An unknown error occurred",
+      );
+      toast({
+        title: "Analysis Failed",
+        description:
+          err instanceof Error ? err.message : "An unknown error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+ 
+  const resetForm = () => {
+    setFile(null);
+    setProcessingResults(null);
+    setAnalysisResults(null);
+    setProcessingError(null);
+    setCurrentDocumentId(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  if (isCoach) return null;
+
+  console.log("currentDocumentId", currentDocumentId);
+  return (
+    <div>
+    <Card className="border-dashed border-2 border-muted-foreground/25 bg-muted/20">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Upload className="h-5 w-5" />
+          Upload External Report
+        </CardTitle>
+        <CardDescription>
+          Upload assessment reports from external sources for analysis and
+          management
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <Input
+            id="file"
+            type="file"
+            accept="application/pdf"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            disabled={isProcessing || isAnalyzing}
+            className="py-2"
+            data-testid="input-upload-file"
+          />
+
+          {file && (
+            <div className="flex items-center justify-between border rounded p-3 bg-gray-50">
+              <div className="flex items-center">
+                <FileText className="h-5 w-5 mr-2 text-muted-foreground" />
+                <div>
+                  <div className="font-medium">{file.name}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {(file.size / 1024 / 1024).toFixed(2)} MB
+                  </div>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={resetForm}
+                disabled={isProcessing || isAnalyzing}
+              >
+                Remove
+              </Button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleProcessFile}
+              disabled={!file || isProcessing}
+              variant="outline"
+              className="px-4"
+            >
+              {isProcessing && !isAnalyzing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Process PDF"
+              )}
+            </Button>
+
+            <Button
+              onClick={handleAnalyzeFile}
+              disabled={!file || isAnalyzing}
+              className="px-4 flex-1"
+            >
+              {isAnalyzing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Analyze with AI
+            </Button>
+
+            <Button
+              onClick={resetForm}
+              disabled={!file || isProcessing || isAnalyzing}
+              variant="ghost"
+            >
+              Reset
+            </Button>
+          </div>
+
+          {processingError && (
+            <div className="bg-destructive/10 text-destructive p-3 rounded-md border border-destructive/20">
+              <div className="flex items-start">
+                <AlertCircle className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
+                <div>
+                  <h4 className="font-semibold mb-1">Error</h4>
+                  <p className="text-sm">{processingError}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+
+      {selectedDocumentInsights && (
+        <div className="space-y-6 my-4">
+          {/* Summary */}
+          <div className="space-y-2">
+            <h3 className="text-lg font-semibold flex items-center">
+              <InfoIcon className="h-5 w-5 mr-2 text-primary" />
+              Summary
+            </h3>
+            <p className="text-sm">{selectedDocumentInsights.summary}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Strengths */}
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold flex items-center">
+                <ThumbsUp className="h-5 w-5 mr-2 text-green-500" />
+                Strengths
+              </h3>
+              <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                {selectedDocumentInsights.strengths?.map(
+                  (strength: string | CompetencyItem, index: number) => (
+                    <li key={index} className="pb-1">
+                      <span className="font-medium">
+                        {typeof strength === "string"
+                          ? strength
+                          : strength.competency}
+                      </span>
+                      {typeof strength !== "string" &&
+                        strength.description && (
+                          <p className="text-muted-foreground mt-1">
+                            {strength.description}
+                          </p>
+                        )}
+                    </li>
+                  ),
+                )}
+              </ul>
+            </div>
+
+            {/* Development Areas */}
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold flex items-center">
+                <Target className="h-5 w-5 mr-2 text-blue-500" />
+                Development Areas
+              </h3>
+              <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                {selectedDocumentInsights.developmentAreas?.map(
+                  (area: string | CompetencyItem, index: number) => (
+                    <li key={index} className="pb-1">
+                      <span className="font-medium">
+                        {typeof area === "string"
+                          ? area
+                          : area.competency}
+                      </span>
+                      {typeof area !== "string" && area.description && (
+                        <p className="text-muted-foreground mt-1">
+                          {area.description}
+                        </p>
+                      )}
+                    </li>
+                  ),
+                )}
+              </ul>
+            </div>
+          </div>
+
+          {/* Recommendations */}
+          <div className="space-y-2">
+            <h3 className="text-lg font-semibold flex items-center">
+              <Lightbulb className="h-5 w-5 mr-2 text-amber-500" />
+              Recommendations
+            </h3>
+            <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+              {selectedDocumentInsights.recommendations?.map(
+                (rec: string | RecommendationItem, index: number) => (
+                  <li key={index}>
+                    {typeof rec === "string" ? rec : rec.text}
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
+
+       
+
+        
+        </div>
+      )}
+    </div>
   );
 }

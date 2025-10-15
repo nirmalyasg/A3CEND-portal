@@ -73,6 +73,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {ExternalReportUploader} from "@/pages/assessment-analysis-repository"
 // Assessment assignment page
 
 type AssessmentAssignment = {
@@ -234,6 +235,7 @@ export default function AssessmentAssignmentPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("self-assessment");
+  const isCoach = user?.userType === "coach";
 
   // Use assignment ID directly from URL
   const assignmentId = params.id ? parseInt(params.id) : NaN;
@@ -260,7 +262,7 @@ export default function AssessmentAssignmentPage() {
   });
 
   // Query for report data when in report tab or when report is available
-  const { data: reportResponse, isLoading: loadingReportDetails } = useQuery<{
+  const { data: reportResponse, isLoading: loadingReportDetails,refetch:refetchReport } = useQuery<{
     success: boolean;
     data: {
       id?: number;
@@ -358,6 +360,7 @@ export default function AssessmentAssignmentPage() {
     onSuccess: () => {
       toast({ title: "Report generated successfully" });
       refetch();
+      refetchReport();
     },
     onError: (error: Error) => {
       toast({
@@ -689,11 +692,11 @@ export default function AssessmentAssignmentPage() {
               </TabsTrigger>
               <TabsTrigger
                 value="report"
-                disabled={
+              >
+                {/* disabled={
                   assignment.assessment?.type === "external" ||
                   (!isAssessmentCompleted && !isReportAvailable)
-                }
-              >
+                } */}
                 Report
               </TabsTrigger>
             </TabsList>
@@ -835,6 +838,7 @@ export default function AssessmentAssignmentPage() {
               )}
             </TabsContent>
             <TabsContent value="report" className="space-y-4">
+              <>
               {reportResponse?.success && reportResponse?.data ? (
                 <>
                   <Card className="mb-2">
@@ -958,6 +962,8 @@ export default function AssessmentAssignmentPage() {
                   </CardContent>
                 </Card>
               )}
+              { assignment.assessment?.type === "external"&&  <ExternalReportUploader assignmentId={assignmentId}/>}
+              </>
             </TabsContent>
           </Tabs>
         </div>

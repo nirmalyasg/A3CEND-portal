@@ -48,7 +48,7 @@ router.use(
 // Middleware to check authentication
 const checkAuth = (req: any, res: any, next: any) => {
   if (!req.isAuthenticated()) {
-    console.log("Authentication failed - user not authenticated");
+  console.log("Authentication failed - user not authenticated");
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
