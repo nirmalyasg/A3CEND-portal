@@ -556,76 +556,139 @@ export default function WebinarDetailsPage() {
       navSections={navSections}
       initialActiveSection={isCoachingCompany ? "learning" : undefined}
     >
-      <div className="p-6">
-        {/* Breadcrumb Navigation */}
-        <nav className="flex mb-6 text-sm" aria-label="Breadcrumb">
-          <ol className="inline-flex items-center space-x-1 md:space-x-3">
-            <li className="inline-flex items-center">
-              <Button variant="link" className="p-0 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/dashboard")}>
-                Dashboard
-              </Button>
-            </li>
-            <li>
-              <div className="flex items-center">
-                <ChevronRight className="h-4 w-4 text-gray-400" />
-                <Button variant="link" className="p-0 ml-1 h-auto text-gray-700 hover:text-primary" onClick={() => navigate("/webinars")}>
-                  Webinars
-                </Button>
-              </div>
-            </li>
-            <li aria-current="page">
-              <div className="flex items-center">
-                <ChevronRight className="h-4 w-4 text-gray-400" />
-                <span className="ml-1 text-gray-500 md:ml-2 font-medium">
-                  {webinar.title}
-                </span>
-              </div>
-            </li>
-          </ol>
-        </nav>
+      <div className="min-h-screen bg-gray-50">
+        {/* Hero Section */}
+        <div className="bg-gradient-to-r from-[#04aac4] to-[#038a9e] text-white">
+          <div className="max-w-6xl mx-auto px-6 py-12">
+            {/* Back Button */}
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/webinars")}
+              className="mb-6 text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Live Sessions
+            </Button>
 
-        {/* Webinar Header with Title and Info Cards */}
-        <div className="bg-[#04aac4] text-white rounded-lg p-6 mb-6 shadow-sm">
-          <div className="flex flex-col md:flex-row justify-between items-start">
-            <div className="mb-4 md:mb-0">
-              <h1 className="text-3xl font-bold">{webinar.title}</h1>
-              <p className="text-white/90 mt-2">{webinar.description}</p>
-              
-              {/* Quick info badges in header */}
-              <div className="flex flex-wrap gap-3 mt-4">
-                <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
-                  <Calendar className="h-4 w-4" />
-                  <span className="text-sm">{format(new Date(webinar.scheduledAt), 'MMM d, yyyy • h:mm a')}</span>
-                </div>
-                <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
-                  <Clock className="h-4 w-4" />
-                  <span className="text-sm">{webinar.duration} minutes</span>
-                </div>
-                <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
-                  <Video className="h-4 w-4" />
-                  <span className="text-sm capitalize">{webinar.format} format</span>
-                </div>
-                {webinar.isActive !== undefined && (
-                  <div className="flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-sm rounded-md">
-                    {webinar.isActive ? (
-                      <>
-                        <CheckCircle className="h-4 w-4" />
-                        <span className="text-sm">Active</span>
-                      </>
-                    ) : (
-                      <>
-                        <AlertCircle className="h-4 w-4" />
-                        <span className="text-sm">Inactive</span>
-                      </>
-                    )}
+            <div className="flex flex-col md:flex-row justify-between items-start gap-6">
+              <div className="flex-1">
+                <h1 className="text-4xl font-bold mb-4">{webinar.title}</h1>
+                <p className="text-lg text-white/90 mb-6">{webinar.description}</p>
+                
+                {/* Info Badges */}
+                <div className="flex flex-wrap gap-3 mb-6">
+                  {webinar.audience && (
+                    <div className="flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-md">
+                      <Users className="h-4 w-4" />
+                      <span className="text-sm font-medium">{webinar.audience}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-md">
+                    <Video className="h-4 w-4" />
+                    <span className="text-sm font-medium capitalize">{webinar.format}</span>
                   </div>
-                )}
+                  <div className="flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-md">
+                    <Clock className="h-4 w-4" />
+                    <span className="text-sm font-medium">Interactive Session</span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    size="lg"
+                    className="bg-white text-[#04aac4] hover:bg-gray-100 font-semibold"
+                    data-testid="register-now-button"
+                  >
+                    Register Now
+                  </Button>
+                  {webinar.meetingUrl && (
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      className="border-white text-white hover:bg-white/20"
+                      onClick={() => window.open(webinar.meetingUrl, "_blank")}
+                    >
+                      <Video className="mr-2 h-4 w-4" />
+                      Join Meeting
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-            
-            {/* Right side buttons */}
-            {user?.isAdmin && (
-              <div className="flex space-x-2">
+
+              {/* Admin Actions - Right Side */}
+              {user?.isAdmin && (
+                <div className="flex flex-col gap-2">
+                  <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="secondary" size="sm">
+                        <Edit className="mr-2 h-4 w-4" />
+                        Edit
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>Edit Live Session</DialogTitle>
+                      </DialogHeader>
+                      <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="title"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Title</FormLabel>
+                                <FormControl>
+                                  <Input {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Description</FormLabel>
+                                <FormControl>
+                                  <Textarea {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name="format"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Format</FormLabel>
+                                <Select
+                                  onValueChange={field.onChange}
+                                  defaultValue={field.value}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select format" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {WEBINAR_FORMATS.map((format) => (
+                                      <SelectItem key={format} value={format}>
+                                        {format.charAt(0).toUpperCase() + format.slice(1)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
                 <Button 
                   variant="secondary"
                   onClick={() => {

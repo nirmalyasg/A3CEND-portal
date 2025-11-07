@@ -132,6 +132,7 @@ export default function WebinarsPage() {
   const [activeTab, setActiveTab] = useState<"all" | "upcoming" | "completed">(
     "all",
   );
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [deletingWebinarId, setDeletingWebinarId] = useState<number | null>(
     null,
   );
@@ -412,7 +413,18 @@ export default function WebinarsPage() {
     ? isLoadingAllWebinars
     : isLoadingComponents || isLoadingEnrollments;
 
-  // Apply tab filter to webinars, using the uniqueWebinars set
+  // Get unique categories from webinars
+  const categories = useMemo(() => {
+    const cats = new Set<string>();
+    uniqueWebinars.forEach((webinar) => {
+      if (webinar.audience) {
+        cats.add(webinar.audience);
+      }
+    });
+    return ["all", ...Array.from(cats)];
+  }, [uniqueWebinars]);
+
+  // Apply filters to webinars
   const filteredWebinars = uniqueWebinars.filter((webinar) => {
     // Filter by tab selection based on scheduled date
     const webinarDate = new Date(webinar.scheduledAt);
@@ -422,6 +434,11 @@ export default function WebinarsPage() {
       return false;
     }
     if (activeTab === "completed" && webinarDate >= now) {
+      return false;
+    }
+
+    // Filter by category
+    if (selectedCategory !== "all" && webinar.audience !== selectedCategory) {
       return false;
     }
 
@@ -891,20 +908,41 @@ export default function WebinarsPage() {
           </div>
         </div>
 
+        {/* Category Filter Tabs */}
+        <div className="mb-6 overflow-x-auto">
+          <div className="flex gap-2 min-w-max">
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSelectedCategory(category)}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
+                  selectedCategory === category
+                    ? "bg-[#04aac4] text-white"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
+              >
+                {category === "all" ? "All" : category}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {isLoading ? (
-          <div className="flex justify-center">
+          <div className="flex justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : !filteredWebinars || filteredWebinars.length === 0 ? (
-          <div className="text-center py-8">
+          <div className="text-center py-12">
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "No live sessions have been created yet"
-                : "You don't have any live sessions assigned to you"}
+                : selectedCategory === "all"
+                  ? "You don't have any live sessions assigned to you"
+                  : `No live sessions found for ${selectedCategory}`}
             </p>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredWebinars.map((webinar) => {
               const webinarSkills =
                 skills?.filter((skill) =>
@@ -914,138 +952,90 @@ export default function WebinarsPage() {
               return (
                 <Card
                   key={webinar.id}
-                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow overflow-hidden"
+                  className="group flex flex-col overflow-hidden hover:shadow-xl transition-all duration-300 cursor-pointer border-0"
                   onClick={() => navigate(`/webinars/${webinar.id}`)}
+                  data-testid={`live-session-card-${webinar.id}`}
                 >
-                  <div className="bg-[#04aac4] p-4 mb-2">
-                    <h3
-                      className="text-lg font-semibold text-white truncate"
-                      title={webinar.title}
-                    >
-                      {webinar.title}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#04aac4] border-white"
-                    >
-                      {webinar.format
-                        ? webinar.format.charAt(0).toUpperCase() +
-                          webinar.format.slice(1)
-                        : "Live Session"}
-                    </Badge>
+                  {/* Thumbnail Image */}
+                  <div className="relative h-48 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
+                    {webinar.thumbnailUrl || webinar.imageUrl ? (
+                      <img
+                        src={webinar.thumbnailUrl || webinar.imageUrl}
+                        alt={webinar.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#04aac4] to-[#038a9e]">
+                        <Video className="h-16 w-16 text-white opacity-50" />
+                      </div>
+                    )}
+                    {user?.isAdmin && (
+                      <div className="absolute top-2 right-2 flex gap-1">
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="h-8 w-8 bg-white/90 hover:bg-white"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingWebinar(webinar);
+                            setEditDialogOpen(true);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="h-8 w-8 bg-white/90 hover:bg-white"
+                          onClick={(e) => handleDeleteClick(e, webinar.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-500" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                  <CardHeader className="pt-2">
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="sr-only">{webinar.title}</CardTitle>
-                      <div className="flex items-center gap-2">
-                        {webinar.scheduledAt && (
-                          <div
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              new Date(webinar.scheduledAt) < new Date()
-                                ? "bg-green-100 text-green-800"
-                                : "bg-blue-100 text-blue-800"
-                            }`}
-                          >
-                            {new Date(webinar.scheduledAt) < new Date()
-                              ? "Completed"
-                              : "Upcoming"}
-                          </div>
-                        )}
-                        {user?.isAdmin && (
-                          <div className="flex items-center space-x-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingWebinar(webinar);
-                                setEditDialogOpen(true);
-                              }}
-                            >
-                              <Edit className="h-4 w-4 text-blue-500" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={(e) => handleDeleteClick(e, webinar.id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-red-500" />
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <CardDescription>{webinar.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-1">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center text-sm">
-                          <Calendar className="h-4 w-4 mr-2" />
-                          {format(
-                            convertToIST(new Date(webinar.scheduledAt)),
-                            "PPP",
-                          )}
-                        </div>
-                        <div className="flex items-center text-sm">
-                          <Clock className="h-4 w-4 mr-2" />
-                          {format(
-                            convertToIST(new Date(webinar.scheduledAt)),
-                            "p",
-                          )}{" "}
-                          IST
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center text-sm">
-                          <Clock className="h-4 w-4 mr-2" />
-                          {webinar.duration} minutes
-                        </div>
-                      </div>
-                      <div className="text-sm">
-                        Format:{" "}
-                        {webinar.format.charAt(0).toUpperCase() +
-                          webinar.format.slice(1)}
-                      </div>
 
-                      {/* Join Meeting Button */}
-                      {webinar.meetingUrl &&
-                        webinar.meetingUrl.trim() !== "" && (
-                          <Button
-                            size="sm"
-                            className="w-full bg-green-600 hover:bg-green-700 mt-2"
-                            onClick={(e) => {
-                              e.stopPropagation(); // Prevent navigation to webinar details
-                              window.open(webinar.meetingUrl, "_blank");
-                            }}
-                          >
-                            <Video className="h-4 w-4 mr-2" />
-                            Join Meeting
-                          </Button>
-                        )}
-                      {webinarSkills.length > 0 && (
-                        <div>
-                          <div className="flex items-center text-sm mb-2">
-                            <Lightbulb className="h-4 w-4 mr-2" />
-                            Skills covered:
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {webinarSkills.map((skill) => (
-                              <Badge key={skill.id} variant="secondary">
-                                {skill.name}
-                                {skill.category && (
-                                  <span className="ml-1 text-xs text-muted-foreground">
-                                    ({skill.category})
-                                  </span>
-                                )}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
+                  {/* Card Content */}
+                  <CardContent className="flex-1 flex flex-col p-5">
+                    {/* Badges */}
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {webinar.audience && (
+                        <Badge className="bg-[#04aac4] hover:bg-[#038a9e] text-white border-0">
+                          {webinar.audience}
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="border-[#04aac4] text-[#04aac4]">
+                        {webinar.format?.charAt(0).toUpperCase() + webinar.format?.slice(1)}
+                      </Badge>
+                      {webinar.status && (
+                        <Badge variant="secondary" className="capitalize">
+                          {webinar.status}
+                        </Badge>
                       )}
                     </div>
+
+                    {/* Title */}
+                    <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-2 min-h-[3.5rem]">
+                      {webinar.title}
+                    </h3>
+
+                    {/* Description */}
+                    <p className="text-sm text-gray-600 mb-4 line-clamp-2 flex-1">
+                      {webinar.description}
+                    </p>
+
+                    {/* View Program Button */}
+                    <Button
+                      className="w-full bg-[#04aac4] hover:bg-[#038a9e] text-white"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/webinars/${webinar.id}`);
+                      }}
+                      data-testid={`view-program-${webinar.id}`}
+                    >
+                      View Program
+                      <span className="ml-2">→</span>
+                    </Button>
                   </CardContent>
                 </Card>
               );
