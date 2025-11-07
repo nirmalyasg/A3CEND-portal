@@ -1019,13 +1019,13 @@ export default function ModernDashboardLayout({
       return "assessments";
     }
     if (
-      pathname.startsWith("/learning-paths") ||
       pathname.startsWith("/courses") ||
       pathname.startsWith("/webinars")
     ) {
       return "learning";
     }
     if (
+      pathname.startsWith("/learning-paths") ||
       pathname.startsWith("/user-profile") ||
       pathname.startsWith("/development-plan")
     ) {
