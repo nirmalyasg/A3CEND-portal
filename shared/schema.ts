@@ -552,7 +552,13 @@ export const learningPaths = pgTable("learning_paths", {
 export const webinars = pgTable("webinars", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
+  slug: text("slug"),
   description: text("description").notNull(),
+  categoryId: integer("category_id"),
+  audience: text("audience"),
+  thumbnailUrl: text("thumbnail_url"),
+  imageUrl: text("image_url"),
+  displayOrder: integer("display_order"),
   skillIds: integer("skill_ids").array().notNull().default([]),
   presenterId: integer("presenter_id").notNull(),
   scheduledAt: timestamp("scheduled_at").notNull(),
