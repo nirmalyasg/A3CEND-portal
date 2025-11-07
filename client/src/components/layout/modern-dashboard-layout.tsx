@@ -593,6 +593,12 @@ const getEnhancedNavigationConfig = (user: any) => {
         description: "Your personalized homepage",
       },
       {
+        to: "/learning-paths",
+        label: "Learning Paths",
+        icon: BookText,
+        description: "Structured learning journeys",
+      },
+      {
         to: "/user-profile",
         label: "My Profile",
         icon: User,
@@ -649,12 +655,6 @@ const getEnhancedNavigationConfig = (user: any) => {
       description: "Explore courses and content",
       items: [
         {
-          to: "/learning-paths",
-          label: "Learning Paths",
-          icon: BookText,
-          description: "Structured learning journeys",
-        },
-        {
           to: "/courses",
           label: "Courses",
           icon: BookOpen,
@@ -662,7 +662,7 @@ const getEnhancedNavigationConfig = (user: any) => {
         },
         {
           to: "/webinars",
-          label: "Webinars & Events",
+          label: "Live Sessions",
           icon: Video,
           description: "Live and recorded sessions",
         },
