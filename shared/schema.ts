@@ -554,7 +554,7 @@ export const webinars = pgTable("webinars", {
   title: text("title").notNull(),
   slug: text("slug"),
   description: text("description").notNull(),
-  categoryId: integer("category_id"),
+  categoryId: text("category_id"),
   audience: text("audience"),
   thumbnailUrl: text("thumbnail_url"),
   imageUrl: text("image_url"),

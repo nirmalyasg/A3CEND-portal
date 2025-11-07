@@ -32,17 +32,17 @@ async function importLiveSessions() {
 
     console.log(`Found ${records.length} records to import`);
 
-    // Get the first admin user to use as presenter
-    const adminUser = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.isAdmin, true),
+    // Get agarcia user to use as presenter for all live sessions
+    const presenterUser = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.username, 'agarcia'),
     });
 
-    if (!adminUser) {
-      console.error('No admin user found. Please create an admin user first.');
+    if (!presenterUser) {
+      console.error('User "agarcia" not found. Please ensure this user exists.');
       process.exit(1);
     }
 
-    console.log(`Using admin user ${adminUser.username} (ID: ${adminUser.id}) as presenter`);
+    console.log(`Using user ${presenterUser.username} (ID: ${presenterUser.id}) as presenter for all live sessions`);
 
     // Import each record
     for (const record of records) {
@@ -56,13 +56,13 @@ async function importLiveSessions() {
           title: record.title,
           slug: record.slug,
           description: record.description,
-          categoryId: record.category_id ? parseInt(record.category_id) : null,
+          categoryId: record.category_id || null,
           audience: record.audience,
           thumbnailUrl: record.thumbnail_url || null,
           imageUrl: record.image_url || null,
           displayOrder: parseInt(record.display_order) || null,
           skillIds: [], // Empty array, can be updated later
-          presenterId: adminUser.id,
+          presenterId: presenterUser.id,
           scheduledAt: scheduledDate,
           duration: 60, // Default 60 minutes
           format: 'live' as const,
