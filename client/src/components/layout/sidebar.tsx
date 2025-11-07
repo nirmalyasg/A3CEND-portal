@@ -74,6 +74,18 @@ const navItems: NavItemType[] = [
     title: "My Dashboard",
     icon: Layout,
     href: "/",
+    items: [
+      {
+        title: "Overview",
+        icon: Layout,
+        href: "/",
+      },
+      {
+        title: "Learning Paths",
+        icon: BookMarked,
+        href: "/learning-paths",
+      }
+    ]
   },
   {
     title: "My Profile",
@@ -104,11 +116,6 @@ const navItems: NavItemType[] = [
         title: "Courses",
         icon: BookOpen,
         href: "/courses",
-      },
-      {
-        title: "Learning Paths",
-        icon: BookMarked,
-        href: "/learning-paths",
       },
       {
         title: "Live Sessions",
