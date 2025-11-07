@@ -498,11 +498,11 @@ export default function WebinarsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
       setOpen(false);
       form.reset();
-      toast({ title: "Webinar created successfully" });
+      toast({ title: "Live session created successfully" });
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to create webinar",
+        title: "Failed to create live session",
         description: error.message,
         variant: "destructive",
       });
@@ -541,12 +541,12 @@ export default function WebinarsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
-      toast({ title: "Webinar deleted successfully" });
+      toast({ title: "Live session deleted successfully" });
       setIsAlertDialogOpen(false);
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to delete webinar",
+        title: "Failed to delete live session",
         description: error.message,
         variant: "destructive",
       });
@@ -565,11 +565,11 @@ export default function WebinarsPage() {
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-2xl font-bold">Webinars</h1>
+            <h1 className="text-2xl font-bold">Live Sessions</h1>
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "Schedule and manage live learning sessions"
-                : "All webinars assigned to you from learning paths and direct assignments"}
+                : "All live sessions assigned to you from learning paths and direct assignments"}
             </p>
           </div>
           <div className="flex gap-2">
@@ -594,12 +594,12 @@ export default function WebinarsPage() {
                 <DialogTrigger asChild>
                   <Button>
                     <Plus className="mr-2 h-4 w-4" />
-                    Create Webinar
+                    Create Live Session
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle>Schedule New Webinar</DialogTitle>
+                    <DialogTitle>Schedule New Live Session</DialogTitle>
                   </DialogHeader>
                   <Form {...form}>
                     <form
@@ -785,7 +785,7 @@ export default function WebinarsPage() {
                               </Select>
                             </FormControl>
                             <FormDescription>
-                              Select at least one skill this webinar covers
+                              Select at least one skill this live session covers
                             </FormDescription>
                             <FormMessage />
                           </FormItem>
@@ -881,7 +881,7 @@ export default function WebinarsPage() {
                         {createMutation.isPending && (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         )}
-                        Schedule Webinar
+                        Schedule Live Session
                       </Button>
                     </form>
                   </Form>
@@ -899,8 +899,8 @@ export default function WebinarsPage() {
           <div className="text-center py-8">
             <p className="text-muted-foreground">
               {user?.isAdmin
-                ? "No webinars have been created yet"
-                : "You don't have any webinars assigned to you"}
+                ? "No live sessions have been created yet"
+                : "You don't have any live sessions assigned to you"}
             </p>
           </div>
         ) : (
@@ -931,7 +931,7 @@ export default function WebinarsPage() {
                       {webinar.format
                         ? webinar.format.charAt(0).toUpperCase() +
                           webinar.format.slice(1)
-                        : "Webinar"}
+                        : "Live Session"}
                     </Badge>
                   </div>
                   <CardHeader className="pt-2">
@@ -1057,9 +1057,9 @@ export default function WebinarsPage() {
       <AlertDialog open={isAlertDialogOpen} onOpenChange={setIsAlertDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Webinar</AlertDialogTitle>
+            <AlertDialogTitle>Delete Live Session</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this webinar? This action cannot
+              Are you sure you want to delete this live session? This action cannot
               be undone and will remove all enrollments and associated data.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1080,7 +1080,7 @@ export default function WebinarsPage() {
         <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Edit Webinar</DialogTitle>
+              <DialogTitle>Edit Live Session</DialogTitle>
             </DialogHeader>
             <EditWebinarForm
               webinar={editingWebinar}
@@ -1090,7 +1090,7 @@ export default function WebinarsPage() {
               onSuccess={() => {
                 setEditDialogOpen(false);
                 queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
-                toast({ title: "Webinar updated successfully" });
+                toast({ title: "Live session updated successfully" });
               }}
             />
           </DialogContent>
@@ -1222,7 +1222,7 @@ function EditWebinarForm({
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to update webinar",
+        title: "Failed to update live session",
         description: error.message,
         variant: "destructive",
       });
@@ -1254,7 +1254,7 @@ function EditWebinarForm({
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="Webinar title" {...field} />
+                    <Input placeholder="Live session title" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1271,7 +1271,7 @@ function EditWebinarForm({
                   <FormLabel>Description</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Describe what this webinar covers"
+                      placeholder="Describe what this live session covers"
                       className="min-h-[100px]"
                       {...field}
                     />
@@ -1528,7 +1528,7 @@ function EditWebinarForm({
                   <div className="space-y-1 leading-none">
                     <FormLabel>Active</FormLabel>
                     <FormDescription>
-                      Make this webinar visible to users
+                      Make this live session visible to users
                     </FormDescription>
                   </div>
                 </FormItem>
@@ -1542,7 +1542,7 @@ function EditWebinarForm({
             {updateMutation.isPending && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             )}
-            Update Webinar
+            Update Live Session
           </Button>
         </div>
       </form>

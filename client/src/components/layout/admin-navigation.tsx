@@ -90,7 +90,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
       icon: BookOpen,
       items: [
         { to: "/courses", label: "Manage Courses", icon: BookOpen },
-        { to: "/webinars", label: "Manage Webinars", icon: Video },
+        { to: "/webinars", label: "Manage Live Sessions", icon: Video },
         { to: "/learning-paths", label: "Learning Paths", icon: BookText },
         // { to: "/scenarios", label: "Scenarios", icon: Images },
       ],
@@ -133,11 +133,11 @@ export const getAdminNavigationSections = (): NavSection[] => {
       icon: FileText,
       items: [
         { to: "/courses", label: "Manage Courses", icon: BookOpen },
-        { to: "/webinars", label: "Manage Webinars", icon: Video },
+        { to: "/webinars", label: "Manage Live Sessions", icon: Video },
         { to: "/course-enrollments", label: "Course Enrollments", icon: Users },
         {
           to: "/webinar-enrollments",
-          label: "Webinar Enrollments",
+          label: "Live Session Enrollments",
           icon: Users,
         },
       ],

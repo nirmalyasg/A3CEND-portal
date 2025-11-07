@@ -111,7 +111,7 @@ const navItems: NavItemType[] = [
         href: "/learning-paths",
       },
       {
-        title: "Webinars",
+        title: "Live Sessions",
         icon: Video,
         href: "/webinars",
       }
