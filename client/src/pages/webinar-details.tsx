@@ -115,9 +115,10 @@ export default function WebinarDetailsPage() {
   const webinarId = params.id ? parseInt(params.id) : 0;
   const queryClient = useQueryClient();
 
-  const { data: webinar, isLoading: webinarLoading } = useQuery<Webinar>({
+  const { data: webinar, isLoading: webinarLoading, error: webinarError } = useQuery<Webinar>({
     queryKey: [`/api/webinars/${webinarId}`],
     enabled: !isNaN(webinarId),
+    retry: false,
   });
 
   const { data: skills, isLoading: skillsLoading } = useQuery<Skill[]>({
@@ -133,6 +134,22 @@ export default function WebinarDetailsPage() {
   });
 
   const webinarSkills = skills?.filter(skill => webinar?.skillIds?.includes(skill.id)) || [];
+
+  // Handle 404 - webinar not found
+  useEffect(() => {
+    if (webinarError) {
+      const errorResponse = webinarError as any;
+      // Only redirect on 404, keep page for other errors so users can troubleshoot
+      if (errorResponse?.response?.status === 404 || errorResponse?.message?.includes('not found')) {
+        toast({
+          title: "Live Session Not Found",
+          description: "This live session may have been removed or doesn't exist.",
+          variant: "destructive",
+        });
+        navigate('/webinars');
+      }
+    }
+  }, [webinarError, navigate, toast]);
 
   const form = useForm<WebinarUpdateInput>({
     resolver: zodResolver(webinarUpdateSchema),
@@ -166,7 +183,7 @@ export default function WebinarDetailsPage() {
         description: webinar.description || "",
         format: webinar.format,
         duration: webinar.duration,
-        scheduledAt: new Date(webinar.scheduledAt).toISOString().slice(0, 16),
+        scheduledAt: webinar.scheduledAt ? new Date(webinar.scheduledAt).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
         maxParticipants: webinar.maxParticipants || undefined,
         // Ensure skill IDs are properly formatted as numbers with default empty array
         skillIds: Array.isArray(webinar.skillIds) ? 
