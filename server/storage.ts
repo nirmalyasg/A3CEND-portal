@@ -177,6 +177,8 @@ import {
   InsertAiNudge,
   InsertAiWeeklySnapshot,
   InsertAiAssistantSettings,
+  featureFlags,
+  featureFlagControls,
 } from "@shared/schema";
 import { db } from "./db";
 import {
@@ -627,7 +629,7 @@ export interface IStorage {
     id: number,
     data: Partial<AssessmentReport>,
   ): Promise<AssessmentReport>;
-
+  deleteAssessmentReport(id: number): Promise<AssessmentReport>;
   // Webinar Management
   createWebinar(webinar: Omit<Webinar, "id">): Promise<Webinar>;
   getWebinar(id: number): Promise<Webinar | undefined>;
@@ -3908,7 +3910,7 @@ GROUP BY u.id
       .where(eq(coachingCompanies.id, id));
     return company;
   }
-  
+
   async getCoachingCompaniesWithUser(): Promise<
     (CoachingCompany & { user: User | null })[] | undefined
   > {
@@ -3916,9 +3918,26 @@ GROUP BY u.id
       .select({
         ...getTableColumns(coachingCompanies),
         user: users,
+        features: sql<{ [key: string]: boolean }>`
+        json_object_agg(
+          ${featureFlags.name}, 
+          COALESCE(${featureFlagControls.isEnabled}, true)
+        ) FILTER (WHERE ${featureFlags.name} IS NOT NULL)
+      `,
       })
       .from(coachingCompanies)
-      .leftJoin(users, eq(coachingCompanies.userId, users.id));
+      .leftJoin(users, eq(coachingCompanies.userId, users.id))
+      // CROSS JOIN all features for each user
+      .leftJoin(featureFlags, sql`TRUE`)
+      // join controls if they exist
+      .leftJoin(
+        featureFlagControls,
+        and(
+          eq(featureFlagControls.userId, coachingCompanies.userId),
+          eq(featureFlagControls.featureFlagId, featureFlags.id),
+        ),
+      )
+      .groupBy(coachingCompanies.id, users.id);
     return companies;
   }
 
@@ -4520,6 +4539,14 @@ GROUP BY u.id
     const [created] = await db
       .insert(companyCoachInvites)
       .values(invite)
+      .onConflictDoUpdate({
+        target: [companyCoachInvites.email, companyCoachInvites.companyId],
+        set: {
+          ...invite,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return created;
   }
@@ -7762,7 +7789,9 @@ Format your response as a structured JSON with the following fields:
   }> {
     try {
       // ✅ Use getAssessmentAssignment instead of getAssessmentReport
-      const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
+      const assignment = await this.getAssessmentAssignment(
+        assessmentAssignmentId,
+      );
 
       if (!assignment || !assignment.report) {
         return {
@@ -7774,8 +7803,12 @@ Format your response as a structured JSON with the following fields:
       const report = assignment.report;
 
       // Import dynamically to avoid circular dependencies
-      const { generate360AssessmentReportPDF } = await import("./utils/pdfGenerator");
-      const { uploadBufferToS3, generateAssessmentReportKey } = await import("./utils/s3Utils");
+      const { generate360AssessmentReportPDF } = await import(
+        "./utils/pdfGenerator"
+      );
+      const { uploadBufferToS3, generateAssessmentReportKey } = await import(
+        "./utils/s3Utils"
+      );
       const userName =
         assignment.assignedToUser?.displayName ||
         assignment.assignedToUser?.username ||
@@ -7784,29 +7817,33 @@ Format your response as a structured JSON with the following fields:
         console.log(`Generating PDF for assessment report: ${report.id}`);
 
         // Generate PDF from the report data
-        const { pdfBuffer } = await generate360AssessmentReportPDF(report,assignment,userName);
+        const { pdfBuffer } = await generate360AssessmentReportPDF(
+          report,
+          assignment,
+          userName,
+        );
 
         if (!pdfBuffer || pdfBuffer.length === 0) {
           throw new Error("PDF generation failed - buffer is empty");
         }
 
-        console.log(`PDF generated successfully, size: ${pdfBuffer.length} bytes`);
+        console.log(
+          `PDF generated successfully, size: ${pdfBuffer.length} bytes`,
+        );
 
         // ✅ Use data directly from the assignment
         const userId = assignment.assignedToUser?.id ?? 0;
-       
 
         const assessmentId = assignment.assessment?.id ?? 0;
         const assessmentTitle = assignment.assessment?.title || "";
 
-        
         // Generate S3 key with proper IDs and names
         const s3Key = generateAssessmentReportKey(
           assessmentId,
           userId,
           userName,
           assessmentTitle,
-        )
+        );
         console.log(`Generated S3 key for assessment report: ${s3Key}`);
 
         // Upload the PDF buffer to S3
@@ -7816,7 +7853,9 @@ Format your response as a structured JSON with the following fields:
           throw new Error("S3 upload failed - no URL returned");
         }
 
-        console.log(`Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`);
+        console.log(
+          `Successfully uploaded PDF to S3, URL: ${url.substring(0, 50)}...`,
+        );
 
         // Save the report URL in the DB
         try {
@@ -7826,7 +7865,9 @@ Format your response as a structured JSON with the following fields:
             .where(eq(assessmentReports.id, report.id))
             .returning();
 
-          console.log(`Updated report ${report.id} with URL: ${url.substring(0, 50)}...`);
+          console.log(
+            `Updated report ${report.id} with URL: ${url.substring(0, 50)}...`,
+          );
         } catch (dbError) {
           console.error("Error saving report URL to database:", dbError);
         }
@@ -7836,7 +7877,10 @@ Format your response as a structured JSON with the following fields:
           url,
         };
       } catch (pdfError) {
-        console.error("Error generating or uploading PDF for assessment report:", pdfError);
+        console.error(
+          "Error generating or uploading PDF for assessment report:",
+          pdfError,
+        );
 
         // Fallback URL
         return {
@@ -7853,7 +7897,6 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
-  
   async updateAssessmentReport(
     id: number,
     data: Partial<AssessmentReport>,
@@ -7865,6 +7908,15 @@ Format your response as a structured JSON with the following fields:
       .returning();
     return updated;
   }
+  async deleteAssessmentReport(id: number): Promise<AssessmentReport> {
+    const [deleted] = await db
+      .delete(assessmentReports)
+      .where(eq(assessmentReports.id, id))
+      .returning();
+
+    return deleted;
+  }
+
   // Webinar Management
   async createWebinar(webinar: Omit<Webinar, "id">): Promise<Webinar> {
     const [created] = await db.insert(webinars).values(webinar).returning();
@@ -9878,6 +9930,7 @@ Format your response as a structured JSON with the following fields:
         learner: users,
         assessment: assessmentReports,
         document: userDocuments,
+        assessmentReport: assessmentReports,
       })
       .from(coachLearnerReports)
       .leftJoin(coaches, eq(coachLearnerReports.coachId, coaches.id))
@@ -10059,9 +10112,25 @@ Format your response as a structured JSON with the following fields:
         .select({
           ...getTableColumns(hrmsProfiles),
           user: users,
+          features: sql<{ [key: string]: boolean }>`
+          json_object_agg(
+            ${featureFlags.name}, 
+            COALESCE(${featureFlagControls.isEnabled}, true)
+          ) FILTER (WHERE ${featureFlags.name} IS NOT NULL)
+        `,
         })
         .from(hrmsProfiles)
         .leftJoin(users, eq(users.id, hrmsProfiles.userId))
+        .leftJoin(featureFlags, sql`TRUE`)
+        // join controls if they exist
+        .leftJoin(
+          featureFlagControls,
+          and(
+            eq(featureFlagControls.userId, hrmsProfiles.userId),
+            eq(featureFlagControls.featureFlagId, featureFlags.id),
+          ),
+        )
+        .groupBy(hrmsProfiles.id, users.id)
         .orderBy(hrmsProfiles.lastName, hrmsProfiles.firstName);
 
       console.log(`Found ${profiles.length} HRMS profiles`);
@@ -10090,6 +10159,66 @@ Format your response as a structured JSON with the following fields:
         .where(eq(coachLearnerAssignments.coachId, coachId));
 
       return assignedLearners.map((row) => row.profile);
+    } catch (error) {
+      console.error("Error in getAssignedHrmsProfileForCoach:", error);
+      throw error;
+    }
+  }
+  async getHrmsProfileForCoachingCompany(
+    companyId: number,
+  ): Promise<HrmsProfile[]> {
+    try {
+      const profiles = await db
+        .select({
+          ...getTableColumns(hrmsProfiles),
+          user: users,
+        })
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.companyId, companyId))
+        .leftJoin(users, eq(users.id, hrmsProfiles.userId))
+        .leftJoin(featureFlagControls, eq(featureFlagControls.userId, users.id))
+        .orderBy(hrmsProfiles.lastName, hrmsProfiles.firstName);
+
+      console.log(`Found ${profiles.length} HRMS profiles`);
+      return profiles;
+    } catch (error) {
+      console.error("Error in getAssignedHrmsProfileForCoach:", error);
+      throw error;
+    }
+  }
+  async getHrmsProfileWithFeatureFlagForCoachingCompany(
+    companyId: number,
+  ): Promise<HrmsProfile[]> {
+    try {
+      const profiles = await db
+        .select({
+          ...getTableColumns(hrmsProfiles),
+          user: users,
+          features: sql<{ [key: string]: boolean }>`
+            json_object_agg(
+              ${featureFlags.name}, 
+              COALESCE(${featureFlagControls.isEnabled}, true)
+            ) FILTER (WHERE ${featureFlags.name} IS NOT NULL)
+          `,
+        })
+        .from(hrmsProfiles)
+        .leftJoin(users, eq(users.id, hrmsProfiles.userId))
+        // CROSS JOIN all features for each user
+        .leftJoin(featureFlags, sql`TRUE`)
+        // join controls if they exist
+        .leftJoin(
+          featureFlagControls,
+          and(
+            eq(featureFlagControls.userId, hrmsProfiles.userId),
+            eq(featureFlagControls.featureFlagId, featureFlags.id),
+          ),
+        )
+        .where(eq(hrmsProfiles.companyId, companyId))
+        .groupBy(hrmsProfiles.id, users.id)
+        .orderBy(hrmsProfiles.lastName, hrmsProfiles.firstName);
+
+      console.log(`Found ${profiles.length} HRMS profiles`);
+      return profiles;
     } catch (error) {
       console.error("Error in getAssignedHrmsProfileForCoach:", error);
       throw error;
@@ -16375,7 +16504,7 @@ Format your response as a structured JSON with the following fields:
       ORDER BY ua.timestamp DESC
       LIMIT ${limit}
     `;
-    
+
     const activitiesResult = await db.execute(activitiesQuery);
     const rows = activitiesResult.rows as any[];
 
@@ -16385,7 +16514,7 @@ Format your response as a structured JSON with the following fields:
 
     // Group by activity ID and collect goal mappings
     const activitiesMap = new Map<number, any>();
-    
+
     for (const row of rows) {
       if (!activitiesMap.has(row.id)) {
         activitiesMap.set(row.id, {
@@ -16397,10 +16526,10 @@ Format your response as a structured JSON with the following fields:
           timestamp: row.timestamp,
           isAIProcessed: row.isAIProcessed || false,
           aiInsights: row.aiInsights || null,
-          goalMappings: []
+          goalMappings: [],
         });
       }
-      
+
       // Add goal mapping if it exists
       if (row.mappingId && row.goalId) {
         const activity = activitiesMap.get(row.id);
@@ -16417,7 +16546,7 @@ Format your response as a structured JSON with the following fields:
           confidenceScore: row.confidenceScore || 0,
           aiInsights: row.mappingAiInsights,
           suggestedMilestone: row.suggestedMilestone,
-          mappingSource: 'ai_analysis'
+          mappingSource: "ai_analysis",
         });
       }
     }
@@ -16441,15 +16570,15 @@ Format your response as a structured JSON with the following fields:
       .where(eq(userActivities.userId, userId));
     const totalActivitiesCount = allActivities.length;
 
-    // Get AI processed activities count  
+    // Get AI processed activities count
     const aiProcessedActivities = await db
       .select({ id: userActivities.id })
       .from(userActivities)
       .where(
         and(
           eq(userActivities.userId, userId),
-          eq(userActivities.isProcessedByAI, true)
-        )
+          eq(userActivities.isProcessedByAI, true),
+        ),
       );
     const aiProcessedCount = aiProcessedActivities.length;
 
@@ -16459,7 +16588,7 @@ Format your response as a structured JSON with the following fields:
       .from(goalActivityMappings)
       .innerJoin(
         userActivities,
-        eq(goalActivityMappings.activityId, userActivities.id)
+        eq(goalActivityMappings.activityId, userActivities.id),
       )
       .where(eq(userActivities.userId, userId));
     const totalMappingsCount = goalMappingsResult.length;
@@ -16531,7 +16660,7 @@ Format your response as a structured JSON with the following fields:
       .from(userActivities)
       .where(eq(userActivities.userId, userId));
 
-    const activityIds = userActivitiesIds.map(a => a.id);
+    const activityIds = userActivitiesIds.map((a) => a.id);
 
     if (activityIds.length === 0) {
       return {
@@ -16548,9 +16677,9 @@ Format your response as a structured JSON with the following fields:
 
     // Get recent AI insights from activity mappings - use raw SQL with manual array construction
     let mappingsWithInsights: any[] = [];
-    
+
     if (activityIds.length > 0) {
-      const activityIdsList = activityIds.join(',');
+      const activityIdsList = activityIds.join(",");
       const mappingsQuery = sql.raw(`
         SELECT 
           id,
@@ -16566,29 +16695,31 @@ Format your response as a structured JSON with the following fields:
         ORDER BY created_at DESC
         LIMIT 10
       `);
-      
+
       const mappingsResult = await db.execute(mappingsQuery);
       mappingsWithInsights = mappingsResult.rows as any[];
     }
 
     // Get goal details separately
-    const goalIds = [...new Set(mappingsWithInsights.map(m => m.goalId))].filter(id => id != null);
+    const goalIds = [
+      ...new Set(mappingsWithInsights.map((m) => m.goalId)),
+    ].filter((id) => id != null);
     const goalsMap = new Map();
-    
+
     console.log(`[Storage] Fetching ${goalIds.length} goal details`);
     if (goalIds.length > 0) {
       const goals = await db
         .select({ id: developmentGoals.id, title: developmentGoals.title })
         .from(developmentGoals)
         .where(inArray(developmentGoals.id, goalIds));
-      
+
       console.log(`[Storage] Retrieved ${goals.length} goals`);
       for (const goal of goals) {
         goalsMap.set(goal.id, goal);
       }
     }
 
-    const recentInsights = mappingsWithInsights.map(mapping => {
+    const recentInsights = mappingsWithInsights.map((mapping) => {
       const goal = goalsMap.get(mapping.goalId);
       return {
         goalId: mapping.goalId,
@@ -16624,7 +16755,7 @@ Format your response as a structured JSON with the following fields:
     console.log(`[Storage] Fetching recent activity patterns`);
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
+
     const recentActivities = await db
       .select({
         activityType: userActivities.activityType,
@@ -16634,20 +16765,25 @@ Format your response as a structured JSON with the following fields:
       .where(
         and(
           eq(userActivities.userId, userId),
-          gt(userActivities.createdAt, thirtyDaysAgo)
-        )
+          gt(userActivities.createdAt, thirtyDaysAgo),
+        ),
       );
-    
-    console.log(`[Storage] Retrieved ${recentActivities.length} recent activities`);
+
+    console.log(
+      `[Storage] Retrieved ${recentActivities.length} recent activities`,
+    );
 
     // Group by activity type and count
-    const activityTypeMap = new Map<string, {count: number, lastActivity: Date}>();
+    const activityTypeMap = new Map<
+      string,
+      { count: number; lastActivity: Date }
+    >();
     for (const activity of recentActivities) {
       const existing = activityTypeMap.get(activity.activityType);
       if (!existing) {
         activityTypeMap.set(activity.activityType, {
           count: 1,
-          lastActivity: activity.createdAt
+          lastActivity: activity.createdAt,
         });
       } else {
         existing.count++;
@@ -16657,11 +16793,13 @@ Format your response as a structured JSON with the following fields:
       }
     }
 
-    const activityTypePattern = Array.from(activityTypeMap.entries()).map(([activityType, data]) => ({
-      activityType,
-      count: data.count,
-      lastActivity: data.lastActivity
-    })).sort((a, b) => b.count - a.count);
+    const activityTypePattern = Array.from(activityTypeMap.entries())
+      .map(([activityType, data]) => ({
+        activityType,
+        count: data.count,
+        lastActivity: data.lastActivity,
+      }))
+      .sort((a, b) => b.count - a.count);
 
     return {
       recentAIInsights: recentInsights,
@@ -16741,7 +16879,7 @@ Format your response as a structured JSON with the following fields:
       WHERE gam.goal_id = ${goalId}
       ORDER BY ua.timestamp DESC
     `;
-    
+
     const result = await db.execute(activitiesQuery);
     return result.rows as any[];
   }

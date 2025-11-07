@@ -1,16 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { useLocation } from 'wouter';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle, XCircle, Clock, AlertCircle, Building, User, Mail, Calendar } from 'lucide-react';
-import { useAuth } from '@/hooks/use-auth';
-import { apiRequest } from '@/lib/queryClient';
-import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import React, { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { useLocation } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  CheckCircle,
+  XCircle,
+  Clock,
+  AlertCircle,
+  Building,
+  User,
+  Mail,
+  Calendar,
+} from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
 
 interface CompanyCoachInvite {
   id: number;
@@ -20,7 +29,7 @@ interface CompanyCoachInvite {
   message: string | null;
   invitedById: number;
   inviteToken: string;
-  status: 'pending' | 'accepted' | 'rejected';
+  status: "pending" | "accepted" | "rejected";
   expiresAt: string;
   createdAt: string;
   companyName: string;
@@ -32,15 +41,19 @@ export default function CoachInvitationAccept() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   // Fetch invitation details
-  const { data: inviteData, isLoading: isLoadingInvite, error: inviteError } = useQuery({
-    queryKey: ['/api/coaching-companies/invite', token],
+  const {
+    data: inviteData,
+    isLoading: isLoadingInvite,
+    error: inviteError,
+  } = useQuery({
+    queryKey: ["/api/coaching-companies/invite", token],
     queryFn: async () => {
       const response = await fetch(`/api/coaching-companies/invite/${token}`);
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch invitation');
+        throw new Error(data.message || "Failed to fetch invitation");
       }
       return data.data as CompanyCoachInvite;
     },
@@ -50,16 +63,20 @@ export default function CoachInvitationAccept() {
   // Accept invitation mutation
   const acceptInviteMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest(`/api/coaching-companies/invite/${token}/accept`, {
-        method: 'POST',
-      });
+      return await apiRequest(
+        `/api/coaching-companies/invite/${token}/accept`,
+        {
+          method: "POST",
+        },
+      );
     },
     onSuccess: () => {
       toast({
         title: "Invitation Accepted",
-        description: "Welcome to the coaching company! You can now access your coach dashboard.",
+        description:
+          "Welcome to the coaching company! You can now access your coach dashboard.",
       });
-      navigate('/coach-dashboard');
+      navigate("/coach-dashboard");
     },
     onError: (error: any) => {
       toast({
@@ -73,16 +90,19 @@ export default function CoachInvitationAccept() {
   // Reject invitation mutation
   const rejectInviteMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest(`/api/coaching-companies/invite/${token}/reject`, {
-        method: 'POST',
-      });
+      return await apiRequest(
+        `/api/coaching-companies/invite/${token}/reject`,
+        {
+          method: "POST",
+        },
+      );
     },
     onSuccess: () => {
       toast({
         title: "Invitation Rejected",
         description: "You have declined the coaching company invitation.",
       });
-      navigate('/');
+      navigate("/");
     },
     onError: (error: any) => {
       toast({
@@ -100,7 +120,7 @@ export default function CoachInvitationAccept() {
         description: "Please log in to accept this invitation.",
         variant: "destructive",
       });
-      navigate('/auth');
+      navigate("/auth");
       return;
     }
     acceptInviteMutation.mutate();
@@ -121,7 +141,7 @@ export default function CoachInvitationAccept() {
     );
   }
 
-  if (inviteError || !inviteData) {
+   if (inviteError || !inviteData) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card className="w-full max-w-md">
@@ -135,10 +155,7 @@ export default function CoachInvitationAccept() {
             <p className="text-gray-600 mb-4">
               This invitation link is invalid or has expired.
             </p>
-            <Button 
-              onClick={() => navigate('/')}
-              className="w-full"
-            >
+            <Button onClick={() => navigate("/")} className="w-full">
               Go to Home
             </Button>
           </CardContent>
@@ -148,16 +165,16 @@ export default function CoachInvitationAccept() {
   }
 
   const isExpired = new Date() > new Date(inviteData.expiresAt);
-  const isProcessed = inviteData.status !== 'pending';
+  const isProcessed = inviteData.status !== "pending";
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4">
       <div className="max-w-2xl mx-auto">
         <div className="text-center mb-8">
-          <img 
-            src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400" 
-            alt="A3CEND" 
-            className="h-12 mx-auto mb-4" 
+          <img
+            src="https://lh3.googleusercontent.com/pw/AP1GczP-ahdR0Q9C85hXU9Lb8V3MB5jE68GCdyaBZJweYfO8BtEHXmz_19914AXHUxU-4Ey3atLxwP9DpB3ZCVpBbAWzIuzK5Q2BHs4Cm8eCE-i2e4cBbTd5=w2400"
+            alt="A3CEND"
+            className="h-12 mx-auto mb-4"
           />
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
             Coach Invitation
@@ -174,26 +191,38 @@ export default function CoachInvitationAccept() {
               {inviteData.companyName}
             </CardTitle>
             <div className="flex items-center gap-2">
-              {inviteData.status === 'pending' && !isExpired && (
-                <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+              {inviteData.status === "pending" && !isExpired && (
+                <Badge
+                  variant="outline"
+                  className="text-yellow-600 border-yellow-600"
+                >
                   <Clock className="h-3 w-3 mr-1" />
                   Pending
                 </Badge>
               )}
-              {inviteData.status === 'accepted' && (
-                <Badge variant="outline" className="text-green-600 border-green-600">
+              {inviteData.status === "accepted" && (
+                <Badge
+                  variant="outline"
+                  className="text-green-600 border-green-600"
+                >
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Accepted
                 </Badge>
               )}
-              {inviteData.status === 'rejected' && (
-                <Badge variant="outline" className="text-red-600 border-red-600">
+              {inviteData.status === "rejected" && (
+                <Badge
+                  variant="outline"
+                  className="text-red-600 border-red-600"
+                >
                   <XCircle className="h-3 w-3 mr-1" />
                   Rejected
                 </Badge>
               )}
               {isExpired && (
-                <Badge variant="outline" className="text-gray-600 border-gray-600">
+                <Badge
+                  variant="outline"
+                  className="text-gray-600 border-gray-600"
+                >
                   <AlertCircle className="h-3 w-3 mr-1" />
                   Expired
                 </Badge>
@@ -210,13 +239,15 @@ export default function CoachInvitationAccept() {
               <div className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-gray-500" />
                 <span className="text-sm font-medium">Email:</span>
-                <span className="text-sm text-gray-700">{inviteData.email}</span>
+                <span className="text-sm text-gray-700">
+                  {inviteData.email}
+                </span>
               </div>
               <div className="flex items-center gap-3">
                 <Calendar className="h-4 w-4 text-gray-500" />
                 <span className="text-sm font-medium">Expires:</span>
                 <span className="text-sm text-gray-700">
-                  {format(new Date(inviteData.expiresAt), 'PPP')}
+                  {format(new Date(inviteData.expiresAt), "PPP")}
                 </span>
               </div>
             </div>
@@ -234,7 +265,8 @@ export default function CoachInvitationAccept() {
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  This invitation has expired. Please contact the company for a new invitation.
+                  This invitation has expired. Please contact the company for a
+                  new invitation.
                 </AlertDescription>
               </Alert>
             )}
@@ -252,7 +284,8 @@ export default function CoachInvitationAccept() {
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  Please log in to your account to accept this invitation. If you don't have an account, you can create one.
+                  Please log in to your account to accept this invitation. If
+                  you don't have an account, you can create one.
                 </AlertDescription>
               </Alert>
             )}
@@ -260,26 +293,30 @@ export default function CoachInvitationAccept() {
             <div className="flex gap-3 pt-4">
               {!isExpired && !isProcessed && user && (
                 <>
-                  <Button 
+                  <Button
                     onClick={handleAccept}
                     disabled={acceptInviteMutation.isPending}
                     className="flex-1"
                   >
-                    {acceptInviteMutation.isPending ? 'Accepting...' : 'Accept Invitation'}
+                    {acceptInviteMutation.isPending
+                      ? "Accepting..."
+                      : "Accept Invitation"}
                   </Button>
-                  <Button 
+                  <Button
                     variant="outline"
                     onClick={handleReject}
                     disabled={rejectInviteMutation.isPending}
                     className="flex-1"
                   >
-                    {rejectInviteMutation.isPending ? 'Rejecting...' : 'Decline'}
+                    {rejectInviteMutation.isPending
+                      ? "Rejecting..."
+                      : "Decline"}
                   </Button>
                 </>
               )}
-              
+
               {!user && !isExpired && !isProcessed && (
-                <Button 
+                <Button
                   onClick={() => {
                     const currentPath = window.location.pathname;
                     window.location.href = `/auth?redirect=${encodeURIComponent(currentPath)}`;
@@ -289,10 +326,10 @@ export default function CoachInvitationAccept() {
                   Sign In to Accept
                 </Button>
               )}
-              
+
               {(isExpired || isProcessed) && (
-                <Button 
-                  onClick={() => navigate('/')}
+                <Button
+                  onClick={() => navigate("/")}
                   variant="outline"
                   className="flex-1"
                 >

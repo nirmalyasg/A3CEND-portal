@@ -290,6 +290,51 @@ assessmentReportRouter.patch("/:id", async (req, res) => {
     });
   }
 });
+// delete a specific assessment report by ID
+assessmentReportRouter.delete("/:id", async (req, res) => {
+  try {
+    const reportId = parseInt(req.params.id);
+    if (isNaN(reportId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID",
+      });
+    }
+
+    console.log(
+      `[Assessment Report] Deleting report ID: ${reportId} for user ID: ${req.user?.id}`,
+    );
+
+    const existingReport = await storage.getAssessmentReportById(reportId);
+    if (!existingReport) {
+      return res.status(404).json({
+        success: false,
+        message: "Assessment report not found",
+      });
+    }
+
+    const deleted = await storage.deleteAssessmentReport(reportId);
+
+    if (!deleted) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete assessment report",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Assessment report deleted successfully",
+    });
+  } catch (error) {
+    console.error("[Assessment Report] Delete Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete assessment report",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
 
 // Get all assessment reports for a user
 assessmentReportRouter.get("/user/:userId", async (req, res) => {
@@ -368,3 +413,4 @@ assessmentReportRouter.get("/:id/download", async (req, res) => {
     });
   }
 });
+

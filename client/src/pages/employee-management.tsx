@@ -114,7 +114,31 @@ export default function EmployeeManagementPage() {
   >({
     queryKey: ["/api/employees"],
   });
+  const { data: features, isLoading: featureLoading } = useQuery<
+    EmployeeProfile[]
+  >({ queryKey: ["/api/feature-flag"] });
 
+  const updateFeatureFlagMutation = useMutation({
+    mutationFn: async ({ featureFlagId, userId, isEnabled }: any) => {
+      return await apiRequest(`/api/feature-flag/${featureFlagId}/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, isEnabled }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
+      toast({ title: "User updated successfully" });
+    },
+    onError: (error: Error) => {
+      console.error("Update user error:", error);
+      toast({
+        title: "Failed to update user",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
   const deleteUserMutation = useMutation({
     mutationFn: async (email: string) => {
       return await apiRequest(`/api/users/email/${email}`, {
@@ -246,6 +270,71 @@ export default function EmployeeManagementPage() {
     ),
   ).sort();
 
+  const handleRowClick = (row: any) => {
+    // navigate(`/admin/employees/${row.original.id}`);
+  };
+
+  const onSubmit = async (data: UpdateCohortInput) => {
+    try {
+      await createCohortMutation.mutateAsync(data);
+    } catch (error) {
+      console.error("Form submission error:", error);
+    }
+  };
+
+  if (employeesLoading || skillsLoading || cohortsLoading || featureLoading) {
+    return (
+      <ModernDashboardLayout>
+        <div className="flex h-screen items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+
+  // helper to format names like "AI_PRACTICE" -> "AI Practice"
+  function formatFeatureName(name: string) {
+    if (!name) return "";
+
+    const ACRONYMS = ["AI", "API", "DB", "ID", "UI", "UX"];
+
+    return name
+      .split("_")
+      .map((part) => {
+        const upper = part.toUpperCase();
+        if (ACRONYMS.includes(upper)) return upper;
+        const lower = part.toLowerCase();
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      })
+      .join(" ");
+  }
+
+  const featureColumns = features?.data?.map((feature) => ({
+    accessorKey: `feature.${feature.name}`,
+    header: <span>{formatFeatureName(feature.name)}</span>,
+    cell: ({ row }: { row: any }) => {
+      const userId = row.original?.userId;
+      const isEnabled = row.original?.features?.[feature?.name]??true;
+      return (
+        <Button
+          variant={isEnabled ? "default" : "outline"}
+          size="sm"
+          className="capitalize"
+          onClick={() => {
+            updateFeatureFlagMutation.mutate({
+              featureFlagId: feature.id,
+              userId,
+              isEnabled: !isEnabled,
+            });
+          }}
+          disabled={updateUserMutation.isPending}
+        >
+          {isEnabled ? "Disable" : "Enable"}
+        </Button>
+      );
+    },
+  }));
+
   const columns = [
     {
       id: "select",
@@ -343,39 +432,41 @@ export default function EmployeeManagementPage() {
         );
       },
     },
-    {
-      accessorKey: "user.isAIAvatarEnabled",
-      header: "AI Avatar",
-      cell: ({ row }: { row: any }) => {
-        const isAIAvatarEnabled = row.original?.user?.isAIAvatarEnabled;
+    ...(featureColumns || []),
 
-        return (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              console.log({
-                isAIAvatarEnabled,
-              });
-              updateUserMutation.mutate({
-                id: row.original.userId,
-                body: {
-                  isAIAvatarEnabled: !isAIAvatarEnabled,
-                },
-              });
-            }}
-            disabled={updateUserMutation.isPending}
-            title="Update avatar status"
-            
-          >
-            {isAIAvatarEnabled ? "Disable" : "Enable"}
-            {/* {updateUserMutation.isPending && (
-              <LoadingSpinner className="ml-2" />
-            )} */}
-          </Button>
-        );
-      },
-    },
+    // {
+    //   accessorKey: "user.isAIAvatarEnabled",
+    //   header: "AI Avatar",
+    //   cell: ({ row }: { row: any }) => {
+    //     const isAIAvatarEnabled = row.original?.user?.isAIAvatarEnabled;
+
+    //     return (
+    //       <Button
+    //         variant="outline"
+    //         size="sm"
+    //         onClick={() => {
+    //           console.log({
+    //             isAIAvatarEnabled,
+    //           });
+    //           updateUserMutation.mutate({
+    //             id: row.original.userId,
+    //             body: {
+    //               isAIAvatarEnabled: !isAIAvatarEnabled,
+    //             },
+    //           });
+    //         }}
+    //         disabled={updateUserMutation.isPending}
+    //         title="Update avatar status"
+
+    //       >
+    //         {isAIAvatarEnabled ? "Disable" : "Enable"}
+    //         {/* {updateUserMutation.isPending && (
+    //           <LoadingSpinner className="ml-2" />
+    //         )} */}
+    //       </Button>
+    //     );
+    //   },
+    // },
     {
       id: "actions",
       cell: ({ row }: { row: any }) => {
@@ -426,28 +517,6 @@ export default function EmployeeManagementPage() {
       },
     },
   ];
-
-  const handleRowClick = (row: any) => {
-    // navigate(`/admin/employees/${row.original.id}`);
-  };
-
-  const onSubmit = async (data: UpdateCohortInput) => {
-    try {
-      await createCohortMutation.mutateAsync(data);
-    } catch (error) {
-      console.error("Form submission error:", error);
-    }
-  };
-
-  if (employeesLoading || skillsLoading || cohortsLoading) {
-    return (
-      <ModernDashboardLayout>
-        <div className="flex h-screen items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
-      </ModernDashboardLayout>
-    );
-  }
 
   return (
     <ModernDashboardLayout>

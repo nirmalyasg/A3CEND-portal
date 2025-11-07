@@ -120,6 +120,7 @@ const PrimaryNavigation = ({
     navigate("/auth");
   };
 
+  console.log('user',user,navSections)
   return (
     <div
       className={cn(
@@ -157,7 +158,19 @@ const PrimaryNavigation = ({
           {navSections
             .filter((section) => {
               // skip "avatar" section if feature disabled
-              if (section.id === "avatar" && !user?.isAIAvatarEnabled) {
+              if (section.id === "avatar" && !user?.features?.AI_PRACTICE) {
+                return false;
+              }
+              if (section.id === "learning" && !user?.features?.LEARNING) {
+                return false;
+              }
+              if (section.id === "assessments" && !user?.features?.ASSESSMENT) {
+                return false;
+              }
+              if (section.id === "notes" && !user?.features?.NOTES_ACTIONS) {
+                return false;
+              }
+              if (section.id === "coaching" && !user?.features?.COACHING) {
                 return false;
               }
               return true;
@@ -480,7 +493,19 @@ const MobileNavigation = ({
           {navSections
             .filter((section) => {
               // skip "avatar" section if feature disabled
-              if (section.id === "avatar" && !user?.isAIAvatarEnabled) {
+              if (section.id === "avatar" && !user?.features?.AI_PRACTICE) {
+                return false;
+              }
+              if (section.id === "learning" && !user?.features?.LEARNING) {
+                return false;
+              }
+              if (section.id === "assessments" && !user?.features?.ASSESSMENT) {
+                return false;
+              }
+              if (section.id === "notes" && !user?.features?.NOTES_ACTIONS) {
+                return false;
+              }
+              if (section.id === "coaching" && !user?.features?.COACHING) {
                 return false;
               }
               return true;

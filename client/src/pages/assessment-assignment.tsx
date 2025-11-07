@@ -877,11 +877,11 @@ export default function AssessmentAssignmentPage() {
                     </CardHeader>
                   </Card>
 
-                  <SimpleAssessmentReport
+                  { assignment.assessment?.type != "external"&&      <SimpleAssessmentReport
                     report={reportResponse.data}
                     onDownload={handleDownloadReport}
                     isDownloading={downloadReportMutation.isPending}
-                  />
+                  />}
                 </>
               ) : isAssessmentCompleted ? (
                 <Card>

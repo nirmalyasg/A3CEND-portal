@@ -48,7 +48,7 @@ router.use(
 // Middleware to check authentication
 const checkAuth = (req: any, res: any, next: any) => {
   if (!req.isAuthenticated()) {
-  console.log("Authentication failed - user not authenticated");
+    console.log("Authentication failed - user not authenticated");
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
@@ -422,12 +422,16 @@ router.get("/", async (req, res) => {
         learnerId,
       );
       console.log("documents", JSON.stringify(documents, null, 2));
-      
+
       // Refresh URLs for coach documents
-      const { refreshDocumentUrls } = await import("../utils/document-url-refresher");
-      const coachDocuments = documents ? documents.map((doc) => doc?.document).filter(Boolean) : [];
+      const { refreshDocumentUrls } = await import(
+        "../utils/document-url-refresher"
+      );
+      const coachDocuments = documents
+        ? documents.map((doc) => doc?.document).filter(Boolean)
+        : [];
       const documentsWithFreshUrls = await refreshDocumentUrls(coachDocuments);
-      
+
       res.json({
         success: true,
         data: documentsWithFreshUrls,
@@ -435,11 +439,13 @@ router.get("/", async (req, res) => {
       return;
     }
     const documents = await storage.getUserDocuments(req.user.id);
-    
+
     // Refresh expired S3 URLs for all user documents
-    const { refreshDocumentUrls } = await import("../utils/document-url-refresher");
+    const { refreshDocumentUrls } = await import(
+      "../utils/document-url-refresher"
+    );
     const documentsWithFreshUrls = await refreshDocumentUrls(documents);
-    
+
     res.json({
       success: true,
       data: documentsWithFreshUrls,
@@ -537,10 +543,10 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
       ? parseInt(req.params.assessmentId)
       : undefined;
     // Also check for assignment ID in query params (for context-aware document lookup)
-    const assignmentId = req.query.assignmentId 
+    const assignmentId = req.query.assignmentId
       ? parseInt(req.query.assignmentId.toString())
       : undefined;
-      
+
     console.log(
       `Checking assessment document status for user: ${req.user.id}, assessmentId: ${assessmentId || "not specified"}, assignmentId: ${assignmentId || "not specified"}`,
     );
@@ -553,41 +559,61 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
 
     // PRIORITY 1: If assignmentId is provided, find documents uploaded for that specific assignment
     if (assignmentId) {
-      const assignmentSpecificDocs = assessmentDocuments.filter((doc) => 
-        doc.assessmentAssignmentId === assignmentId
+      const assignmentSpecificDocs = assessmentDocuments.filter(
+        (doc) => doc.assessmentAssignmentId === assignmentId,
       );
-      
+
       if (assignmentSpecificDocs.length > 0) {
-        console.log(`Found ${assignmentSpecificDocs.length} documents uploaded for assignment ${assignmentId}`);
+        console.log(
+          `Found ${assignmentSpecificDocs.length} documents uploaded for assignment ${assignmentId}`,
+        );
         assessmentDocuments = assignmentSpecificDocs;
       } else {
-        console.log(`No documents found for assignment ${assignmentId}, checking by assessment ID`);
+        console.log(
+          `No documents found for assignment ${assignmentId}, checking by assessment ID`,
+        );
       }
     }
 
-    // PRIORITY 2: If assessmentId is provided and we haven't found assignment-specific docs, 
+    // PRIORITY 2: If assessmentId is provided and we haven't found assignment-specific docs,
     // try to find the assignment and match by assignment ID
-    if (assessmentId && assessmentDocuments.length === allUserDocuments.filter(doc => doc.documentType === "assessment").length) {
+    if (
+      assessmentId &&
+      assessmentDocuments.length ===
+        allUserDocuments.filter((doc) => doc.documentType === "assessment")
+          .length
+    ) {
       // Find assignments for this assessment and this user
       try {
-        const assignments = await storage.getAssessmentAssignmentByAssessmentIdAndUserId(assessmentId, req.user.id);
-        
+        const assignments =
+          await storage.getAssessmentAssignmentByAssessmentIdAndUserId(
+            assessmentId,
+            req.user.id,
+          );
+
         if (assignments && assignments.length > 0) {
           // Look for documents uploaded for any of these assignments
-          const assignmentIds = assignments.map(a => a.id);
-          console.log(`Found ${assignments.length} assignments for assessment ${assessmentId}: ${assignmentIds}`);
-          
-          const assignmentBasedDocs = assessmentDocuments.filter((doc) =>
-            assignmentIds.includes(doc.assessmentAssignmentId || -1)
+          const assignmentIds = assignments.map((a) => a.id);
+          console.log(
+            `Found ${assignments.length} assignments for assessment ${assessmentId}: ${assignmentIds}`,
           );
-          
+
+          const assignmentBasedDocs = assessmentDocuments.filter((doc) =>
+            assignmentIds.includes(doc.assessmentAssignmentId || -1),
+          );
+
           if (assignmentBasedDocs.length > 0) {
-            console.log(`Found ${assignmentBasedDocs.length} documents for assignments of assessment ${assessmentId}`);
+            console.log(
+              `Found ${assignmentBasedDocs.length} documents for assignments of assessment ${assessmentId}`,
+            );
             assessmentDocuments = assignmentBasedDocs;
           }
         }
       } catch (err) {
-        console.error(`Error finding assignments for assessment ${assessmentId}:`, err);
+        console.error(
+          `Error finding assignments for assessment ${assessmentId}:`,
+          err,
+        );
       }
     }
 
@@ -595,29 +621,39 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
       `Found ${assessmentDocuments.length} assessment documents for user:`,
       req.user.id,
     );
-    
+
     // DEBUG: Log which filtering step was taken
     console.log("=== DEBUGGING DOCUMENT MATCHING ===");
-    console.log(`Total assessment documents: ${allUserDocuments.filter(doc => doc.documentType === "assessment").length}`);
+    console.log(
+      `Total assessment documents: ${allUserDocuments.filter((doc) => doc.documentType === "assessment").length}`,
+    );
     console.log(`Documents after filtering: ${assessmentDocuments.length}`);
-    
+
     // Debug: Log all user assessment documents to see what exists
-    console.log("Debug - All user assessment documents:", allUserDocuments.filter(doc => doc.documentType === "assessment").map(doc => ({
-      id: doc.id,
-      title: doc.title,
-      assessmentAssignmentId: doc.assessmentAssignmentId,
-      metadata: doc.metadata,
-      createdAt: doc.createdAt
-    })));
-    
+    console.log(
+      "Debug - All user assessment documents:",
+      allUserDocuments
+        .filter((doc) => doc.documentType === "assessment")
+        .map((doc) => ({
+          id: doc.id,
+          title: doc.title,
+          assessmentAssignmentId: doc.assessmentAssignmentId,
+          metadata: doc.metadata,
+          createdAt: doc.createdAt,
+        })),
+    );
+
     // Debug: Log filtered documents
-    console.log("Debug - Filtered assessment documents:", assessmentDocuments.map(doc => ({
-      id: doc.id,
-      title: doc.title,
-      assessmentAssignmentId: doc.assessmentAssignmentId,
-      metadata: doc.metadata,
-      createdAt: doc.createdAt
-    })));
+    console.log(
+      "Debug - Filtered assessment documents:",
+      assessmentDocuments.map((doc) => ({
+        id: doc.id,
+        title: doc.title,
+        assessmentAssignmentId: doc.assessmentAssignmentId,
+        metadata: doc.metadata,
+        createdAt: doc.createdAt,
+      })),
+    );
     console.log("=== END DEBUGGING ===");
 
     if (assessmentDocuments.length === 0) {
@@ -650,7 +686,9 @@ router.get("/check-assessment-document/:assessmentId?", async (req, res) => {
     );
 
     // Generate fresh URL using the generic utility
-    const { refreshDocumentUrl } = await import("../utils/document-url-refresher");
+    const { refreshDocumentUrl } = await import(
+      "../utils/document-url-refresher"
+    );
     const freshDocument = await refreshDocumentUrl(latestAssessmentDocument);
 
     return res.json({
@@ -1707,7 +1745,13 @@ export const documentsRouter = router;
 //share a doc
 router.post("/share", async (req, res) => {
   try {
-    const { coachId, learnerId, reportId = null, documentId = null } = req.body;
+    const {
+      coachId,
+      learnerId,
+      reportId = null,
+      documentId = null,
+      reportUrl = null,
+    } = req.body;
 
     const report = await storage.createCoachLearnerReport({
       coachId,
@@ -1725,14 +1769,21 @@ router.post("/share", async (req, res) => {
       });
     }
     const coach = doc?.coach;
-    const reportLink = doc?.document?.url;
+
+    const reportLink =
+      doc?.document?.url || doc?.assessmentReport?.reportUrl || reportUrl;
+    if (!reportLink) {
+      return res.status(404).json({
+        success: false,
+        message: "Report link not found",
+      });
+    }
     const response = await sendReportSharedEmailToCoach(
       req.user?.displayName,
       coach?.name,
       coach?.email,
       reportLink,
     );
-    console.log("Email sent to coach:", response);
     if (!response) {
       return res.status(500).json({
         success: false,

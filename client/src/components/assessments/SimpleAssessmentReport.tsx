@@ -159,14 +159,7 @@ export function SimpleAssessmentReport({
     );
   }
 
-  // Log the entire report data to debug
-  console.log("[Report Debug] Full report data keys:", Object.keys(report));
-  console.log("[Report Debug] Report summary:", report.summary);
-  console.log("[Report Debug] Report categoryScores:", report.categoryScores);
-  console.log(
-    "[Report Debug] Report questionDetails count:",
-    report.questionDetails?.length,
-  );
+ 
 
   const updateAssessmentReportIsSharedMutation = useMutation({
     mutationFn: async ({ id }: { id: number }) => {

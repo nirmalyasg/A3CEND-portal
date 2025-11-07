@@ -113,9 +113,9 @@ import {
   requireAuth,
   requireCoachOrLearner,
   requireCoach,
-  requireCurrentUser,
+  requireCurrentUser,requireCoachingCompany
 } from "./middleware/auth";
-
+import {featureFlagRouter} from './routes/feature-flag'
 // Initialize OpenAI client for AI insights
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
@@ -239,6 +239,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes
+  app.use('/api/feature-flag',featureFlagRouter)
   app.use("/api/activity-tracking", activityTrackingRouter); // Activity tracking routes
   // Mount 360 assessment router - adding path parameter to avoid Express path collision
   app.use(
@@ -4950,6 +4951,29 @@ Select 8-12 total components that create a comprehensive learning journey with m
       if (isCoach) {
         const coach = await storage.getCoachByUserId(req.user.id);
         const employees = await storage.getAssignedHrmsProfileForCoach(coach?.id);
+        res.json(employees);
+        return;
+      }
+      const employees = await storage.getAllHrmsProfiles();
+      res.json(employees);
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+      res.status(500).json({
+        message: "Failed to fetch employees",
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+  // Employees endpoint
+  app.get("/api/company/employees", requireCoachingCompany, async (req, res) => {
+    try {
+      const isCoachingCompany = req.user?.userType === "coaching_company";
+      console.log(`[DEBUG] isCoachingCompany: ${isCoachingCompany}`)
+      if (isCoachingCompany) {
+        const company = await storage.getCoachingCompanyByUserId(req.user.id);
+        console.log(`[DEBUG] company: ${JSON.stringify(company,null,2)}`)
+        // const employees = await storage.getHrmsProfileForCoachingCompany(company?.id);
+        const employees = await storage.getHrmsProfileWithFeatureFlagForCoachingCompany(company?.id);
         res.json(employees);
         return;
       }

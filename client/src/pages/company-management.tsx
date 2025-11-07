@@ -116,7 +116,31 @@ export default function CompanyManagementPage() {
   >({
     queryKey: ["/api/coaching-companies"],
   });
+  const { data: features, isLoading: featureLoading } = useQuery<
+    EmployeeProfile[]
+  >({ queryKey: ["/api/feature-flag"] });
 
+  const updateFeatureFlagMutation = useMutation({
+    mutationFn: async ({ featureFlagId, body }: any) => {
+      return await apiRequest(`/api/feature-flag/${featureFlagId}/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-companies"] });
+      toast({ title: "User updated successfully" });
+    },
+    onError: (error: Error) => {
+      console.error("Update user error:", error);
+      toast({
+        title: "Failed to update user",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
   const deleteUserMutation = useMutation({
     mutationFn: async (email: string) => {
       return await apiRequest(`/api/users/email/${email}`, {
@@ -228,9 +252,7 @@ export default function CompanyManagementPage() {
       (statusFilter === "active" && company.isActive) ||
       (statusFilter === "inactive" && !company.isActive);
 
-   
-
-    return matchesSearch && matchesStatus ;
+    return matchesSearch && matchesStatus;
   });
 
   // const departments = Array.from(
@@ -240,9 +262,77 @@ export default function CompanyManagementPage() {
   //       .filter((dept): dept is string => !!dept) || [],
   //   ),
   // ).sort();
-console.log("companies ", companies)
-  const columns =  [
-     {
+  console.log("companies ", companies);
+  const handleRowClick = (row: any) => {
+    // navigate(`/admin/employees/${row.original.id}`);
+  };
+
+  const onSubmit = async (data: UpdateCohortInput) => {
+    try {
+      await createCohortMutation.mutateAsync(data);
+    } catch (error) {
+      console.error("Form submission error:", error);
+    }
+  };
+
+  if (companiesLoading || skillsLoading || cohortsLoading || featureLoading) {
+    return (
+      <ModernDashboardLayout>
+        <div className="flex h-screen items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+
+  // helper to format names like "AI_PRACTICE" -> "AI Practice"
+  function formatFeatureName(name: string) {
+    if (!name) return "";
+
+    const ACRONYMS = ["AI", "API", "DB", "ID", "UI", "UX"];
+
+    return name
+      .split("_")
+      .map((part) => {
+        const upper = part.toUpperCase();
+        if (ACRONYMS.includes(upper)) return upper;
+        const lower = part.toLowerCase();
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      })
+      .join(" ");
+  }
+
+  const featureColumns = features?.data?.map((feature) => ({
+    accessorKey: `feature.${feature.name}`,
+    header: <span>{formatFeatureName(feature.name)}</span>,
+    cell: ({ row }: { row: any }) => {
+      const userId = row.original?.userId;
+      const isEnabled = row.original?.features?.[feature.name]??true;
+      return (
+        <Button
+          variant={isEnabled ? "default" : "outline"}
+          size="sm"
+          className="capitalize"
+          onClick={() => {
+            updateFeatureFlagMutation.mutate({
+              featureFlagId: feature.id,
+              body: {
+                companyId: row.original?.id,
+                userId,
+                isEnabled: !isEnabled,
+              },
+            });
+          }}
+          disabled={updateUserMutation.isPending}
+        >
+          {isEnabled ? "Disable" : "Enable"}
+        </Button>
+      );
+    },
+  }));
+
+  const columns = [
+    {
       id: "select",
       header: ({ table }: any) => (
         <Checkbox
@@ -277,17 +367,17 @@ console.log("companies ", companies)
       enableHiding: false,
     },
 
-     {
+    {
       accessorKey: "companyName",
       header: "Company Name",
     },
 
-     {
+    {
       accessorKey: "email",
       header: "Company Email",
     },
 
-     {
+    {
       accessorKey: "website",
       header: "Website",
       cell: ({ row }: any) => {
@@ -307,7 +397,7 @@ console.log("companies ", companies)
       },
     },
 
-     {
+    {
       accessorKey: "isActive",
       header: "Status",
       cell: ({ row }: any) => (
@@ -317,7 +407,7 @@ console.log("companies ", companies)
       ),
     },
 
-     {
+    {
       accessorKey: "user.displayName",
       header: "Owner",
       cell: ({ row }: any) => {
@@ -337,33 +427,33 @@ console.log("companies ", companies)
         );
       },
     },
+    ...(featureColumns || []),
+    //  {
+    //   id: "aiAvatar",
+    //   header: "AI Avatar",
+    //   cell: ({ row }: any) => {
+    //     const user = row.original.user;
+    //     const isAIAvatarEnabled = user?.isAIAvatarEnabled;
+    //     const userId = user?.id;
 
-     {
-      id: "aiAvatar",
-      header: "AI Avatar",
-      cell: ({ row }: any) => {
-        const user = row.original.user;
-        const isAIAvatarEnabled = user?.isAIAvatarEnabled;
-        const userId = user?.id;
+    //     return (
+    //       <Button
+    //         variant="outline"
+    //         size="sm"
+    //         onClick={() => {
+    //           updateUserMutation.mutate({
+    //             id: userId,
+    //             body: { isAIAvatarEnabled: !isAIAvatarEnabled },
+    //           });
+    //         }}
+    //         disabled={updateUserMutation.isPending}
+    //       >
+    //         {isAIAvatarEnabled ? "Disable" : "Enable"}
+    //       </Button>
+    //     );
+    //   },
+    // },
 
-        return (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              updateUserMutation.mutate({
-                id: userId,
-                body: { isAIAvatarEnabled: !isAIAvatarEnabled },
-              });
-            }}
-            disabled={updateUserMutation.isPending}
-          >
-            {isAIAvatarEnabled ? "Disable" : "Enable"}
-          </Button>
-        );
-      },
-    },
- 
     {
       id: "actions",
       cell: ({ row }: any) => {
@@ -411,27 +501,6 @@ console.log("companies ", companies)
       },
     },
   ];
-  const handleRowClick = (row: any) => {
-    // navigate(`/admin/employees/${row.original.id}`);
-  };
-
-  const onSubmit = async (data: UpdateCohortInput) => {
-    try {
-      await createCohortMutation.mutateAsync(data);
-    } catch (error) {
-      console.error("Form submission error:", error);
-    }
-  };
-
-  if (companiesLoading || skillsLoading || cohortsLoading) {
-    return (
-      <ModernDashboardLayout>
-        <div className="flex h-screen items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
-      </ModernDashboardLayout>
-    );
-  }
 
   return (
     <ModernDashboardLayout>

@@ -331,6 +331,8 @@ import {
   UserCheck,
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+const urlRegex =
+  /^(https?:\/\/)?(www\.)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/.*)?$/;
 
 // Company registration schema
 const companyRegisterSchema = z
@@ -340,7 +342,12 @@ const companyRegisterSchema = z
     phoneNumber: z.string().optional(),
     address: z.string().optional(),
     description: z.string().optional(),
-    website: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+    // website: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+    website: z
+      .string()
+      .regex(urlRegex, "Must be a valid website URL e.g https://company.com")
+      .optional()
+      .or(z.literal("")),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
   })
@@ -506,7 +513,7 @@ export default function CoachingCompanyRegister() {
 
       const companyResponse = await apiRequest("/api/coaching-companies", {
         method: "POST",
-        body: {
+        body: JSON.stringify({
           userId: userId,
           companyName: data.companyName,
           email: data.email,
@@ -522,7 +529,7 @@ export default function CoachingCompanyRegister() {
             : undefined,
           description: data.description,
           website: data.website || undefined,
-        },
+        }),
       });
 
       if (!companyResponse.success) {
@@ -608,8 +615,8 @@ export default function CoachingCompanyRegister() {
               </h1>
             </div>
             <p className="text-xl text-gray-600 my-6">
-              Join A3CEND as a coaching professional with AI powered
-              careers transformation through personalized development.
+              Join A3CEND as a coaching professional with AI powered careers
+              transformation through personalized development.
             </p>
           </div>
 
@@ -672,7 +679,6 @@ export default function CoachingCompanyRegister() {
                 </p>
               </div>
             </div>
-
           </div>
         </div>
       </div>

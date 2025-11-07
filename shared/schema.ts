@@ -14,7 +14,8 @@ import {
   varchar,
   pgGenerated,
   real,
-  primaryKey,numeric
+  primaryKey,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { relations, sql } from "drizzle-orm";
@@ -876,6 +877,7 @@ export const coachingCompanies = pgTable("coaching_companies", {
   profileImage: text("profile_image"),
   coverImage: text("cover_image"),
   isActive: boolean("is_active").notNull().default(true),
+  domain: text("domain"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -905,26 +907,81 @@ export const companyCoaches = pgTable("company_coaches", {
 });
 
 // Company Coach Invitations
-export const companyCoachInvites = pgTable("company_coach_invites", {
+export const companyCoachInvites = pgTable(
+  "company_coach_invites",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id")
+      .notNull()
+      .references(() => coachingCompanies.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    message: text("message"),
+    invitedById: integer("invited_by_id")
+      .notNull()
+      .references(() => users.id),
+    inviteToken: text("invite_token").notNull().unique(),
+    status: text("status").notNull().default("pending"), // 'pending', 'accepted', 'rejected', 'expired'
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").defaultNow(),
+    acceptedAt: timestamp("accepted_at"),
+  },
+  (table) => {
+    return {
+      uniqueEmailCompanyId: uniqueIndex("unique_email_company_id").on(
+        table.email,
+        table.companyId,
+      ),
+    };
+  },
+);
+
+export const featureFlags = pgTable("feature_flags", {
   id: serial("id").primaryKey(),
-  companyId: integer("company_id")
-    .notNull()
-    .references(() => coachingCompanies.id, {
-      onDelete: "cascade",
-      onUpdate: "cascade",
-    }),
-  email: text("email").notNull(),
-  name: text("name").notNull(),
-  message: text("message"),
-  invitedById: integer("invited_by_id")
-    .notNull()
-    .references(() => users.id),
-  inviteToken: text("invite_token").notNull().unique(),
-  status: text("status").notNull().default("pending"), // 'pending', 'accepted', 'rejected', 'expired'
-  expiresAt: timestamp("expires_at").notNull(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  isEnabled: boolean("is_enabled").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
-  acceptedAt: timestamp("accepted_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+export const featureFlagControls = pgTable(
+  "feature_flag_controls",
+  {
+    id: serial("id").primaryKey(),
+    featureFlagId: integer("feature_flag_id")
+      .notNull()
+      .references(() => featureFlags.id, { onDelete: "cascade" }),
+    userId: integer("user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    role: text("role"),
+    companyId: integer("company_id").references(() => coachingCompanies.id, {
+      onDelete: "cascade",
+    }),
+    isEnabled: boolean("is_enabled").notNull(),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => {
+    return {
+      // Composite unique constraint
+      uniqueFeatureTarget: uniqueIndex("unique_feature_target").on(
+        table.featureFlagId,
+        table.userId,
+        table.role,
+        table.companyId,
+      ),
+      uniqueFeatureFlagUser: uniqueIndex("unique_feature_flag_user").on(
+        table.featureFlagId,
+        table.userId,
+      )
+    };
+  },
+);
 
 // Payment Gateway Integrations for Coaches and Coaching Companies
 export const paymentGatewayAccounts = pgTable("payment_gateway_accounts", {
@@ -1882,7 +1939,8 @@ export const coachLearnerReports = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     reportId: integer("report_id").references(() => assessmentReports.id, {
-      onDelete: "cascade",
+      onDelete: "set null",
+      onUpdate: "set null",
     }),
     documentId: integer("document_id").references(() => userDocuments.id, {
       onDelete: "cascade",
@@ -2237,6 +2295,10 @@ export const coachLearnerInvites = pgTable(
 export const hrmsProfiles = pgTable("hrms_profiles", {
   id: serial("id").primaryKey(),
   employeeId: text("employee_id").notNull().unique(),
+  companyId: integer("company_id").references(() => coachingCompanies.id, {
+    onUpdate: "set null",
+    onDelete: "set null",
+  }),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   email: text("email"),
@@ -2246,7 +2308,10 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   companyName: text("company_name"),
   employmentStatus: text("employment_status"),
   hireDate: timestamp("hire_date"),
-  userId: integer("user_id").references(() => users.id),
+  userId: integer("user_id").references(() => users.id, {
+    onUpdate: "cascade",
+    onDelete: "cascade",
+  }),
   extractedSkills: text("extracted_skills").array(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -2257,7 +2322,10 @@ export const tmsProfiles = pgTable("tms_profiles", {
   id: serial("id").primaryKey(),
   hrmsEmployeeId: text("hrms_employee_id")
     .notNull()
-    .references(() => hrmsProfiles.employeeId),
+    .references(() => hrmsProfiles.employeeId, {
+      onUpdate: "cascade",
+      onDelete: "cascade",
+    }),
   skills: jsonb("skills").default("[]"),
   careerAspirations: text("career_aspirations"),
   certifications: jsonb("certifications").default("[]"),
@@ -3698,7 +3766,7 @@ export const scenarios = pgTable("scenarios", {
   avatarName: varchar("avatar_name"),
   avatarRole: varchar("avatar_role"),
   difficulty: text("difficulty"),
-  duration: numeric("duration")
+  duration: numeric("duration"),
 });
 
 export const scenarioSkills = pgTable(

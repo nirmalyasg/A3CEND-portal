@@ -5,13 +5,25 @@ import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
-import { User as SelectUser, coaches } from "@shared/schema";
-import { generateResetToken, validatePassword, isTokenValid } from "./utils/auth-utils";
+import {
+  User as SelectUser,
+  coaches,
+  coachingCompanies,
+  featureFlags,
+  featureFlagControls,
+  hrmsProfiles,
+  companyCoaches,
+} from "@shared/schema";
+import {
+  generateResetToken,
+  validatePassword,
+  isTokenValid,
+} from "./utils/auth-utils";
 import { requireAuth } from "./middleware/auth";
 // Use the multi-provider email service with fallback capability
 import { MultiProviderEmail } from "./utils/multi-provider-email";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, ne, and, or } from "drizzle-orm";
 
 declare global {
   namespace Express {
@@ -41,9 +53,11 @@ async function assignDefaultAssessmentsToUser(userId: number) {
   try {
     // Define the default assessment IDs to assign
     const defaultAssessmentIds = [11, 14, 15];
-    
-    console.log(`[Auth] Assigning default assessments ${defaultAssessmentIds.join(", ")} to user ${userId}`);
-    
+
+    console.log(
+      `[Auth] Assigning default assessments ${defaultAssessmentIds.join(", ")} to user ${userId}`,
+    );
+
     // Loop through the default assessment IDs and assign each one
     for (const assessmentId of defaultAssessmentIds) {
       // Create the assignment data
@@ -55,25 +69,30 @@ async function assignDefaultAssessmentsToUser(userId: number) {
         completedAt: null,
         expiresAt: null,
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
-      
+
       // Assign the assessment to the user
       const assignment = await storage.assignAssessmentToUser(assignmentData);
-      console.log(`[Auth] Successfully assigned assessment ${assessmentId} to user ${userId}, assignment ID: ${assignment.id}`);
+      console.log(
+        `[Auth] Successfully assigned assessment ${assessmentId} to user ${userId}, assignment ID: ${assignment.id}`,
+      );
     }
-    
-    console.log(`[Auth] Successfully assigned all default assessments to user ${userId}`);
+
+    console.log(
+      `[Auth] Successfully assigned all default assessments to user ${userId}`,
+    );
   } catch (error) {
-    console.error(`[Auth] Error assigning default assessments to user ${userId}:`, error);
+    console.error(
+      `[Auth] Error assigning default assessments to user ${userId}:`,
+      error,
+    );
     // Continue even if assessment assignment fails
   }
 }
 
 async function comparePasswords(supplied: string, stored: string) {
   try {
-  
-
     // Normal password comparison logic
     const [storedHash, salt] = stored.split(".");
     if (!storedHash || !salt) {
@@ -101,30 +120,37 @@ export function setupAuth(app: Express) {
     new LocalStrategy(async (username, password, done) => {
       try {
         console.log("[Auth] Login attempt for identifier:", username);
-        
+
         // Try to find user by username first
         let user = await storage.getUserByUsername(username);
-        
+
         // If not found by username, try by email
         if (!user) {
-          console.log("[Auth] No user found with username, trying email:", username);
+          console.log(
+            "[Auth] No user found with username, trying email:",
+            username,
+          );
           user = await storage.getUserByEmail(username);
         }
 
         if (!user) {
           console.log("[Auth] No user found with username or email:", username);
-          return done(null, false, { message: "Invalid username or password. Please try again." });
+          return done(null, false, {
+            message: "Invalid username or password. Please try again.",
+          });
         }
 
         console.log("[Auth] Found user:", {
           id: user.id,
-          username: user.username
+          username: user.username,
         });
 
         const isValid = await comparePasswords(password, user.password);
         if (!isValid) {
           console.log("[Auth] Password validation failed for user:", username);
-          return done(null, false, { message: "Invalid username or password. Please try again." });
+          return done(null, false, {
+            message: "Invalid username or password. Please try again.",
+          });
         }
 
         console.log("[Auth] Login successful for user:", username);
@@ -133,7 +159,7 @@ export function setupAuth(app: Express) {
         console.error("[Auth] Authentication error:", err);
         return done(err);
       }
-    })
+    }),
   );
 
   passport.serializeUser((user, done) => {
@@ -160,7 +186,7 @@ export function setupAuth(app: Express) {
       // Log the full registration request body (exclude password for security)
       const { password, ...safeData } = req.body;
       console.log("[Auth] Registration request:", JSON.stringify(safeData));
-      
+
       const existingUser = await storage.getUserByUsername(req.body.username);
       if (existingUser) {
         return res.status(400).json({ message: "Username already exists" });
@@ -171,7 +197,12 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      if (!req.body.userType || !['learner', 'coach', 'admin', 'coaching_company'].includes(req.body.userType)) {
+      if (
+        !req.body.userType ||
+        !["learner", "coach", "admin", "coaching_company"].includes(
+          req.body.userType,
+        )
+      ) {
         return res.status(400).json({ message: "Valid user type is required" });
       }
 
@@ -194,28 +225,40 @@ export function setupAuth(app: Express) {
         resetToken,
         resetTokenExpiry,
       });
-      
+
       // Create HRMS profile and TMS profile for learners
-      if (req.body.userType === 'learner') {
+      if (req.body.userType === "learner") {
         try {
           console.log("[Auth] Creating HRMS profile for learner:", user.id);
-          
+
           // Create a unique employee ID based on username and timestamp
           const employeeId = `EMP-${req.body.username}-${Date.now()}`;
-          
+
           // Create HRMS profile
-          const firstName = req.body.displayName ? req.body.displayName.split(' ')[0] : req.body.username;
-          const lastName = req.body.displayName && req.body.displayName.split(' ').length > 1 
-            ? req.body.displayName.split(' ').slice(1).join(' ') 
-            : '';
+          const firstName = req.body.displayName
+            ? req.body.displayName.split(" ")[0]
+            : req.body.username;
+          const lastName =
+            req.body.displayName && req.body.displayName.split(" ").length > 1
+              ? req.body.displayName.split(" ").slice(1).join(" ")
+              : "";
 
           // Log the incoming data
           console.log("[Auth] HRMS profile data:", {
             company: req.body.company,
             department: req.body.department,
-            jobTitle: req.body.jobTitle
+            jobTitle: req.body.jobTitle,
           });
-            
+          const domain = req.body.email?.split?.("@")?.[1];
+          const coachingCompany = await db
+            .select()
+            .from(coachingCompanies)
+            .where(eq(coachingCompanies.domain, domain));
+          console.log(
+            "coachingCompany ",
+            JSON.stringify(coachingCompany, null, 2),
+          );
+          const coachingCompanyId = coachingCompany[0]?.id;
           const hrmsProfile = await storage.createHrmsProfile({
             employeeId,
             firstName,
@@ -225,14 +268,15 @@ export function setupAuth(app: Express) {
             jobTitle: req.body.jobTitle || null,
             department: req.body.department || null,
             companyName: req.body.company || null,
-            employmentStatus: 'Active',
+            employmentStatus: "Active",
             hireDate: null,
             userId: user.id,
             extractedSkills: [],
+            companyId: coachingCompanyId,
             createdAt: new Date(),
-            updatedAt: new Date()
+            updatedAt: new Date(),
           });
-          
+
           // Create TMS profile linked to the HRMS profile
           console.log("[Auth] Creating TMS profile for learner:", employeeId);
           await storage.createTmsProfile({
@@ -242,27 +286,33 @@ export function setupAuth(app: Express) {
             certifications: [],
             performanceRating: 0,
             createdAt: new Date(),
-            updatedAt: new Date()
+            updatedAt: new Date(),
           });
-          
+
           // Assign default assessments to the new learner (IDs 11, 14, 15)
           // await assignDefaultAssessmentsToUser(user.id);
-          
-          console.log("[Auth] Successfully created profiles for learner:", user.id);
+
+          console.log(
+            "[Auth] Successfully created profiles for learner:",
+            user.id,
+          );
         } catch (profileError) {
-          console.error("[Auth] Error creating profiles for learner:", profileError);
+          console.error(
+            "[Auth] Error creating profiles for learner:",
+            profileError,
+          );
           // Continue even if profile creation fails
         }
-      } else if (req.body.userType === 'coach') {
+      } else if (req.body.userType === "coach") {
         try {
           // Create a coach entry for this user
           console.log("[Auth] Creating coach profile for user:", user.id);
-          
+
           // Check if a coach entry already exists
           const existingCoach = await db.query.coaches.findFirst({
-            where: eq(coaches.userId, user.id)
+            where: eq(coaches.userId, user.id),
           });
-          
+
           if (!existingCoach) {
             // Create coach entry
             await storage.createCoach({
@@ -282,18 +332,27 @@ export function setupAuth(app: Express) {
                 availabilitySlots: [],
                 recurringAvailability: [],
                 generalAvailability: "Available upon request",
-                timezone: "UTC"
+                timezone: "UTC",
               },
               createdAt: new Date(),
-              updatedAt: new Date()
+              updatedAt: new Date(),
             });
-            
-            console.log("[Auth] Successfully created coach profile for user:", user.id);
+
+            console.log(
+              "[Auth] Successfully created coach profile for user:",
+              user.id,
+            );
           } else {
-            console.log("[Auth] Coach profile already exists for user:", user.id);
+            console.log(
+              "[Auth] Coach profile already exists for user:",
+              user.id,
+            );
           }
         } catch (coachProfileError) {
-          console.error("[Auth] Error creating coach profile:", coachProfileError);
+          console.error(
+            "[Auth] Error creating coach profile:",
+            coachProfileError,
+          );
           // Continue even if coach profile creation fails
         }
       }
@@ -307,9 +366,12 @@ export function setupAuth(app: Express) {
             req.body.displayName || req.body.username,
             req.body.username,
             resetToken,
-            req
+            req,
           );
-          console.log("[Auth] Registration email sent successfully to", req.body.email);
+          console.log(
+            "[Auth] Registration email sent successfully to",
+            req.body.email,
+          );
         } catch (emailError) {
           console.error("[Auth] Error sending registration email:", emailError);
           // Continue even if the registration email fails
@@ -322,7 +384,7 @@ export function setupAuth(app: Express) {
             req.body.email,
             req.body.displayName || req.body.username,
             req.body.username,
-            req
+            req,
           );
           console.log("[Auth] Welcome email sent to", req.body.email);
         } catch (emailError) {
@@ -337,7 +399,12 @@ export function setupAuth(app: Express) {
 
       req.login(user, (err) => {
         if (err) return next(err);
-        const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = user;
+        const {
+          password,
+          resetToken,
+          resetTokenExpiry,
+          ...userWithoutPassword
+        } = user;
         res.status(201).json(userWithoutPassword);
       });
     } catch (error) {
@@ -353,33 +420,50 @@ export function setupAuth(app: Express) {
         return next(err);
       }
       if (!user) {
-        return res.status(401).json({ message: info?.message || "Authentication failed" });
+        return res
+          .status(401)
+          .json({ message: info?.message || "Authentication failed" });
       }
       const routePath = req.get("Referer") || "";
-      console.log('routepath',routePath)
+      console.log("routepath", routePath);
       // If user hit this endpoint from `/auth` page
-      if ((user?.userType === "coach" || user?.userType === "coaching_company") && routePath.includes("/auth")) {
-        return res.status(403).json({ message: "Coaches cannot login from /auth" });
+      if (
+        (user?.userType === "coach" || user?.userType === "coaching_company") &&
+        routePath.includes("/auth")
+      ) {
+        return res
+          .status(403)
+          .json({ message: "Coaches cannot login from /auth" });
       }
 
       // If user hit this endpoint from `/coaching-company/register` page
-      if (user?.userType === "learner" && routePath.includes("/coaching-company/register")) {
-        return res.status(403).json({ message: "Learners cannot login from /coaching-company/register" });
+      if (
+        user?.userType === "learner" &&
+        routePath.includes("/coaching-company/register")
+      ) {
+        return res.status(403).json({
+          message: "Learners cannot login from /coaching-company/register",
+        });
       }
       req.login(user, (err) => {
         if (err) return next(err);
         // Extract password and other sensitive data
-        const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = user;
-        
+        const {
+          password,
+          resetToken,
+          resetTokenExpiry,
+          ...userWithoutPassword
+        } = user;
+
         // Add passwordChangeRequired flag to the response
         const passwordChangeRequired = user.passwordChangeRequired === true;
-        
+
         res.json({
           ...userWithoutPassword,
           passwordChangeRequired,
-          message: passwordChangeRequired ? 
-            "Please change your password to continue using the platform." : 
-            "Login successful"
+          message: passwordChangeRequired
+            ? "Please change your password to continue using the platform."
+            : "Login successful",
         });
       });
     })(req, res, next);
@@ -387,14 +471,19 @@ export function setupAuth(app: Express) {
 
   app.post("/api/logout", (req, res, next) => {
     // Log the logout attempt
-    console.log("[Auth] Logout attempt for user:", req.user?.username || "unknown");
-    
+    console.log(
+      "[Auth] Logout attempt for user:",
+      req.user?.username || "unknown",
+    );
+
     // Handle the case where there's no session or user
     if (!req.isAuthenticated() || !req.user) {
       console.log("[Auth] No authenticated user found during logout");
-      return res.status(200).json({ success: true, message: "No active session to logout" });
+      return res
+        .status(200)
+        .json({ success: true, message: "No active session to logout" });
     }
-    
+
     req.logout((err) => {
       if (err) {
         console.error("[Auth] Logout error:", err);
@@ -406,26 +495,152 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.get("/api/user", (req, res) => {
-    console.log("[Auth] User request:", { 
-      isAuthenticated: req.isAuthenticated(),
-      user: req.user ? { id: req.user.id, username: req.user.username, userType: req.user.userType } : null
-    });
+  // app.get("/api/user", async (req, res) => {
+  //   if (!req.user) return res.sendStatus(401);
 
-    if (!req.user) {
-      return res.sendStatus(401);
+  //   const userId = req.user.id;
+
+  //   try {
+  //     // 1. Fetch all feature flags
+  //     const allFeatures = await db.select().from(featureFlags);
+  //     const profile = await db.select().from(hrmsProfiles).where(eq(hrmsProfiles.userId, userId))
+  //     const companyId = profile[0]?.companyId
+
+  //     // 2. Fetch feature flag controls for this user
+  //     let userControls = []
+  //     if(companyId){
+  //       userControls = await db.select().from(featureFlagControls).where(eq(featureFlagControls.companyId, companyId))
+  //     }else{
+
+  //       userControls = await db
+  //       .select()
+  //       .from(featureFlagControls)
+  //       .where(eq(featureFlagControls.userId, userId));
+  //     }
+
+  //     // 3. Build a features object with defaults
+  //     const features: Record<string, boolean> = {};
+  //     for (const feature of allFeatures) {
+  //       const control = userControls.find(c => c.featureFlagId === feature.id);
+  //       features[feature.name] = control ? control.isEnabled : true; // default true
+  //     }
+
+  //     // 4. Return user info + features
+  //     const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = req.user;
+
+  //     res.json({
+  //       ...userWithoutPassword,
+  //       features,
+  //       passwordChangeRequired: req.user.passwordChangeRequired === true,
+  //     });
+  //   } catch (error) {
+  //     console.error("[Auth] Error fetching user features:", error);
+  //     res.status(500).json({ message: "Failed to fetch user features" });
+  //   }
+  // });
+  app.get("/api/user", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+
+    const userId = req.user.id;
+
+    try {
+      const userType = req.user?.userType;
+
+      // 2️⃣ Determine companyId based on userType
+      let companyId: number | null = null;
+
+      if (userType === "learner") {
+        const profile = await db
+          .select({ companyId: hrmsProfiles.companyId })
+          .from(hrmsProfiles)
+          .where(eq(hrmsProfiles.userId, userId))
+          .limit(1);
+        companyId = profile[0]?.companyId ?? null;
+      } else if (userType === "coach") {
+        const coachCompany = await db
+          .select({
+            companyId: companyCoaches.companyId,
+          })
+          .from(coaches)
+          .innerJoin(companyCoaches, eq(companyCoaches.coachId, coaches.id))
+          .where(eq(coaches.userId, userId))
+          .limit(1);
+
+        companyId = coachCompany?.[0]?.companyId ?? null;
+      } else if (userType === "coaching_company") {
+        const coachingCompany = await db
+          .select()
+          .from(coachingCompanies)
+          .where(eq(coachingCompanies.userId, userId))
+          .limit(1);
+        companyId = coachingCompany[0]?.id ?? null;
+      }
+
+      // 3️⃣ Fetch all available features
+      const allFeatures = await db.select().from(featureFlags);
+
+      // 4️⃣ Fetch company-level feature controls (higher precedence)
+      let companyControls: (typeof featureFlagControls.$inferSelect)[] = [];
+      if (companyId) {
+        if (userType != "coaching_company") {
+          companyControls = await db
+            .select()
+            .from(featureFlagControls)
+            .where(
+              and(
+                eq(featureFlagControls.companyId, companyId),
+                ne(featureFlagControls.userId, userId),
+              ),
+            );
+        } else {
+          companyControls = await db
+            .select()
+            .from(featureFlagControls)
+            .where(eq(featureFlagControls.companyId, companyId));
+        }
+      }
+
+      // 5️⃣ Fetch user-level feature controls (lower precedence)
+      const userControls = await db
+        .select()
+        .from(featureFlagControls)
+        .where(eq(featureFlagControls.userId, userId));
+
+      // 6️⃣ Build merged features with precedence:
+      //     company → user → default (true)
+      const features: Record<string, boolean> = {};
+
+      for (const feature of allFeatures) {
+        const companyControl = companyControls.find(
+          (c) => c.featureFlagId === feature.id,
+        );
+        const userControl = userControls.find(
+          (c) => c.featureFlagId === feature.id,
+        );
+
+        if (companyControl) {
+          features[feature.name] = companyControl.isEnabled;
+        } else if (userControl) {
+          features[feature.name] = userControl.isEnabled;
+        } else {
+          features[feature.name] = true; // default true
+        }
+      }
+
+      // 7️⃣ Return user info + resolved feature flags
+      const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } =
+        req.user;
+
+      res.json({
+        ...userWithoutPassword,
+        companyId,
+        features: userType === "admin" ? {} : features,
+        passwordChangeRequired: req.user.passwordChangeRequired === true,
+      });
+    } catch (error) {
+      console.error("[Auth] Error fetching user features:", error);
+      res.status(500).json({ message: "Failed to fetch user features" });
     }
-    
-    // Extract password and sensitive data
-    const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = req.user;
-    
-    // Include passwordChangeRequired flag in the response
-    const passwordChangeRequired = req.user.passwordChangeRequired === true;
-    
-    res.json({
-      ...userWithoutPassword,
-      passwordChangeRequired
-    });
   });
 
   // Password reset request endpoint
@@ -434,9 +649,9 @@ export function setupAuth(app: Express) {
       const { username, email } = req.body;
 
       if (!username && !email) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Either username or email is required" 
+        return res.status(400).json({
+          success: false,
+          message: "Either username or email is required",
         });
       }
 
@@ -450,20 +665,23 @@ export function setupAuth(app: Express) {
 
       if (!user) {
         // For security reasons, don't reveal whether the user exists
-        console.log(`[Auth] Password reset requested for non-existent user: ${username || email}`);
-        return res.json({ 
-          success: true, 
-          message: "If an account exists with this information, a password reset link has been sent." 
+        console.log(
+          `[Auth] Password reset requested for non-existent user: ${username || email}`,
+        );
+        return res.json({
+          success: true,
+          message:
+            "If an account exists with this information, a password reset link has been sent.",
         });
       }
 
       // Generate reset token
       const { token, expiresAt } = generateResetToken();
-      
+
       // Update user with reset token
       await storage.updateUser(user.id, {
         resetToken: token,
-        resetTokenExpiry: expiresAt
+        resetTokenExpiry: expiresAt,
       });
 
       // Log SMTP settings before sending email
@@ -480,29 +698,35 @@ export function setupAuth(app: Express) {
         user.displayName || user.username,
         user.username,
         token,
-        req
+        req,
       );
 
       // Check if email was sent successfully
       if (!emailResult) {
-        console.error("[Auth] Failed to send password reset email to", user.email);
-        return res.status(500).json({ 
-          success: false, 
-          message: "Failed to send password reset email. Please try again later or contact support." 
+        console.error(
+          "[Auth] Failed to send password reset email to",
+          user.email,
+        );
+        return res.status(500).json({
+          success: false,
+          message:
+            "Failed to send password reset email. Please try again later or contact support.",
         });
       }
 
       // Email was sent successfully
-      console.log(`[Auth] Password reset email sent successfully to ${user.email}`);
-      res.json({ 
-        success: true, 
-        message: "Password reset email sent" 
+      console.log(
+        `[Auth] Password reset email sent successfully to ${user.email}`,
+      );
+      res.json({
+        success: true,
+        message: "Password reset email sent",
       });
     } catch (error) {
       console.error("[Auth] Password reset request error:", error);
-      res.status(500).json({ 
-        success: false, 
-        message: "An error occurred while processing your request" 
+      res.status(500).json({
+        success: false,
+        message: "An error occurred while processing your request",
       });
     }
   });
@@ -513,18 +737,18 @@ export function setupAuth(app: Express) {
       const { username, token, password } = req.body;
 
       if (!username || !password) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Username and password are required" 
+        return res.status(400).json({
+          success: false,
+          message: "Username and password are required",
         });
       }
 
       // Get user by username
       const user = await storage.getUserByUsername(username);
       if (!user) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Invalid username" 
+        return res.status(400).json({
+          success: false,
+          message: "Invalid username",
         });
       }
 
@@ -535,24 +759,24 @@ export function setupAuth(app: Express) {
       if (!isPasswordChangeRequired) {
         // Validate token
         if (!token) {
-          return res.status(400).json({ 
-            success: false, 
-            message: "Reset token is required" 
+          return res.status(400).json({
+            success: false,
+            message: "Reset token is required",
           });
         }
 
         if (user.resetToken !== token) {
-          return res.status(400).json({ 
-            success: false, 
-            message: "Invalid reset token" 
+          return res.status(400).json({
+            success: false,
+            message: "Invalid reset token",
           });
         }
 
         // Check if token is expired
         if (!isTokenValid(user.resetTokenExpiry)) {
-          return res.status(400).json({ 
-            success: false, 
-            message: "Reset token has expired" 
+          return res.status(400).json({
+            success: false,
+            message: "Reset token has expired",
           });
         }
       }
@@ -560,9 +784,9 @@ export function setupAuth(app: Express) {
       // Validate password
       const passwordValidation = validatePassword(password);
       if (!passwordValidation.isValid) {
-        return res.status(400).json({ 
-          success: false, 
-          message: passwordValidation.message 
+        return res.status(400).json({
+          success: false,
+          message: passwordValidation.message,
         });
       }
 
@@ -574,21 +798,20 @@ export function setupAuth(app: Express) {
         password: hashedPassword,
         resetToken: null,
         resetTokenExpiry: null,
-        passwordChangeRequired: false
+        passwordChangeRequired: false,
       });
 
-      res.json({ 
-        success: true, 
-        message: "Password has been reset successfully" 
+      res.json({
+        success: true,
+        message: "Password has been reset successfully",
       });
     } catch (error) {
       console.error("[Auth] Password reset error:", error);
-      res.status(500).json({ 
-        success: false, 
-        message: "An error occurred while resetting your password" 
+      res.status(500).json({
+        success: false,
+        message: "An error occurred while resetting your password",
       });
     }
   });
   // app.use("/api", requireAuth);
-
 }

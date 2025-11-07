@@ -422,11 +422,14 @@ export default function AssessmentAnalysisRepositoryPage() {
       throw error;
     }
   };
-
+  // `/api/assessment-reports/${reportId}`
   // Delete document mutation
   const deleteDocumentMutation = useMutation({
-    mutationFn: async (documentId: number) => {
-      const response = await fetch(`/api/documents/${documentId}`, {
+    mutationFn: async (documentId?: number, reportId?: number) => {
+      const route = reportId
+        ? `/api/assessment-reports/${reportId}`
+        : `/api/documents/${documentId}`;
+      const response = await fetch(route, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -449,7 +452,9 @@ export default function AssessmentAnalysisRepositoryPage() {
 
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/all-assessment-reports"] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/all-assessment-reports"],
+      });
 
       toast({
         title: "Document Deleted",
@@ -1102,7 +1107,11 @@ export default function AssessmentAnalysisRepositoryPage() {
                         {!isCoach && (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <ShareReportDialog documentId={doc.documentId} />
+                              <ShareReportDialog
+                                documentId={doc.documentId}
+                                reportId={doc?.reportId}
+                                reportUrl={doc?.url}
+                              />
                             </TooltipTrigger>
                             <TooltipContent>
                               <p>Share report with coach</p>
@@ -1122,7 +1131,10 @@ export default function AssessmentAnalysisRepositoryPage() {
                                   "Are you sure you want to delete this document and all its insights? This action cannot be undone.",
                                 )
                               ) {
-                                deleteDocumentMutation.mutate(doc.documentId);
+                                deleteDocumentMutation.mutate(
+                                  doc?.documentId,
+                                  doc?.reportId,
+                                );
                               }
                             }}
                             disabled={deleteDocumentMutation.isPending}
@@ -1304,7 +1316,15 @@ export default function AssessmentAnalysisRepositoryPage() {
                           "Are you sure you want to delete this document and all its insights? This action cannot be undone.",
                         )
                       ) {
-                        deleteDocumentMutation.mutate(selectedDocumentId);
+                        const doc = assessmentReports.find(
+                          (doc) => doc.id === selectedDocumentId,
+                        );
+                        if (doc) {
+                          deleteDocumentMutation.mutate(
+                            doc?.documentId,
+                            doc?.reportId,
+                          );
+                        }
                       }
                     }}
                     disabled={deleteDocumentMutation.isPending}
@@ -1335,7 +1355,15 @@ export default function AssessmentAnalysisRepositoryPage() {
 }
 
 // Share Report Dialog Component
-export function ShareReportDialog({ documentId }: { documentId: number }) {
+export function ShareReportDialog({
+  documentId,
+  reportId,
+  reportUrl,
+}: {
+  documentId: number;
+  reportId: number;
+  reportUrl: string | null;
+}) {
   const { user } = useAuth();
   const userId = user?.id;
   const { toast } = useToast();
@@ -1370,6 +1398,8 @@ export function ShareReportDialog({ documentId }: { documentId: number }) {
         learnerId: userId,
         coachId: selectedCoachId,
         documentId,
+        reportId,
+        reportUrl,
       }),
     });
 
@@ -1661,8 +1691,6 @@ export function ExternalReportUploader({
 
         // Invalidate queries to refresh data
         queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
-
-       
       }
     } catch (error) {
       console.error("Error saving insights:", error);
@@ -1788,12 +1816,11 @@ export function ExternalReportUploader({
       const response = await fetch(
         "/api/debug-assessment-improved/analyze-by-url",
         {
-   
           method: "POST",
-            credentials: "include",
-            headers: {
-              "Content-Type": "application/json",
-            },
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             documentId: docId,
             documentUrl: documentUrl,
@@ -1815,8 +1842,8 @@ export function ExternalReportUploader({
       };
 
       setAnalysisResults(formattedResults);
-       setSelectedDocumentInsights(formattedResults);
-        setSelectedDocumentTitle(processedFile?.data?.title||'');
+      setSelectedDocumentInsights(formattedResults);
+      setSelectedDocumentTitle(processedFile?.data?.title || "");
       if (docId) {
         await handleSaveInsights(formattedResults, docId);
       }
@@ -1840,7 +1867,7 @@ export function ExternalReportUploader({
       setIsAnalyzing(false);
     }
   };
- 
+
   const resetForm = () => {
     setFile(null);
     setProcessingResults(null);
@@ -1855,98 +1882,100 @@ export function ExternalReportUploader({
   console.log("currentDocumentId", currentDocumentId);
   return (
     <div>
-    <Card className="border-dashed border-2 border-muted-foreground/25 bg-muted/20">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Upload className="h-5 w-5" />
-          Upload External Report
-        </CardTitle>
-        <CardDescription>
-          Upload assessment reports from external sources for analysis and
-          management
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <Input
-            id="file"
-            type="file"
-            accept="application/pdf"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            disabled={isProcessing || isAnalyzing}
-            className="py-2"
-            data-testid="input-upload-file"
-          />
+      <Card className="border-dashed border-2 border-muted-foreground/25 bg-muted/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Upload className="h-5 w-5" />
+            Upload External Report
+          </CardTitle>
+          <CardDescription>
+            Upload assessment reports from external sources for analysis and
+            management
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <Input
+              id="file"
+              type="file"
+              accept="application/pdf"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              disabled={isProcessing || isAnalyzing}
+              className="py-2"
+              data-testid="input-upload-file"
+            />
 
-          {file && (
-            <div className="flex items-center justify-between border rounded p-3 bg-gray-50">
-              <div className="flex items-center">
-                <FileText className="h-5 w-5 mr-2 text-muted-foreground" />
-                <div>
-                  <div className="font-medium">{file.name}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {(file.size / 1024 / 1024).toFixed(2)} MB
+            {file && (
+              <div className="flex items-center justify-between border rounded p-3 bg-gray-50">
+                <div className="flex items-center">
+                  <FileText className="h-5 w-5 mr-2 text-muted-foreground" />
+                  <div>
+                    <div className="font-medium">{file.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {(file.size / 1024 / 1024).toFixed(2)} MB
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={resetForm}
+                  disabled={isProcessing || isAnalyzing}
+                >
+                  Remove
+                </Button>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={handleProcessFile}
+                disabled={!file || isProcessing}
+                variant="outline"
+                className="px-4"
+              >
+                {isProcessing && !isAnalyzing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  "Process PDF"
+                )}
+              </Button>
+
+              <Button
+                onClick={handleAnalyzeFile}
+                disabled={!file || isAnalyzing}
+                className="px-4 flex-1"
+              >
+                {isAnalyzing && (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                )}
+                Analyze with AI
+              </Button>
+
+              <Button
+                onClick={resetForm}
+                disabled={!file || isProcessing || isAnalyzing}
+                variant="ghost"
+              >
+                Reset
+              </Button>
+            </div>
+
+            {processingError && (
+              <div className="bg-destructive/10 text-destructive p-3 rounded-md border border-destructive/20">
+                <div className="flex items-start">
+                  <AlertCircle className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h4 className="font-semibold mb-1">Error</h4>
+                    <p className="text-sm">{processingError}</p>
                   </div>
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={resetForm}
-                disabled={isProcessing || isAnalyzing}
-              >
-                Remove
-              </Button>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={handleProcessFile}
-              disabled={!file || isProcessing}
-              variant="outline"
-              className="px-4"
-            >
-              {isProcessing && !isAnalyzing ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                "Process PDF"
-              )}
-            </Button>
-
-            <Button
-              onClick={handleAnalyzeFile}
-              disabled={!file || isAnalyzing}
-              className="px-4 flex-1"
-            >
-              {isAnalyzing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Analyze with AI
-            </Button>
-
-            <Button
-              onClick={resetForm}
-              disabled={!file || isProcessing || isAnalyzing}
-              variant="ghost"
-            >
-              Reset
-            </Button>
+            )}
           </div>
-
-          {processingError && (
-            <div className="bg-destructive/10 text-destructive p-3 rounded-md border border-destructive/20">
-              <div className="flex items-start">
-                <AlertCircle className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h4 className="font-semibold mb-1">Error</h4>
-                  <p className="text-sm">{processingError}</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
 
       {selectedDocumentInsights && (
         <div className="space-y-6 my-4">
@@ -1975,12 +2004,11 @@ export function ExternalReportUploader({
                           ? strength
                           : strength.competency}
                       </span>
-                      {typeof strength !== "string" &&
-                        strength.description && (
-                          <p className="text-muted-foreground mt-1">
-                            {strength.description}
-                          </p>
-                        )}
+                      {typeof strength !== "string" && strength.description && (
+                        <p className="text-muted-foreground mt-1">
+                          {strength.description}
+                        </p>
+                      )}
                     </li>
                   ),
                 )}
@@ -1998,9 +2026,7 @@ export function ExternalReportUploader({
                   (area: string | CompetencyItem, index: number) => (
                     <li key={index} className="pb-1">
                       <span className="font-medium">
-                        {typeof area === "string"
-                          ? area
-                          : area.competency}
+                        {typeof area === "string" ? area : area.competency}
                       </span>
                       {typeof area !== "string" && area.description && (
                         <p className="text-muted-foreground mt-1">
@@ -2030,10 +2056,6 @@ export function ExternalReportUploader({
               )}
             </ul>
           </div>
-
-       
-
-        
         </div>
       )}
     </div>
