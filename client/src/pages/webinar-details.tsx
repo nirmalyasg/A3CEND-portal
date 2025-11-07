@@ -689,168 +689,18 @@ export default function WebinarDetailsPage() {
                           />
                           
                           <FormField
-                <Button 
-                  variant="secondary"
-                  onClick={() => {
-                    // Open form to assign webinar 
-                    toast({
-                      title: "Assignment functionality",
-                      description: "Please use the main webinars page to assign webinars to learners",
-                    });
-                  }}
-                >
-                  <Users className="mr-2 h-4 w-4" />
-                  Assign Webinar
-                </Button>
-              
-                <Button 
-                  variant="secondary"
-                  onClick={async () => {
-                    try {
-                      // First check if we already have a meeting
-                      if (webinar.meetingUrl) {
-                        toast({
-                          title: "Meeting already exists",
-                          description: "This webinar already has a Teams meeting associated with it.",
-                        });
-                        return;
-                      }
-                      
-                      toast({
-                        title: "Creating Teams meeting",
-                        description: "Please wait while we set up the meeting and send invites...",
-                      });
-
-                      const response = await fetch(`/api/calendar/webinar/${webinarId}/calendar-invite`, {
-                        method: "POST",
-                        headers: {
-                          "Content-Type": "application/json"
-                        }
-                      });
-                      
-                      const result = await response.json();
-                      
-                      if (result.success) {
-                        toast({
-                          title: "Meeting created successfully",
-                          description: "Teams meeting has been created and calendar invites have been sent to all participants",
-                        });
-                        queryClient.invalidateQueries({ queryKey: [`/api/webinars/${webinarId}`] });
-                      } else {
-                        if (result.error?.includes("Invalid client secret")) {
-                          throw new Error("Microsoft Teams configuration error. Please update the client secret in environment variables.");
-                        } else {
-                          throw new Error(result.error || "Failed to create meeting");
-                        }
-                      }
-                    } catch (error) {
-                      console.error("Teams meeting creation error:", error);
-                      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-                      
-                      if (errorMessage.includes("Teams configuration")) {
-                        toast({
-                          title: "Microsoft Teams Configuration Error",
-                          description: "The Microsoft Teams integration is not properly configured. Please check your environment variables.",
-                          variant: "destructive",
-                        });
-                      } else {
-                        toast({
-                          title: "Failed to create meeting",
-                          description: errorMessage,
-                          variant: "destructive",
-                        });
-                      }
-                    }
-                  }}
-                  disabled={!!webinar.meetingUrl}
-                >
-                  <Calendar className="mr-2 h-4 w-4" />
-                  {webinar.meetingUrl ? "Meeting Created" : "Generate Teams Meeting"}
-                </Button>
-                
-                <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="secondary">
-                      <Edit className="mr-2 h-4 w-4" />
-                      Edit Webinar
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                      <DialogTitle>Edit Webinar</DialogTitle>
-                    </DialogHeader>
-                    <Form {...form}>
-                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        {/* Form fields would go here */}
-                        <FormField
-                          control={form.control}
-                          name="title"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Title</FormLabel>
-                              <FormControl>
-                                <Input {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name="description"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Description</FormLabel>
-                              <FormControl>
-                                <Textarea {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name="format"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Format</FormLabel>
-                              <Select
-                                onValueChange={field.onChange}
-                                defaultValue={field.value}
-                              >
+                            control={form.control}
+                            name="duration"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Duration (minutes)</FormLabel>
                                 <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select format" />
-                                  </SelectTrigger>
+                                  <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
                                 </FormControl>
-                                <SelectContent>
-                                  {WEBINAR_FORMATS.map((format) => (
-                                    <SelectItem key={format} value={format}>
-                                      {format.charAt(0).toUpperCase() + format.slice(1)}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name="duration"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Duration (minutes)</FormLabel>
-                              <FormControl>
-                                <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
                         
                         <FormField
                           control={form.control}
@@ -1072,26 +922,91 @@ export default function WebinarDetailsPage() {
             )}
           </div>
         </div>
+        {/* End of Hero Section */}
+        </div>
 
-        <div className="space-y-6">
-          {/* Skills Section */}
-          {webinarSkills.length > 0 && (
-            <Card>
-              <CardHeader className="flex flex-row items-center">
-                <Lightbulb className="h-5 w-5 text-primary mr-2" />
-                <CardTitle>Skills</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {webinarSkills.map((skill) => (
-                    <Badge key={skill.id} variant="secondary">
-                      {skill.name}
-                    </Badge>
-                  ))}
+        {/* Main Content Area */}
+        <div className="max-w-6xl mx-auto px-6 py-8">
+          <div className="space-y-8">
+            {/* Program Overview */}
+            <div className="bg-white rounded-lg shadow-sm border p-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">Program Overview</h2>
+              <p className="text-gray-600 leading-relaxed mb-8">
+                {webinar.description || "Develop the skills needed to navigate challenges and maintain high performance under pressure. This program provides practical tools for building mental toughness, emotional regulation, and supportive team cultures."}
+              </p>
+
+              {/* What You'll Achieve */}
+              <div className="mb-8">
+                <div className="flex items-center gap-2 mb-4">
+                  <CheckCircle className="h-5 w-5 text-[#04aac4]" />
+                  <h3 className="text-lg font-semibold text-gray-900">What You'll Achieve</h3>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3">
+                    <CheckCircle className="h-5 w-5 text-[#04aac4] mt-0.5 flex-shrink-0" />
+                    <span className="text-gray-700">Build personal and team resilience to manage stress and setbacks</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle className="h-5 w-5 text-[#04aac4] mt-0.5 flex-shrink-0" />
+                    <span className="text-gray-700">Develop emotional regulation techniques for high-pressure situations</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle className="h-5 w-5 text-[#04aac4] mt-0.5 flex-shrink-0" />
+                    <span className="text-gray-700">Create team cultures that support resilience and well-being</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CheckCircle className="h-5 w-5 text-[#04aac4] mt-0.5 flex-shrink-0" />
+                    <span className="text-gray-700">Maintain high performance during periods of uncertainty</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Skills You'll Develop */}
+              {webinarSkills.length > 0 && (
+                <div className="mb-8">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Lightbulb className="h-5 w-5 text-[#04aac4]" />
+                    <h3 className="text-lg font-semibold text-gray-900">Skills You'll Develop</h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {webinarSkills.map((skill) => (
+                      <div key={skill.id} className="px-4 py-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <p className="font-medium text-gray-900">{skill.name}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* What You'll Learn */}
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <ClipboardList className="h-5 w-5 text-[#04aac4]" />
+                  <h3 className="text-lg font-semibold text-gray-900">What You'll Learn</h3>
+                </div>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-[#fa6793] rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-gray-700">The science of resilience and growth mindset</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-[#fa6793] rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-gray-700">Techniques for managing stress and preventing burnout</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-[#fa6793] rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-gray-700">How to reframe setbacks as learning opportunities</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-[#fa6793] rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-gray-700">Strategies for building resilient teams and cultures</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Additional Session Details */}
+            <div className="grid md:grid-cols-2 gap-6">
 
           {/* Meeting Information */}
           {webinar.meetingUrl && (
@@ -1265,8 +1180,14 @@ export default function WebinarDetailsPage() {
               </CardContent>
             </Card>
           )}
+          </div>
+          {/* End of grid div */}
+          </div>
+          {/* End of space-y-8 div */}
         </div>
+        {/* End of content area max-w-6xl div */}
       </div>
+      {/* End of min-h-screen wrapper */}
     </ModernDashboardLayout>
   );
 }

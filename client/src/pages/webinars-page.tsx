@@ -413,8 +413,8 @@ export default function WebinarsPage() {
     ? isLoadingAllWebinars
     : isLoadingComponents || isLoadingEnrollments;
 
-  // Get unique categories from webinars
-  const categories = useMemo(() => {
+  // Get unique audience categories from webinars
+  const audienceCategories = useMemo(() => {
     const cats = new Set<string>();
     uniqueWebinars.forEach((webinar) => {
       if (webinar.audience) {
@@ -911,7 +911,7 @@ export default function WebinarsPage() {
         {/* Category Filter Tabs */}
         <div className="mb-6 overflow-x-auto">
           <div className="flex gap-2 min-w-max">
-            {categories.map((category) => (
+            {audienceCategories.map((category) => (
               <button
                 key={category}
                 onClick={() => setSelectedCategory(category)}
