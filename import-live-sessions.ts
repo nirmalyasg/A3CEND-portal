@@ -48,9 +48,14 @@ async function importLiveSessions() {
     for (const record of records) {
       try {
         // Calculate a scheduled date based on display order (spread them out)
+        // If no specific date provided in CSV, we'll use a default and mark as "upcoming"
         const displayOrder = parseInt(record.display_order) || 1;
         const scheduledDate = new Date();
         scheduledDate.setDate(scheduledDate.getDate() + displayOrder * 7); // Weekly sessions
+        
+        // Determine status based on whether we have a real date or using default
+        const hasSpecificDate = false; // CSV doesn't have specific dates, so mark as upcoming
+        const sessionStatus = hasSpecificDate ? 'scheduled' : 'upcoming';
 
         await db.insert(webinars).values({
           title: record.title,
@@ -67,6 +72,7 @@ async function importLiveSessions() {
           duration: 60, // Default 60 minutes
           format: 'live' as const,
           meetingType: 'teams' as const,
+          status: sessionStatus,
           isActive: record.is_active === 'true',
         });
 

@@ -589,6 +589,7 @@ export const webinars = pgTable("webinars", {
       }[]
     >()
     .default([]),
+  status: text("status").$type<"scheduled" | "tentative" | "upcoming" | "cancelled" | "completed">().default("scheduled"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
