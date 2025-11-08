@@ -5,6 +5,7 @@ import { pool } from "../db";
 import { authenticateAdmin, authenticateCoach } from "../middleware/coach-auth";
 import { requireAuth } from "../middleware/auth";
 import { z } from "zod";
+import { generateSignedUrl } from "../utils/s3";
 
 // Schema for bulk assignment with more flexible input handling
 const bulkAssignmentSchema = z.object({
@@ -197,9 +198,35 @@ router.get("/my-coaches", requireAuth, async (req, res) => {
     const assignments =
       await storage.getCoachLearnerAssignmentsByLearner(userId);
 
+    // Generate signed URLs for coach profile images
+    const assignmentsWithSignedUrls = await Promise.all(
+      assignments.map(async (assignment) => {
+        if (assignment.coach?.profileImage) {
+          try {
+            const signedUrl = await generateSignedUrl(assignment.coach.profileImage);
+            return {
+              ...assignment,
+              coach: {
+                ...assignment.coach,
+                profileImage: signedUrl,
+              },
+            };
+          } catch (urlError) {
+            console.error(
+              `[Coach-Learner] Error generating signed URL for coach ${assignment.coach.id}:`,
+              urlError,
+            );
+            // Return assignment with original profileImage if signing fails
+            return assignment;
+          }
+        }
+        return assignment;
+      }),
+    );
+
     return res.status(200).json({
       success: true,
-      data: assignments,
+      data: assignmentsWithSignedUrls,
     });
   } catch (error) {
     console.error(
