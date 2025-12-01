@@ -270,17 +270,35 @@ export function registerCourseContentRoutes(app: Express) {
           wasExisting
         });
         
+        // Detect content type from MIME type
+        let detectedContentType = 'document';
+        if (fileMimeType.startsWith('video/')) {
+          detectedContentType = 'video';
+        } else if (fileMimeType.startsWith('audio/')) {
+          detectedContentType = 'audio';
+        } else if (fileMimeType.startsWith('image/')) {
+          detectedContentType = 'image';
+        } else if (fileMimeType === 'application/pdf') {
+          detectedContentType = 'pdf';
+        } else if (fileMimeType.includes('spreadsheet') || fileMimeType.includes('excel') || fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv')) {
+          detectedContentType = 'spreadsheet';
+        } else if (fileMimeType.includes('presentation') || fileMimeType.includes('powerpoint') || fileName.endsWith('.pptx') || fileName.endsWith('.ppt')) {
+          detectedContentType = 'presentation';
+        }
+        
+        console.log(`📝 Detected content type: ${detectedContentType} (MIME: ${fileMimeType})`);
+        
         // Create course content record in database
         const contentData = {
           courseId,
           title,
           description: description || '',
-          contentType: 'document',
+          contentType: detectedContentType,
           category,
           fileKey,
           url,
           isRequired: isRequired === 'true',
-          status: 'pending',
+          status: detectedContentType === 'video' ? 'completed' : 'pending',
           summary: null,
           error: null,
           metadata: {
