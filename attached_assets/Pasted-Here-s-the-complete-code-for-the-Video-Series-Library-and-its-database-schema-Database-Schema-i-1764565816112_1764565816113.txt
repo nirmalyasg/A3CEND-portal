@@ -1,0 +1,112 @@
+Here's the complete code for the Video Series Library and its database schema:
+
+Database Schema (in shared/schema.ts)
+1. Video Series Table
+export const videoSeries = pgTable("video_series", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  skillIds: integer("skill_ids").array().notNull().default([]),
+  thumbnailUrl: text("thumbnail_url"),
+  category: text("category"),
+  difficulty: text("difficulty").notNull().default('beginner'), // beginner, intermediate, advanced
+  estimatedDuration: integer("estimated_duration"), // in minutes
+  prerequisites: text("prerequisites").array(),
+  isPublished: boolean("is_published").default(false).notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+2. Video Modules Table (individual videos within a series)
+export const videoModules = pgTable("video_modules", {
+  id: serial("id").primaryKey(),
+  seriesId: integer("series_id").notNull().references(() => videoSeries.id),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  videoUrl: text("video_url").notNull(), // S3 path or external URL
+  thumbnailUrl: text("thumbnail_url"),
+  duration: integer("duration"), // in seconds
+  order: integer("order").notNull().default(0),
+  metadata: jsonb("metadata").$type<{
+    fileSize?: number;
+    resolution?: string;
+    format?: string;
+    hasTranscript?: boolean;
+    transcript?: string;
+    tags?: string[];
+    uploadDate?: string;
+    isPreview?: boolean;
+  }>(),
+  isRequired: boolean("is_required").notNull().default(false),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+3. Video Series Enrollments (track user progress)
+export const videoSeriesEnrollments = pgTable("video_series_enrollments", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  videoSeriesId: integer("series_id").notNull().references(() => videoSeries.id),
+  enrolledAt: timestamp("enrolled_at").defaultNow(),
+  startedAt: timestamp("started_at"),
+  lastAccessed: timestamp("last_accessed"),
+  progress: integer("progress").default(0), // percentage 0-100
+  status: text("status").notNull().default('enrolled').$type<'enrolled' | 'in_progress' | 'completed' | 'abandoned'>(),
+  completedAt: timestamp("completed_at"),
+  favorite: boolean("favorite").default(false),
+  notes: text("notes"),
+  certificateIssued: boolean("certificate_issued").default(false),
+  certificateUrl: text("certificate_url"),
+});
+
+4. Video Module Progress (track progress in individual videos)
+export const videoModuleProgress = pgTable("video_module_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  moduleId: integer("module_id").notNull().references(() => videoModules.id),
+  seriesId: integer("series_id").notNull().references(() => videoSeries.id),
+  lastPosition: integer("last_position").default(0), // position in seconds
+  completed: boolean("completed").notNull().default(false),
+  completedAt: timestamp("completed_at"),
+  viewCount: integer("view_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+Insert Schemas (for validation)
+export const insertVideoSeriesSchema = createInsertSchema(videoSeries)
+  .omit({ id: true, createdAt: true, updatedAt: true })
+  .extend({
+    title: z.string().min(1, "Title is required"),
+    description: z.string().min(1, "Description is required"),
+    skillIds: z.array(z.number()).default([]),
+  });
+export const insertVideoModuleSchema = createInsertSchema(videoModules)
+  .omit({ id: true, createdAt: true, updatedAt: true })
+  .extend({
+    title: z.string().min(1, "Title is required"),
+    description: z.string().min(1, "Description is required"),
+    videoUrl: z.string().url("Must be a valid URL"),
+  });
+export type VideoSeriesInsert = z.infer<typeof insertVideoSeriesSchema>;
+export type VideoModuleInsert = z.infer<typeof insertVideoModuleSchema>;
+
+API Routes (in server/routes/video-series-routes.ts)
+The main API endpoints include:
+
+Method	Endpoint	Description
+GET	/api/video-series	Get all active video series
+GET	/api/video-series/admin	Get all series (including inactive)
+GET	/api/video-series/assigned	Get user's enrolled series
+GET	/api/video-series/:id	Get specific series with modules
+POST	/api/video-series	Create new series (with thumbnail upload)
+PUT	/api/video-series/:id	Update a series
+DELETE	/api/video-series/:id	Delete a series
+GET	/api/video-series/:id/modules	Get modules for a series
+POST	/api/video-series/:id/modules	Add module with video upload
+GET	/api/video-series/modules/:moduleId	Get specific module
+PUT	/api/video-series/modules/:moduleId	Update a module
+The routes support file uploads (videos up to 100MB, thumbnails) which are stored in S3.
