@@ -563,7 +563,16 @@ const navSections =
             {(user?.isAdmin || isCoach) &&(
               <div className="flex space-x-3 ml-auto">
                 <AssignCourseForm courseId={course.id} />
-               {user?.isAdmin&& <CourseEditDialog course={course} />}
+               {user?.isAdmin && (
+                 <Button
+                   variant="default"
+                   className="bg-primary text-white hover:bg-primary/90 px-4 font-medium"
+                   onClick={() => navigate(`/content/${course.id}/edit`)}
+                 >
+                   <Edit className="mr-2 h-4 w-4" />
+                   Edit Course
+                 </Button>
+               )}
               </div>
             )}
           </div>

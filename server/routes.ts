@@ -2243,6 +2243,10 @@ Select 8-12 total components that create a comprehensive learning journey with m
         skillIds: skillIds,
         format: req.body.format || existingCourse.format,
         difficulty: req.body.difficulty || existingCourse.difficulty,
+        contentType: req.body.contentType || existingCourse.contentType || "course",
+        thumbnailUrl: req.body.thumbnailUrl !== undefined ? req.body.thumbnailUrl : existingCourse.thumbnailUrl,
+        videoUrl: req.body.videoUrl !== undefined ? req.body.videoUrl : existingCourse.videoUrl,
+        summary: req.body.summary !== undefined ? req.body.summary : existingCourse.summary,
         estimatedDuration: req.body.estimatedDuration
           ? Math.max(1, parseInt(req.body.estimatedDuration.toString()))
           : existingCourse.estimatedDuration,
