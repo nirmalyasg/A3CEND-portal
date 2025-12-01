@@ -772,7 +772,7 @@ return await apiRequest("/api/courses", {
                               />
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              Upload a video file (MP4, WebM, MOV) or enter a direct video URL
+                              Upload a video file (MP4, WebM, MOV - max 500 MB) or enter a direct video URL
                             </p>
                           </div>
                         ) : (

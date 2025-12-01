@@ -3,7 +3,7 @@ import { uploadCourseDocument, generateSignedUrl } from '../utils/course-content
 import { processDocument } from '../utils/document-processor';
 import { storage } from '../storage';
 import fs from 'fs';
-import { fileUploadMiddleware } from '../index';
+import { fileUploadMiddleware, largeFileUploadMiddleware } from '../index';
 
 /**
  * Register course content routes
@@ -11,7 +11,8 @@ import { fileUploadMiddleware } from '../index';
 export function registerCourseContentRoutes(app: Express) {
   
   // Generic content file upload endpoint (for creating new content with files)
-  app.post('/api/content/upload', fileUploadMiddleware, async (req: Request, res: Response) => {
+  // Uses larger file limit (500 MB) for video uploads
+  app.post('/api/content/upload', largeFileUploadMiddleware, async (req: Request, res: Response) => {
     try {
       // Check authentication
       if (!req.isAuthenticated()) {

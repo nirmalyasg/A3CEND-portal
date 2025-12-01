@@ -54,7 +54,20 @@ export const fileUploadMiddleware = fileUpload({
   safeFileNames: true,
   preserveExtension: true,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10 MB max
+    fileSize: 10 * 1024 * 1024, // 10 MB max for general uploads
+    files: 1,
+  },
+});
+
+// Larger file upload middleware for video/content uploads (up to 500 MB)
+export const largeFileUploadMiddleware = fileUpload({
+  useTempFiles: true,
+  tempFileDir: "/tmp/",
+  debug: true,
+  safeFileNames: true,
+  preserveExtension: true,
+  limits: {
+    fileSize: 500 * 1024 * 1024, // 500 MB max for video/content uploads
     files: 1,
   },
 });
