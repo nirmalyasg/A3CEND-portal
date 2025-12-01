@@ -175,18 +175,27 @@ export default function CourseCreatePage(props: any) {
   };
 
   // Create a schema for course creation/editing with validation
-  const courseCreateSchema = insertCourseSchema.extend({
-    skillIds: z.array(z.number()).optional().default([]),
-    format: z.enum(COURSE_FORMATS),
-    difficulty: z.enum(DIFFICULTY_LEVELS),
-    category: z.string().min(1, "Category is required"),
-  });
+  // Use omit to remove base skillIds validation, then add our own optional one
+  const courseCreateSchema = insertCourseSchema
+    .omit({ skillIds: true })
+    .extend({
+      skillIds: z.array(z.number()).optional().default([]),
+      format: z.enum(COURSE_FORMATS),
+      difficulty: z.enum(DIFFICULTY_LEVELS),
+      category: z.string().min(1, "Category is required"),
+    });
 
   // Form with validation
   const form = useForm<z.infer<typeof courseCreateSchema>>({
     resolver: zodResolver(courseCreateSchema),
     defaultValues,
   });
+
+  // Log form errors for debugging
+  const formErrors = form.formState.errors;
+  if (Object.keys(formErrors).length > 0) {
+    console.log("Form validation errors:", formErrors);
+  }
 
   // Fetch course data if in edit mode
   const { data: courseData, isLoading: isLoadingCourse } = useQuery<
@@ -556,7 +565,22 @@ return await apiRequest("/api/courses", {
                 console.log(
                   "Form submission from Prerequisites tab, proceeding with submit",
                 );
-                form.handleSubmit(onSubmit)(e);
+                // Handle form submission with validation error callback
+                form.handleSubmit(
+                  onSubmit,
+                  (errors) => {
+                    console.error("Form validation errors:", errors);
+                    // Show first validation error as a toast
+                    const errorMessages = Object.entries(errors)
+                      .map(([field, error]) => `${field}: ${error?.message || 'Invalid'}`)
+                      .join(', ');
+                    toast({
+                      title: "Please fix form errors",
+                      description: errorMessages || "Please check all required fields",
+                      variant: "destructive",
+                    });
+                  }
+                )(e);
               } else {
                 console.log(
                   "Form submission attempt from non-final tab, preventing submission",
