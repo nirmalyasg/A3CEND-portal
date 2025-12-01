@@ -101,21 +101,28 @@ export default function CourseCreatePage(props: any) {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [transcriptFile, setTranscriptFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
+  const transcriptInputRef = useRef<HTMLInputElement>(null);
 
   // Ensure we have a valid ID for API calls
   const id = paramId;
   
   // File upload function
-  const uploadFile = async (file: File, fileType: 'video' | 'thumbnail' | 'document'): Promise<string | null> => {
+  const uploadFile = async (file: File, fileType: 'video' | 'thumbnail' | 'document' | 'transcript', additionalData?: { transcriptFile?: File }): Promise<string | null> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('fileType', fileType);
     formData.append('title', form.getValues('title') || 'Untitled');
+    
+    // Add transcript file if provided (for video uploads with transcript)
+    if (additionalData?.transcriptFile) {
+      formData.append('transcript', additionalData.transcriptFile);
+    }
     
     try {
       setIsUploading(true);
@@ -408,10 +415,12 @@ return await apiRequest("/api/courses", {
     if (videoFile) {
       toast({
         title: "Uploading video...",
-        description: "Please wait while your video is being uploaded.",
+        description: transcriptFile 
+          ? "Please wait while your video and transcript are being uploaded."
+          : "Please wait while your video is being uploaded.",
         variant: "default",
       });
-      const uploadedVideoUrl = await uploadFile(videoFile, 'video');
+      const uploadedVideoUrl = await uploadFile(videoFile, 'video', { transcriptFile: transcriptFile || undefined });
       if (uploadedVideoUrl) {
         videoUrl = uploadedVideoUrl;
       }
@@ -774,6 +783,57 @@ return await apiRequest("/api/courses", {
                             <p className="text-xs text-muted-foreground">
                               Upload a video file (MP4, WebM, MOV - max 500 MB) or enter a direct video URL
                             </p>
+                            
+                            {/* Transcript Upload for Video */}
+                            <div className="mt-4 pt-4 border-t">
+                              <FormLabel className="flex items-center gap-2">
+                                <FileText className="h-4 w-4 text-blue-500" />
+                                Upload Transcript (Optional)
+                              </FormLabel>
+                              <p className="text-xs text-muted-foreground mb-2">
+                                Upload a transcript file to generate an AI summary for this video
+                              </p>
+                              <div className="border-2 border-dashed rounded-lg p-3">
+                                <input
+                                  ref={transcriptInputRef}
+                                  type="file"
+                                  accept=".txt,.doc,.docx,.pdf,.srt,.vtt"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) setTranscriptFile(file);
+                                  }}
+                                />
+                                {transcriptFile ? (
+                                  <div className="flex items-center gap-2 p-2 bg-green-50 rounded-lg">
+                                    <FileText className="h-5 w-5 text-green-600" />
+                                    <span className="flex-1 truncate text-sm">{transcriptFile.name}</span>
+                                    <span className="text-xs text-muted-foreground">
+                                      {(transcriptFile.size / 1024).toFixed(1)} KB
+                                    </span>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => setTranscriptFile(null)}
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => transcriptInputRef.current?.click()}
+                                    className="w-full"
+                                  >
+                                    <Upload className="h-4 w-4 mr-2" />
+                                    Choose Transcript File
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <FormField
