@@ -467,7 +467,7 @@ const navSections =
             className="mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Courses
+            Back to Content Library
           </Button>
           <div className="text-center py-8">
             <p className="text-muted-foreground">Course not found</p>
@@ -508,7 +508,7 @@ const navSections =
                     className="p-0 ml-1 h-auto text-gray-700 hover:text-primary"
                     onClick={() => navigate("/courses")}
                   >
-                    Courses
+                    Content Library
                   </Button>
                 </div>
               </li>

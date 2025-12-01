@@ -382,16 +382,16 @@ return await apiRequest("/api/courses", {
             onClick={() => navigate("/courses")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Courses
+            Back to Content Library
           </Button>
           <div>
             <h1 className="text-3xl font-bold">
-              {isEditMode ? "Edit Course" : "Create New Course"}
+              {isEditMode ? "Edit Content" : "Add New Content"}
             </h1>
             <p className="text-muted-foreground">
               {isEditMode
-                ? "Update the course details below"
-                : "Fill in the details to create a new course in the learning management system"}
+                ? "Update the content details below"
+                : "Fill in the details to add new learning content to the library"}
             </p>
           </div>
         </div>
@@ -875,7 +875,7 @@ return await apiRequest("/api/courses", {
                       ) : (
                         <>
                           <CheckCircle className="mr-2 h-4 w-4" />
-                          Update Course
+                          Update Content
                         </>
                       )
                     ) : createCourse.isPending ? (
@@ -886,7 +886,7 @@ return await apiRequest("/api/courses", {
                     ) : (
                       <>
                         <CheckCircle className="mr-2 h-4 w-4" />
-                        Create Course
+                        Add Content
                       </>
                     )}
                   </Button>

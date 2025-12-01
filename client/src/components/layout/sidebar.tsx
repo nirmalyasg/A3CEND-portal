@@ -113,8 +113,8 @@ const navItems: NavItemType[] = [
     href: "/learning",
     items: [
       {
-        title: "Courses",
-        icon: BookOpen,
+        title: "Content Library",
+        icon: Library,
         href: "/courses",
       },
       {

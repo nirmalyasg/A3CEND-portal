@@ -41,6 +41,7 @@ import {
   Handshake,
   Receipt,
   Medal,
+  Library,
 } from "lucide-react";
 import {
   Avatar,
@@ -656,9 +657,9 @@ const getEnhancedNavigationConfig = (user: any) => {
       items: [
         {
           to: "/courses",
-          label: "Courses",
-          icon: BookOpen,
-          description: "Browse available courses",
+          label: "Content Library",
+          icon: Library,
+          description: "Browse courses, videos, and documents",
         },
         {
           to: "/webinars",

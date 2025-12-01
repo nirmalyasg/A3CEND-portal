@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Course } from "@shared/schema";
@@ -12,15 +12,36 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Loader2,
   BookOpen,
-  GraduationCap,
   ChevronRight,
   Plus,
   Edit,
   Trash,
   Clock,
+  Search,
+  Filter,
+  Video,
+  FileText,
+  Link as LinkIcon,
+  Music,
+  Presentation,
+  Table,
+  FolderOpen,
+  Play,
+  Users,
+  BarChart3,
+  Library,
+  Youtube,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
@@ -40,12 +61,78 @@ import { apiRequest } from "@/lib/queryClient";
 export default function CoursesPage() {
   return (
     <ModernDashboardLayout>
-      <CourseCards />
+      <ContentLibrary />
     </ModernDashboardLayout>
   );
 }
 
-export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
+const getContentTypeIcon = (type: string, className: string = "h-5 w-5") => {
+  switch (type?.toLowerCase()) {
+    case "video":
+      return <Video className={`${className} text-blue-500`} />;
+    case "youtube":
+      return <Youtube className={`${className} text-red-500`} />;
+    case "document":
+    case "pdf":
+      return <FileText className={`${className} text-orange-500`} />;
+    case "presentation":
+      return <Presentation className={`${className} text-purple-500`} />;
+    case "audio":
+      return <Music className={`${className} text-green-500`} />;
+    case "link":
+      return <LinkIcon className={`${className} text-cyan-500`} />;
+    case "spreadsheet":
+      return <Table className={`${className} text-emerald-500`} />;
+    default:
+      return <BookOpen className={`${className} text-primary`} />;
+  }
+};
+
+const getContentTypeBadgeColor = (type: string) => {
+  switch (type?.toLowerCase()) {
+    case "video":
+      return "bg-blue-100 text-blue-700 border-blue-200";
+    case "youtube":
+      return "bg-red-100 text-red-700 border-red-200";
+    case "document":
+    case "pdf":
+      return "bg-orange-100 text-orange-700 border-orange-200";
+    case "presentation":
+      return "bg-purple-100 text-purple-700 border-purple-200";
+    case "audio":
+      return "bg-green-100 text-green-700 border-green-200";
+    case "link":
+      return "bg-cyan-100 text-cyan-700 border-cyan-200";
+    case "spreadsheet":
+      return "bg-emerald-100 text-emerald-700 border-emerald-200";
+    default:
+      return "bg-primary/10 text-primary border-primary/20";
+  }
+};
+
+const getThumbnailGradient = (type: string) => {
+  switch (type?.toLowerCase()) {
+    case "video":
+      return "from-blue-500 to-blue-600";
+    case "youtube":
+      return "from-red-500 to-red-600";
+    case "document":
+    case "pdf":
+      return "from-orange-500 to-orange-600";
+    case "presentation":
+      return "from-purple-500 to-purple-600";
+    case "audio":
+      return "from-green-500 to-green-600";
+    case "link":
+      return "from-cyan-500 to-cyan-600";
+    case "spreadsheet":
+      return "from-emerald-500 to-emerald-600";
+    default:
+      return "from-[#00a2b8] to-[#0087a0]";
+  }
+};
+
+export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.isAdmin;
@@ -53,12 +140,12 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Alert dialog state for course deletion
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedFormat, setSelectedFormat] = useState("all");
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
   const [courseToDelete, setCourseToDelete] = useState<number | null>(null);
 
-  console.log({learnerId})
-  // For admin and coaches, fetch all courses, otherwise fetch only enrolled courses
   const endpoint =
     isAdmin || isCoach ? "/api/courses" : "/api/courses/enrolled";
 
@@ -74,18 +161,14 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
     },
   });
 
-  // Delete course mutation
   const deleteCourse = useMutation({
     mutationFn: async (courseId: number) => {
-      console.log("Deleting course ID:", courseId);
       try {
         const response = await apiRequest(`/api/courses/${courseId}`, {
           method: "DELETE",
         });
-        console.log("Delete response:", response);
         return { response, courseId, success: true };
       } catch (error) {
-        console.error("Delete request failed:", error);
         return {
           response: {
             success: false,
@@ -98,28 +181,25 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
     },
     onSuccess: (data) => {
       const { response, courseId: deletedCourseId, success } = data;
-      console.log("Delete success response:", response);
 
       if (!success || !response.success) {
         toast({
           title: "Deletion failed",
           description:
             response.message ||
-            "The server reported failure to delete the course.",
+            "The server reported failure to delete the content.",
           variant: "destructive",
         });
         return;
       }
 
       toast({
-        title: "Course deleted",
+        title: "Content deleted",
         description:
-          response.message || "The course has been successfully deleted.",
+          response.message || "The content has been successfully deleted.",
         variant: "default",
       });
 
-      // STEP 1: Update all caches that may contain this course
-      // First update the all courses endpoint cache
       queryClient.setQueryData(["/api/courses"], (oldData: any) => {
         if (!oldData || !oldData.success || !oldData.data) return oldData;
         return {
@@ -130,7 +210,6 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
         };
       });
 
-      // Then update the enrolled courses endpoint cache
       queryClient.setQueryData(["/api/courses/enrolled"], (oldData: any) => {
         if (!oldData || !oldData.success || !oldData.data) return oldData;
         return {
@@ -141,164 +220,332 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
         };
       });
 
-      // Also remove this specific course from the cache if it exists
       queryClient.removeQueries({
         queryKey: ["/api/courses", deletedCourseId],
       });
 
-      // STEP 2: Force all related queries to refetch to ensure data consistency
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
       queryClient.invalidateQueries({ queryKey: ["/api/courses/enrolled"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] }); // Learning paths may contain this course
-
-      console.log(
-        `Course ${deletedCourseId} removed from cache and all related queries invalidated`,
-      );
+      queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
 
       setIsAlertDialogOpen(false);
       setCourseToDelete(null);
     },
     onError: (error: Error) => {
-      console.error("Course deletion error:", error);
       toast({
         title: "Error",
-        description: `Failed to delete course: ${error.message}`,
+        description: `Failed to delete content: ${error.message}`,
         variant: "destructive",
       });
-
-      // Make sure the dialog closes even on error
       setIsAlertDialogOpen(false);
     },
   });
 
-  // Function to handle delete button click
   const handleDeleteClick = (e: React.MouseEvent, courseId: number) => {
-    e.stopPropagation(); // Prevent card click navigation
+    e.stopPropagation();
     setCourseToDelete(courseId);
     setIsAlertDialogOpen(true);
   };
 
-  // Function to confirm deletion
   const confirmDelete = () => {
     if (courseToDelete) {
       deleteCourse.mutate(courseToDelete);
     }
   };
 
-  // Get courses from response
   const courses = coursesResponse?.success ? coursesResponse.data : [];
+
+  const categories = useMemo(() => {
+    const cats = new Set(courses.map((course) => course.category).filter(Boolean));
+    return Array.from(cats);
+  }, [courses]);
+
+  const formats = useMemo(() => {
+    const fmts = new Set(courses.map((course) => course.format).filter(Boolean));
+    return Array.from(fmts);
+  }, [courses]);
+
+  const filteredCourses = useMemo(() => {
+    return courses.filter((course) => {
+      const matchesSearch =
+        course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        course.description?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory =
+        selectedCategory === "all" || course.category === selectedCategory;
+      const matchesFormat =
+        selectedFormat === "all" || course.format === selectedFormat;
+      return matchesSearch && matchesCategory && matchesFormat;
+    });
+  }, [courses, searchTerm, selectedCategory, selectedFormat]);
+
+  const stats = useMemo(() => {
+    return {
+      total: courses.length,
+      videos: courses.filter((c) => c.format === "video" || c.format === "hybrid").length,
+      documents: courses.filter((c) => c.format === "self-paced").length,
+      instructorLed: courses.filter((c) => c.format === "instructor-led").length,
+    };
+  }, [courses]);
 
   return (
     <>
-      {" "}
-      <div className="p-6">
-        <div className="flex justify-between items-center mb-6">
+      <div className="p-6 space-y-6">
+        {/* Header Section */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold">
-              {isAdmin || isCoach ? "All Courses": learnerId?"Enrolled courses": "My Enrolled Courses"}
-            </h1>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Library className="h-6 w-6 text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold" data-testid="text-page-title">
+                {isAdmin || isCoach ? "Content Library" : learnerId ? "Enrolled Content" : "My Content Library"}
+              </h1>
+            </div>
             <p className="text-muted-foreground">
               {isAdmin || isCoach
-                ? "View and manage all available courses in the system":learnerId?"View enrolled courses for this learner"
-                : "Access your enrolled courses and track your progress"}
+                ? "Browse and manage all learning content - courses, videos, documents, and more"
+                : learnerId
+                ? "View enrolled content for this learner"
+                : "Access your enrolled content and track your progress"}
             </p>
           </div>
           {isAdmin && (
-            <Button onClick={() => navigate("/courses/create")}>
+            <Button 
+              onClick={() => navigate("/courses/create")}
+              className="bg-primary hover:bg-primary/90"
+              data-testid="button-add-content"
+            >
               <Plus className="h-4 w-4 mr-2" />
-              Create Course
+              Add Content
             </Button>
           )}
         </div>
 
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card className="border-l-4 border-l-primary">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Content</p>
+                  <p className="text-2xl font-bold">{stats.total}</p>
+                </div>
+                <FolderOpen className="h-8 w-8 text-primary/40" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-l-4 border-l-blue-500">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Video Content</p>
+                  <p className="text-2xl font-bold">{stats.videos}</p>
+                </div>
+                <Video className="h-8 w-8 text-blue-500/40" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-l-4 border-l-orange-500">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Self-Paced</p>
+                  <p className="text-2xl font-bold">{stats.documents}</p>
+                </div>
+                <FileText className="h-8 w-8 text-orange-500/40" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-l-4 border-l-purple-500">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Instructor-Led</p>
+                  <p className="text-2xl font-bold">{stats.instructorLed}</p>
+                </div>
+                <Users className="h-8 w-8 text-purple-500/40" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search content by title or description..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+              data-testid="input-search"
+            />
+          </div>
+          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-category">
+              <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category} value={category}>
+                  {category}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={selectedFormat} onValueChange={setSelectedFormat}>
+            <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-format">
+              <SelectValue placeholder="Format" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Formats</SelectItem>
+              {formats.map((format) => (
+                <SelectItem key={format} value={format}>
+                  {format.charAt(0).toUpperCase() + format.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Content Grid */}
         {isLoading ? (
-          <div className="flex justify-center">
+          <div className="flex justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        ) : courses.length === 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                {isAdmin || isCoach
-                  ? "No Courses Available" 
-                  : "No Enrolled Courses"}
+        ) : filteredCourses.length === 0 ? (
+          <Card className="border-dashed">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <div className="p-4 bg-muted rounded-full mb-4">
+                <FolderOpen className="h-8 w-8 text-muted-foreground" />
+              </div>
+              <CardTitle className="mb-2">
+                {courses.length === 0
+                  ? isAdmin || isCoach
+                    ? "No Content Available"
+                    : "No Enrolled Content"
+                  : "No matching content found"}
               </CardTitle>
-              <CardDescription>
-                {isAdmin || isCoach
-                  ? "There are no courses in the system yet. Click 'Create Course' to add one.":learnerId
-                  ?"Learner has no enrolled courses yet.": "You don't have any courses enrolled yet."}
+              <CardDescription className="text-center max-w-md">
+                {courses.length === 0
+                  ? isAdmin || isCoach
+                    ? "The content library is empty. Click 'Add Content' to create courses, upload videos, or add documents."
+                    : learnerId
+                    ? "Learner has no enrolled content yet."
+                    : "You don't have any content enrolled yet."
+                  : "Try adjusting your search or filters to find what you're looking for."}
               </CardDescription>
-            </CardHeader>
+            </CardContent>
           </Card>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
+            {filteredCourses.map((course) => (
               <Card
                 key={course.id}
-                className="cursor-pointer hover:shadow-lg transition-all relative pb-10 overflow-hidden"
+                className="group cursor-pointer hover:shadow-xl transition-all duration-300 overflow-hidden border-0 shadow-md"
                 onClick={() => navigate(`/courses/${course.id}?tab=coachees`)}
+                data-testid={`card-content-${course.id}`}
               >
-                {isAdmin && (
-                  <div
-                    className="absolute bottom-3 right-3 flex gap-2 z-10"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="rounded-full h-9 w-9 bg-white shadow-sm hover:bg-[#e6f7fa] p-0"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/courses/${course.id}/edit`);
-                      }}
-                      title="Edit course"
-                    >
-                      <Edit className="h-4 w-4 text-[#00a2b8]" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="rounded-full h-9 w-9 bg-white shadow-sm hover:bg-[#fff0f0] p-0"
-                      onClick={(e) => handleDeleteClick(e, course.id)}
-                      title="Delete course"
-                    >
-                      <Trash className="h-4 w-4 text-[#f07376]" />
-                    </Button>
+                {/* Thumbnail Area */}
+                <div className={`relative h-36 bg-gradient-to-br ${getThumbnailGradient(course.format)} flex items-center justify-center overflow-hidden`}>
+                  {/* Pattern Background */}
+                  <div className="absolute inset-0 opacity-10">
+                    <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                      <defs>
+                        <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+                          <path d="M 10 0 L 0 0 0 10" fill="none" stroke="white" strokeWidth="0.5"/>
+                        </pattern>
+                      </defs>
+                      <rect width="100" height="100" fill="url(#grid)" />
+                    </svg>
                   </div>
-                )}
+                  
+                  {/* Content Type Icon */}
+                  <div className="relative z-10 p-4 bg-white/20 backdrop-blur-sm rounded-full group-hover:scale-110 transition-transform duration-300">
+                    {getContentTypeIcon(course.format, "h-10 w-10 text-white")}
+                  </div>
+                  
+                  {/* Play Button Overlay for Videos */}
+                  {(course.format === "video" || course.format === "hybrid") && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="p-3 bg-white/90 rounded-full">
+                        <Play className="h-6 w-6 text-primary" />
+                      </div>
+                    </div>
+                  )}
 
-                <div className={`bg-[#00a2b8] p-4 mb-2`}>
-                  <h3
-                    className="text-lg font-semibold text-white truncate"
-                    title={course.title}
-                  >
-                    {course.title}
-                  </h3>
+                  {/* Admin Actions */}
+                  {isAdmin && (
+                    <div
+                      className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8 bg-white/90 hover:bg-white shadow-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/courses/${course.id}/edit`);
+                        }}
+                        title="Edit content"
+                        data-testid={`button-edit-${course.id}`}
+                      >
+                        <Edit className="h-4 w-4 text-primary" />
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8 bg-white/90 hover:bg-red-50 shadow-sm"
+                        onClick={(e) => handleDeleteClick(e, course.id)}
+                        title="Delete content"
+                        data-testid={`button-delete-${course.id}`}
+                      >
+                        <Trash className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* Category Badge */}
                   {course.category && (
                     <Badge
-                      variant="outline"
-                      className="whitespace-nowrap max-w-[140px] truncate mt-2 bg-white text-[#00a2b8] border-white"
+                      variant="secondary"
+                      className="absolute bottom-3 left-3 bg-white/90 text-gray-700 text-xs"
                     >
                       {course.category}
                     </Badge>
                   )}
                 </div>
 
-                <CardHeader className="pt-2">
-                  <CardDescription className="line-clamp-2 break-words max-w-full overflow-hidden">
+                {/* Content Info */}
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-lg line-clamp-1 group-hover:text-primary transition-colors" title={course.title}>
+                    {course.title}
+                  </CardTitle>
+                  <CardDescription className="line-clamp-2 min-h-[40px]">
                     {course.description}
                   </CardDescription>
                 </CardHeader>
 
                 <CardFooter className="border-t pt-4 flex justify-between items-center">
-                  <span className="text-sm flex items-center whitespace-nowrap">
-                    <Clock className="h-4 w-4 mr-1 opacity-70 shrink-0" />
-                    {course.estimatedDuration} minutes
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <Badge
+                      variant="outline"
+                      className={`${getContentTypeBadgeColor(course.format)} text-xs capitalize`}
+                    >
+                      {course.format}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground flex items-center">
+                      <Clock className="h-3 w-3 mr-1" />
+                      {course.estimatedDuration} min
+                    </span>
+                  </div>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-sm font-medium text-[#00a2b8] hover:text-[#00a2b8]/80 px-3 whitespace-nowrap"
+                    className="text-primary hover:text-primary/80 hover:bg-primary/10 px-2"
                   >
                     View <ChevronRight className="ml-1 h-4 w-4" />
                   </Button>
@@ -308,6 +555,7 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
           </div>
         )}
       </div>
+
       {/* Delete confirmation dialog */}
       <AlertDialog open={isAlertDialogOpen} onOpenChange={setIsAlertDialogOpen}>
         <AlertDialogContent>
@@ -315,7 +563,7 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              course and all of its content.
+              content and all associated materials.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -332,3 +580,5 @@ export const CourseCards = ({ learnerId }: { learnerId?: number }) => {
     </>
   );
 };
+
+export const CourseCards = ContentLibrary;
