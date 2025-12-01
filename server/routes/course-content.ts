@@ -10,6 +10,113 @@ import { fileUploadMiddleware } from '../index';
  */
 export function registerCourseContentRoutes(app: Express) {
   
+  // Generic content file upload endpoint (for creating new content with files)
+  app.post('/api/content/upload', fileUploadMiddleware, async (req: Request, res: Response) => {
+    try {
+      // Check authentication
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({
+          success: false,
+          message: 'Not authenticated'
+        });
+      }
+      
+      // Check if user is admin
+      const user = req.user as any;
+      if (!user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: 'Only admins can upload content'
+        });
+      }
+      
+      // Ensure this is a multipart form with files
+      if (!req.files || Object.keys(req.files).length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'No files were uploaded'
+        });
+      }
+      
+      // Get file from request
+      const uploadedFile = req.files.file as any;
+      if (!uploadedFile) {
+        return res.status(400).json({
+          success: false,
+          message: 'No file found in the request'
+        });
+      }
+      
+      const { fileType, title } = req.body;
+      const fileName = uploadedFile.name;
+      const fileMimeType = uploadedFile.mimetype;
+      const filePath = uploadedFile.tempFilePath;
+      
+      console.log('📤 Content upload request:', {
+        fileType,
+        title,
+        fileName,
+        fileMimeType,
+        fileSize: uploadedFile.size
+      });
+      
+      // Read file buffer from temp path
+      const fileBuffer = await fs.promises.readFile(filePath);
+      if (!fileBuffer || fileBuffer.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Empty file buffer'
+        });
+      }
+      
+      // Use a generic folder for content uploads
+      const folderName = title ? 
+        title.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') : 
+        'content';
+      
+      // Upload file to S3
+      const { fileKey, url, wasExisting } = await uploadCourseDocument(
+        fileBuffer,
+        fileName,
+        fileMimeType,
+        folderName
+      );
+      
+      console.log(`✅ Content upload successful:`, {
+        fileKey,
+        urlGenerated: !!url,
+        wasExisting,
+        fileType
+      });
+      
+      // Clean up temp file
+      try {
+        await fs.promises.unlink(filePath);
+      } catch (e) {
+        console.warn('Failed to clean up temp file:', e);
+      }
+      
+      return res.status(200).json({
+        success: true,
+        data: {
+          url,
+          fileKey,
+          fileName,
+          fileType,
+          wasExisting
+        },
+        message: 'File uploaded successfully'
+      });
+      
+    } catch (error) {
+      console.error('Content upload error:', error);
+      return res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to upload content'
+      });
+    }
+  });
+  
   // Upload course content
   app.post('/api/courses/:courseId/content', fileUploadMiddleware, async (req: Request, res: Response) => {
     try {

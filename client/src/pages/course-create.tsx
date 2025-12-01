@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "react-router-dom";
@@ -33,9 +33,10 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ArrowLeft, CheckCircle, Video, FileText, Youtube, Presentation, Music, Link as LinkIcon, Table, BookOpen, Image } from "lucide-react";
+import { Loader2, ArrowLeft, CheckCircle, Video, FileText, Youtube, Presentation, Music, Link as LinkIcon, Table, BookOpen, Image, Upload, X } from "lucide-react";
 import { insertCourseSchema, Course } from "@shared/schema";
 import { z } from "zod";
+import { Progress } from "@/components/ui/progress";
 import { apiRequest } from "@/lib/queryClient";
 
 // Define course format and difficulty options
@@ -95,9 +96,61 @@ export default function CourseCreatePage(props: any) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("basic");
   const isEditMode = !!paramId;
+  
+  // File upload states
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
+  const documentInputRef = useRef<HTMLInputElement>(null);
 
   // Ensure we have a valid ID for API calls
   const id = paramId;
+  
+  // File upload function
+  const uploadFile = async (file: File, fileType: 'video' | 'thumbnail' | 'document'): Promise<string | null> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('fileType', fileType);
+    formData.append('title', form.getValues('title') || 'Untitled');
+    
+    try {
+      setIsUploading(true);
+      setUploadProgress(10);
+      
+      const response = await fetch('/api/content/upload', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+      
+      setUploadProgress(80);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Upload failed');
+      }
+      
+      const result = await response.json();
+      setUploadProgress(100);
+      
+      return result.data?.url || null;
+    } catch (error) {
+      console.error('File upload error:', error);
+      toast({
+        title: 'Upload failed',
+        description: error instanceof Error ? error.message : 'Failed to upload file',
+        variant: 'destructive',
+      });
+      return null;
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+  };
 
   // Create a schema for course creation/editing with validation
   const courseCreateSchema = insertCourseSchema.extend({
@@ -348,8 +401,50 @@ return await apiRequest("/api/courses", {
       }
     }
 
+    // Upload files if selected
+    let videoUrl = data.videoUrl;
+    let thumbnailUrl = data.thumbnailUrl;
+    
+    if (videoFile) {
+      toast({
+        title: "Uploading video...",
+        description: "Please wait while your video is being uploaded.",
+        variant: "default",
+      });
+      const uploadedVideoUrl = await uploadFile(videoFile, 'video');
+      if (uploadedVideoUrl) {
+        videoUrl = uploadedVideoUrl;
+      }
+    }
+    
+    if (thumbnailFile) {
+      toast({
+        title: "Uploading thumbnail...",
+        description: "Please wait while your thumbnail is being uploaded.",
+        variant: "default",
+      });
+      const uploadedThumbnailUrl = await uploadFile(thumbnailFile, 'thumbnail');
+      if (uploadedThumbnailUrl) {
+        thumbnailUrl = uploadedThumbnailUrl;
+      }
+    }
+    
+    if (documentFile) {
+      toast({
+        title: "Uploading document...",
+        description: "Please wait while your document is being uploaded.",
+        variant: "default",
+      });
+      const uploadedDocUrl = await uploadFile(documentFile, 'document');
+      if (uploadedDocUrl) {
+        videoUrl = uploadedDocUrl; // Use videoUrl field to store document URL as well
+      }
+    }
+
     const processedData = {
       ...data,
+      videoUrl,
+      thumbnailUrl,
       skillIds:
         data.skillIds?.map((id) =>
           typeof id === "string" ? parseInt(id, 10) : id,
@@ -369,8 +464,8 @@ return await apiRequest("/api/courses", {
 
     // Always show a loading toast to indicate the submission is in progress
     toast({
-      title: isEditMode ? "Updating course" : "Creating course",
-      description: "Processing skills and saving changes...",
+      title: isEditMode ? "Updating content" : "Creating content",
+      description: "Processing and saving changes...",
       variant: "default",
     });
 
@@ -597,78 +692,290 @@ return await apiRequest("/api/courses", {
                       )}
                     />
 
+                    {/* Video Upload/URL Section */}
                     {(form.watch("contentType") === "video" || form.watch("contentType") === "youtube" || form.watch("contentType") === "link") && (
-                      <FormField
-                        control={form.control}
-                        name="videoUrl"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>
-                              {form.watch("contentType") === "youtube" ? "YouTube URL" : 
-                               form.watch("contentType") === "link" ? "External URL" : "Video URL"}
-                            </FormLabel>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                value={field.value || ""}
-                                placeholder={
-                                  form.watch("contentType") === "youtube" 
-                                    ? "https://www.youtube.com/watch?v=..." 
-                                    : form.watch("contentType") === "link"
-                                    ? "https://example.com/resource"
-                                    : "https://example.com/video.mp4"
-                                }
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              {form.watch("contentType") === "youtube" 
-                                ? "Paste the full YouTube video URL"
-                                : form.watch("contentType") === "link"
-                                ? "Enter the URL to the external resource"
-                                : "Enter the direct video URL or embed link"}
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    )}
-
-                    <FormField
-                      control={form.control}
-                      name="thumbnailUrl"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Thumbnail URL (Optional)</FormLabel>
-                          <FormControl>
-                            <div className="flex gap-2">
-                              <Input
-                                {...field}
-                                value={field.value || ""}
-                                placeholder="https://example.com/thumbnail.jpg"
-                              />
-                              <div className="flex items-center justify-center w-16 h-10 bg-muted rounded border">
-                                {field.value ? (
-                                  <img 
-                                    src={field.value} 
-                                    alt="Thumbnail preview" 
-                                    className="w-full h-full object-cover rounded"
-                                    onError={(e) => {
-                                      (e.target as HTMLImageElement).style.display = 'none';
-                                    }}
-                                  />
+                      <div className="space-y-4">
+                        {form.watch("contentType") === "video" ? (
+                          <div className="space-y-3">
+                            <FormLabel>Upload Video or Enter URL</FormLabel>
+                            <div className="border-2 border-dashed rounded-lg p-4 space-y-3">
+                              {/* File Upload */}
+                              <div className="flex flex-col items-center gap-2">
+                                <input
+                                  ref={videoInputRef}
+                                  type="file"
+                                  accept="video/*"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                      setVideoFile(file);
+                                      form.setValue('videoUrl', ''); // Clear URL when file is selected
+                                    }
+                                  }}
+                                />
+                                {videoFile ? (
+                                  <div className="flex items-center gap-2 p-2 bg-blue-50 rounded-lg w-full">
+                                    <Video className="h-5 w-5 text-blue-600" />
+                                    <span className="flex-1 truncate text-sm">{videoFile.name}</span>
+                                    <span className="text-xs text-muted-foreground">
+                                      {(videoFile.size / (1024 * 1024)).toFixed(2)} MB
+                                    </span>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => setVideoFile(null)}
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </Button>
+                                  </div>
                                 ) : (
-                                  <Image className="h-4 w-4 text-muted-foreground" />
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => videoInputRef.current?.click()}
+                                    className="w-full"
+                                  >
+                                    <Upload className="h-4 w-4 mr-2" />
+                                    Choose Video File
+                                  </Button>
                                 )}
                               </div>
+                              
+                              <div className="flex items-center gap-2">
+                                <div className="flex-1 h-px bg-border" />
+                                <span className="text-xs text-muted-foreground">OR</span>
+                                <div className="flex-1 h-px bg-border" />
+                              </div>
+                              
+                              {/* URL Input */}
+                              <FormField
+                                control={form.control}
+                                name="videoUrl"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormControl>
+                                      <Input
+                                        {...field}
+                                        value={field.value || ""}
+                                        placeholder="https://example.com/video.mp4"
+                                        onChange={(e) => {
+                                          field.onChange(e);
+                                          if (e.target.value) setVideoFile(null);
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
                             </div>
-                          </FormControl>
-                          <FormDescription>
-                            Add a custom thumbnail image URL for this content
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <p className="text-xs text-muted-foreground">
+                              Upload a video file (MP4, WebM, MOV) or enter a direct video URL
+                            </p>
+                          </div>
+                        ) : (
+                          <FormField
+                            control={form.control}
+                            name="videoUrl"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>
+                                  {form.watch("contentType") === "youtube" ? "YouTube URL" : "External URL"}
+                                </FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    value={field.value || ""}
+                                    placeholder={
+                                      form.watch("contentType") === "youtube" 
+                                        ? "https://www.youtube.com/watch?v=..." 
+                                        : "https://example.com/resource"
+                                    }
+                                  />
+                                </FormControl>
+                                <FormDescription>
+                                  {form.watch("contentType") === "youtube" 
+                                    ? "Paste the full YouTube video URL"
+                                    : "Enter the URL to the external resource"}
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        )}
+                      </div>
+                    )}
+
+                    {/* Document Upload Section */}
+                    {(form.watch("contentType") === "document" || form.watch("contentType") === "pdf" || form.watch("contentType") === "presentation" || form.watch("contentType") === "spreadsheet") && (
+                      <div className="space-y-3">
+                        <FormLabel>Upload {form.watch("contentType") === "pdf" ? "PDF" : form.watch("contentType") === "presentation" ? "Presentation" : form.watch("contentType") === "spreadsheet" ? "Spreadsheet" : "Document"}</FormLabel>
+                        <div className="border-2 border-dashed rounded-lg p-4">
+                          <input
+                            ref={documentInputRef}
+                            type="file"
+                            accept={
+                              form.watch("contentType") === "pdf" ? ".pdf" :
+                              form.watch("contentType") === "presentation" ? ".ppt,.pptx,.key" :
+                              form.watch("contentType") === "spreadsheet" ? ".xls,.xlsx,.csv" :
+                              ".doc,.docx,.txt,.md,.pdf"
+                            }
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) setDocumentFile(file);
+                            }}
+                          />
+                          {documentFile ? (
+                            <div className="flex items-center gap-2 p-2 bg-orange-50 rounded-lg">
+                              <FileText className="h-5 w-5 text-orange-600" />
+                              <span className="flex-1 truncate text-sm">{documentFile.name}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {(documentFile.size / (1024 * 1024)).toFixed(2)} MB
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setDocumentFile(null)}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => documentInputRef.current?.click()}
+                              className="w-full"
+                            >
+                              <Upload className="h-4 w-4 mr-2" />
+                              Choose File
+                            </Button>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {form.watch("contentType") === "pdf" ? "Upload a PDF file" :
+                           form.watch("contentType") === "presentation" ? "Upload a presentation file (PPT, PPTX, KEY)" :
+                           form.watch("contentType") === "spreadsheet" ? "Upload a spreadsheet file (XLS, XLSX, CSV)" :
+                           "Upload a document file (DOC, DOCX, TXT, MD, PDF)"}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Thumbnail Upload Section */}
+                    <div className="space-y-3">
+                      <FormLabel>Thumbnail (Optional)</FormLabel>
+                      <div className="border-2 border-dashed rounded-lg p-4 space-y-3">
+                        <input
+                          ref={thumbnailInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              setThumbnailFile(file);
+                              form.setValue('thumbnailUrl', '');
+                            }
+                          }}
+                        />
+                        
+                        <div className="flex items-start gap-4">
+                          {/* Preview */}
+                          <div className="w-24 h-16 bg-muted rounded border flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {thumbnailFile ? (
+                              <img 
+                                src={URL.createObjectURL(thumbnailFile)} 
+                                alt="Thumbnail preview" 
+                                className="w-full h-full object-cover"
+                              />
+                            ) : form.watch("thumbnailUrl") ? (
+                              <img 
+                                src={form.watch("thumbnailUrl") || ""} 
+                                alt="Thumbnail preview" 
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <Image className="h-6 w-6 text-muted-foreground" />
+                            )}
+                          </div>
+                          
+                          <div className="flex-1 space-y-2">
+                            {thumbnailFile ? (
+                              <div className="flex items-center gap-2 p-2 bg-green-50 rounded-lg">
+                                <Image className="h-4 w-4 text-green-600" />
+                                <span className="flex-1 truncate text-sm">{thumbnailFile.name}</span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setThumbnailFile(null)}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => thumbnailInputRef.current?.click()}
+                              >
+                                <Upload className="h-4 w-4 mr-2" />
+                                Upload Image
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-px bg-border" />
+                          <span className="text-xs text-muted-foreground">OR</span>
+                          <div className="flex-1 h-px bg-border" />
+                        </div>
+                        
+                        <FormField
+                          control={form.control}
+                          name="thumbnailUrl"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  value={field.value || ""}
+                                  placeholder="https://example.com/thumbnail.jpg"
+                                  onChange={(e) => {
+                                    field.onChange(e);
+                                    if (e.target.value) setThumbnailFile(null);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Upload a thumbnail image or enter an image URL
+                      </p>
+                    </div>
+
+                    {/* Upload Progress Indicator */}
+                    {isUploading && (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="text-sm">Uploading...</span>
+                        </div>
+                        <Progress value={uploadProgress} className="h-2" />
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField

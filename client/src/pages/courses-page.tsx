@@ -311,7 +311,7 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
           </div>
           {isAdmin && (
             <Button 
-              onClick={() => navigate("/courses/create")}
+              onClick={() => navigate("/content/create")}
               className="bg-primary hover:bg-primary/90"
               data-testid="button-add-content"
             >
@@ -537,7 +537,7 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
                         className="h-8 w-8 bg-white/90 hover:bg-white shadow-sm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/courses/${course.id}/edit`);
+                          navigate(`/content/${course.id}/edit`);
                         }}
                         title="Edit content"
                         data-testid={`button-edit-${course.id}`}

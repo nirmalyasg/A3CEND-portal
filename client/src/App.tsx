@@ -286,7 +286,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/courses/create"
+        path="/content/create"
         element={
           <ProtectedRoute>
             <CourseCreatePage />
@@ -310,7 +310,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/courses/:id/edit"
+        path="/content/:id/edit"
         element={
           <ProtectedRoute>{withRouteParams(CourseCreatePage)()}</ProtectedRoute>
         }
