@@ -4101,6 +4101,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
+  summary: z.string().optional().nullable(),
   category: z.string().min(1, "Category is required"),
   difficulty: z.string().min(1, "Difficulty level is required"),
   format: z.enum(["self-paced", "instructor-led", "hybrid"]),
