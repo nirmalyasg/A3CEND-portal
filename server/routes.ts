@@ -2017,6 +2017,10 @@ Select 8-12 total components that create a comprehensive learning journey with m
         skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : [],
         format: req.body.format || "self-paced",
         difficulty: req.body.difficulty || "beginner",
+        contentType: req.body.contentType || "course",
+        thumbnailUrl: req.body.thumbnailUrl || null,
+        videoUrl: req.body.videoUrl || null,
+        summary: req.body.summary || null,
         estimatedDuration: Math.max(
           1,
           parseInt(req.body.estimatedDuration?.toString() || "0"),
