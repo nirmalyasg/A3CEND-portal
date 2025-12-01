@@ -750,12 +750,12 @@ return await apiRequest("/api/courses", {
                       )}
                     />
 
-                    {/* Video Upload/URL Section */}
-                    {(form.watch("contentType") === "video" || form.watch("contentType") === "youtube" || form.watch("contentType") === "link") && (
+                    {/* Video Upload/URL Section - Available for course, video, youtube, and link content types */}
+                    {(form.watch("contentType") === "course" || form.watch("contentType") === "video" || form.watch("contentType") === "youtube" || form.watch("contentType") === "link") && (
                       <div className="space-y-4">
-                        {form.watch("contentType") === "video" ? (
+                        {(form.watch("contentType") === "video" || form.watch("contentType") === "course") ? (
                           <div className="space-y-3">
-                            <FormLabel>Upload Video or Enter URL</FormLabel>
+                            <FormLabel>{form.watch("contentType") === "course" ? "Upload Video (Optional)" : "Upload Video or Enter URL"}</FormLabel>
                             <div className="border-2 border-dashed rounded-lg p-4 space-y-3">
                               {/* File Upload */}
                               <div className="flex flex-col items-center gap-2">
@@ -917,10 +917,10 @@ return await apiRequest("/api/courses", {
                       </div>
                     )}
 
-                    {/* Document Upload Section */}
-                    {(form.watch("contentType") === "document" || form.watch("contentType") === "pdf" || form.watch("contentType") === "presentation" || form.watch("contentType") === "spreadsheet") && (
+                    {/* Document Upload Section - Available for course, document, pdf, presentation, spreadsheet */}
+                    {(form.watch("contentType") === "course" || form.watch("contentType") === "document" || form.watch("contentType") === "pdf" || form.watch("contentType") === "presentation" || form.watch("contentType") === "spreadsheet") && (
                       <div className="space-y-3">
-                        <FormLabel>Upload {form.watch("contentType") === "pdf" ? "PDF" : form.watch("contentType") === "presentation" ? "Presentation" : form.watch("contentType") === "spreadsheet" ? "Spreadsheet" : "Document"}</FormLabel>
+                        <FormLabel>Upload Supporting Document (Optional)</FormLabel>
                         <div className="border-2 border-dashed rounded-lg p-4">
                           <input
                             ref={documentInputRef}
