@@ -142,7 +142,7 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedFormat, setSelectedFormat] = useState("all");
+  const [selectedContentType, setSelectedContentType] = useState("all");
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
   const [courseToDelete, setCourseToDelete] = useState<number | null>(null);
 
@@ -260,30 +260,30 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
     return Array.from(cats);
   }, [courses]);
 
-  const formats = useMemo(() => {
-    const fmts = new Set(courses.map((course) => course.format).filter(Boolean));
-    return Array.from(fmts);
+  const contentTypes = useMemo(() => {
+    const types = new Set(courses.map((course: any) => course.contentType || "course").filter(Boolean));
+    return Array.from(types);
   }, [courses]);
 
   const filteredCourses = useMemo(() => {
-    return courses.filter((course) => {
+    return courses.filter((course: any) => {
       const matchesSearch =
         course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         course.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory =
         selectedCategory === "all" || course.category === selectedCategory;
-      const matchesFormat =
-        selectedFormat === "all" || course.format === selectedFormat;
-      return matchesSearch && matchesCategory && matchesFormat;
+      const matchesContentType =
+        selectedContentType === "all" || (course.contentType || "course") === selectedContentType;
+      return matchesSearch && matchesCategory && matchesContentType;
     });
-  }, [courses, searchTerm, selectedCategory, selectedFormat]);
+  }, [courses, searchTerm, selectedCategory, selectedContentType]);
 
   const stats = useMemo(() => {
     return {
       total: courses.length,
-      videos: courses.filter((c) => c.format === "video" || c.format === "hybrid").length,
-      documents: courses.filter((c) => c.format === "self-paced").length,
-      instructorLed: courses.filter((c) => c.format === "instructor-led").length,
+      videos: courses.filter((c: any) => c.contentType === "video" || c.contentType === "youtube").length,
+      documents: courses.filter((c: any) => c.contentType === "document" || c.contentType === "pdf").length,
+      courses: courses.filter((c: any) => !c.contentType || c.contentType === "course").length,
     };
   }, [courses]);
 
@@ -338,7 +338,7 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Video Content</p>
+                  <p className="text-sm text-muted-foreground">Videos</p>
                   <p className="text-2xl font-bold">{stats.videos}</p>
                 </div>
                 <Video className="h-8 w-8 text-blue-500/40" />
@@ -349,7 +349,7 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Self-Paced</p>
+                  <p className="text-sm text-muted-foreground">Documents</p>
                   <p className="text-2xl font-bold">{stats.documents}</p>
                 </div>
                 <FileText className="h-8 w-8 text-orange-500/40" />
@@ -360,10 +360,10 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Instructor-Led</p>
-                  <p className="text-2xl font-bold">{stats.instructorLed}</p>
+                  <p className="text-sm text-muted-foreground">Courses</p>
+                  <p className="text-2xl font-bold">{stats.courses}</p>
                 </div>
-                <Users className="h-8 w-8 text-purple-500/40" />
+                <BookOpen className="h-8 w-8 text-purple-500/40" />
               </div>
             </CardContent>
           </Card>
@@ -395,17 +395,54 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
               ))}
             </SelectContent>
           </Select>
-          <Select value={selectedFormat} onValueChange={setSelectedFormat}>
-            <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-format">
-              <SelectValue placeholder="Format" />
+          <Select value={selectedContentType} onValueChange={setSelectedContentType}>
+            <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-content-type">
+              <SelectValue placeholder="Content Type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Formats</SelectItem>
-              {formats.map((format) => (
-                <SelectItem key={format} value={format}>
-                  {format.charAt(0).toUpperCase() + format.slice(1)}
-                </SelectItem>
-              ))}
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="course">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="h-4 w-4" />
+                  <span>Courses</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="video">
+                <div className="flex items-center gap-2">
+                  <Video className="h-4 w-4 text-blue-500" />
+                  <span>Videos</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="youtube">
+                <div className="flex items-center gap-2">
+                  <Youtube className="h-4 w-4 text-red-500" />
+                  <span>YouTube</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="document">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-orange-500" />
+                  <span>Documents</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="pdf">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-orange-500" />
+                  <span>PDFs</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="presentation">
+                <div className="flex items-center gap-2">
+                  <Presentation className="h-4 w-4 text-purple-500" />
+                  <span>Presentations</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="audio">
+                <div className="flex items-center gap-2">
+                  <Music className="h-4 w-4 text-green-500" />
+                  <span>Audio</span>
+                </div>
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -449,7 +486,19 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
                 data-testid={`card-content-${course.id}`}
               >
                 {/* Thumbnail Area */}
-                <div className={`relative h-36 bg-gradient-to-br ${getThumbnailGradient(course.format)} flex items-center justify-center overflow-hidden`}>
+                <div className={`relative h-36 bg-gradient-to-br ${getThumbnailGradient((course as any).contentType || "course")} flex items-center justify-center overflow-hidden`}>
+                  {/* Custom Thumbnail Image */}
+                  {(course as any).thumbnailUrl && (
+                    <img 
+                      src={(course as any).thumbnailUrl} 
+                      alt={course.title}
+                      className="absolute inset-0 w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                      }}
+                    />
+                  )}
+                  
                   {/* Pattern Background */}
                   <div className="absolute inset-0 opacity-10">
                     <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -464,11 +513,11 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
                   
                   {/* Content Type Icon */}
                   <div className="relative z-10 p-4 bg-white/20 backdrop-blur-sm rounded-full group-hover:scale-110 transition-transform duration-300">
-                    {getContentTypeIcon(course.format, "h-10 w-10 text-white")}
+                    {getContentTypeIcon((course as any).contentType || "course", "h-10 w-10 text-white")}
                   </div>
                   
                   {/* Play Button Overlay for Videos */}
-                  {(course.format === "video" || course.format === "hybrid") && (
+                  {((course as any).contentType === "video" || (course as any).contentType === "youtube") && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
                       <div className="p-3 bg-white/90 rounded-full">
                         <Play className="h-6 w-6 text-primary" />
@@ -533,9 +582,9 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
                   <div className="flex items-center gap-3">
                     <Badge
                       variant="outline"
-                      className={`${getContentTypeBadgeColor(course.format)} text-xs capitalize`}
+                      className={`${getContentTypeBadgeColor((course as any).contentType || "course")} text-xs capitalize`}
                     >
-                      {course.format}
+                      {(course as any).contentType || "course"}
                     </Badge>
                     <span className="text-xs text-muted-foreground flex items-center">
                       <Clock className="h-3 w-3 mr-1" />

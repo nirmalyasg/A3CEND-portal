@@ -154,6 +154,9 @@ export const courses = pgTable("courses", {
   category: text("category").notNull(),
   difficulty: text("difficulty").notNull(),
   format: text("format").notNull(),
+  contentType: text("content_type").$type<"course" | "video" | "youtube" | "document" | "pdf" | "presentation" | "audio" | "link" | "spreadsheet">().default("course"),
+  thumbnailUrl: text("thumbnail_url"),
+  videoUrl: text("video_url"),
   prerequisites: jsonb("prerequisites")
     .$type<{
       requiredSkills: number[];
@@ -4100,6 +4103,9 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   category: z.string().min(1, "Category is required"),
   difficulty: z.string().min(1, "Difficulty level is required"),
   format: z.enum(["self-paced", "instructor-led", "hybrid"]),
+  contentType: z.enum(["course", "video", "youtube", "document", "pdf", "presentation", "audio", "link", "spreadsheet"]).default("course"),
+  thumbnailUrl: z.string().optional().nullable(),
+  videoUrl: z.string().optional().nullable(),
   prerequisites: z
     .object({
       requiredSkills: z.array(z.number()),

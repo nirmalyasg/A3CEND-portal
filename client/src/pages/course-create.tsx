@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ArrowLeft, CheckCircle } from "lucide-react";
+import { Loader2, ArrowLeft, CheckCircle, Video, FileText, Youtube, Presentation, Music, Link as LinkIcon, Table, BookOpen, Image } from "lucide-react";
 import { insertCourseSchema, Course } from "@shared/schema";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
@@ -52,6 +52,17 @@ const DIFFICULTY_LEVELS = [
   "advanced",
   "expert",
 ] as const;
+const CONTENT_TYPES = [
+  { value: "course", label: "Course", description: "Full learning course with modules" },
+  { value: "video", label: "Video", description: "Video content (uploaded or embedded)" },
+  { value: "youtube", label: "YouTube", description: "YouTube video link" },
+  { value: "document", label: "Document", description: "Text-based document or article" },
+  { value: "pdf", label: "PDF", description: "PDF document or file" },
+  { value: "presentation", label: "Presentation", description: "Slides or presentation" },
+  { value: "audio", label: "Audio", description: "Audio recording or podcast" },
+  { value: "link", label: "External Link", description: "Link to external resource" },
+  { value: "spreadsheet", label: "Spreadsheet", description: "Excel or spreadsheet data" },
+] as const;
 
 // Default form values
 const defaultValues = {
@@ -59,6 +70,9 @@ const defaultValues = {
   description: "",
   skillIds: [],
   format: "self-paced" as const,
+  contentType: "course" as const,
+  thumbnailUrl: "",
+  videoUrl: "",
   difficulty: "beginner" as const,
   category: "General",
   isActive: true,
@@ -180,6 +194,9 @@ export default function CourseCreatePage(props: any) {
             learningObjectives: course.learningObjectives || [],
             skillIds: course.skillIds || [],
             format: (course.format as any) || "self-paced",
+            contentType: (course.contentType as any) || "course",
+            thumbnailUrl: course.thumbnailUrl || "",
+            videoUrl: course.videoUrl || "",
             difficulty: (course.difficulty as any) || "beginner",
             category: course.category || "General",
             isActive: course.isActive ?? true,
@@ -538,13 +555,128 @@ return await apiRequest("/api/courses", {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="contentType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Content Type*</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select content type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {CONTENT_TYPES.map((type) => (
+                                <SelectItem key={type.value} value={type.value}>
+                                  <div className="flex items-center gap-2">
+                                    {type.value === "course" && <BookOpen className="h-4 w-4" />}
+                                    {type.value === "video" && <Video className="h-4 w-4 text-blue-500" />}
+                                    {type.value === "youtube" && <Youtube className="h-4 w-4 text-red-500" />}
+                                    {type.value === "document" && <FileText className="h-4 w-4 text-orange-500" />}
+                                    {type.value === "pdf" && <FileText className="h-4 w-4 text-orange-500" />}
+                                    {type.value === "presentation" && <Presentation className="h-4 w-4 text-purple-500" />}
+                                    {type.value === "audio" && <Music className="h-4 w-4 text-green-500" />}
+                                    {type.value === "link" && <LinkIcon className="h-4 w-4 text-cyan-500" />}
+                                    {type.value === "spreadsheet" && <Table className="h-4 w-4 text-emerald-500" />}
+                                    <span>{type.label}</span>
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            {CONTENT_TYPES.find(t => t.value === field.value)?.description}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {(form.watch("contentType") === "video" || form.watch("contentType") === "youtube" || form.watch("contentType") === "link") && (
+                      <FormField
+                        control={form.control}
+                        name="videoUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>
+                              {form.watch("contentType") === "youtube" ? "YouTube URL" : 
+                               form.watch("contentType") === "link" ? "External URL" : "Video URL"}
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                value={field.value || ""}
+                                placeholder={
+                                  form.watch("contentType") === "youtube" 
+                                    ? "https://www.youtube.com/watch?v=..." 
+                                    : form.watch("contentType") === "link"
+                                    ? "https://example.com/resource"
+                                    : "https://example.com/video.mp4"
+                                }
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              {form.watch("contentType") === "youtube" 
+                                ? "Paste the full YouTube video URL"
+                                : form.watch("contentType") === "link"
+                                ? "Enter the URL to the external resource"
+                                : "Enter the direct video URL or embed link"}
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
+                    <FormField
+                      control={form.control}
+                      name="thumbnailUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Thumbnail URL (Optional)</FormLabel>
+                          <FormControl>
+                            <div className="flex gap-2">
+                              <Input
+                                {...field}
+                                value={field.value || ""}
+                                placeholder="https://example.com/thumbnail.jpg"
+                              />
+                              <div className="flex items-center justify-center w-16 h-10 bg-muted rounded border">
+                                {field.value ? (
+                                  <img 
+                                    src={field.value} 
+                                    alt="Thumbnail preview" 
+                                    className="w-full h-full object-cover rounded"
+                                    onError={(e) => {
+                                      (e.target as HTMLImageElement).style.display = 'none';
+                                    }}
+                                  />
+                                ) : (
+                                  <Image className="h-4 w-4 text-muted-foreground" />
+                                )}
+                              </div>
+                            </div>
+                          </FormControl>
+                          <FormDescription>
+                            Add a custom thumbnail image URL for this content
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
                         name="format"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Course Format*</FormLabel>
+                            <FormLabel>Delivery Format*</FormLabel>
                             <Select
                               onValueChange={field.onChange}
                               defaultValue={field.value}
