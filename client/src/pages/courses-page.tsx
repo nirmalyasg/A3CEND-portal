@@ -482,7 +482,7 @@ export const ContentLibrary = ({ learnerId }: { learnerId?: number }) => {
               <Card
                 key={course.id}
                 className="group cursor-pointer hover:shadow-xl transition-all duration-300 overflow-hidden border-0 shadow-md"
-                onClick={() => navigate(`/courses/${course.id}?tab=coachees`)}
+                onClick={() => navigate(`/courses/${course.id}`)}
                 data-testid={`card-content-${course.id}`}
               >
                 {/* Thumbnail Area */}
