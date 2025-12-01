@@ -786,20 +786,36 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content, isAdmin
                 ref={videoContainerRef}
                 className="relative w-full pt-[56.25%] overflow-hidden rounded-lg shadow-md"
               >
-                <iframe
-                  ref={videoRef}
-                  src={getEmbedUrl(content.url || '')}
-                  className="absolute top-0 left-0 w-full h-full border-0"
-                  title={content.title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  onLoad={() => {
-                    // Note: Due to iframe cross-origin restrictions, 
-                    // we can't directly listen to video events.
-                    // Watch time tracking will be based on user interaction.
-                    console.log(`Video loaded for content: ${content.title}`);
-                  }}
-                ></iframe>
+                {/* Check if it's a direct video file (S3, or direct .mp4/.webm/.mov URL) */}
+                {content.url.match(/\.(mp4|webm|mov|ogg)($|\?)/i) || content.url.includes('amazonaws.com') || content.url.includes('s3.') ? (
+                  <video
+                    className="absolute top-0 left-0 w-full h-full border-0 bg-black"
+                    title={content.title}
+                    controls
+                    preload="metadata"
+                    onLoadedData={() => {
+                      console.log(`Video loaded for content: ${content.title}`);
+                    }}
+                  >
+                    <source src={content.url} type={content.url.includes('.webm') ? 'video/webm' : content.url.includes('.mov') ? 'video/quicktime' : 'video/mp4'} />
+                    Your browser does not support the video tag.
+                  </video>
+                ) : (
+                  <iframe
+                    ref={videoRef}
+                    src={getEmbedUrl(content.url || '')}
+                    className="absolute top-0 left-0 w-full h-full border-0"
+                    title={content.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    onLoad={() => {
+                      // Note: Due to iframe cross-origin restrictions, 
+                      // we can't directly listen to video events.
+                      // Watch time tracking will be based on user interaction.
+                      console.log(`Video loaded for content: ${content.title}`);
+                    }}
+                  ></iframe>
+                )}
               </div>
               
               {/* Automatic Video Tracking Status */}
