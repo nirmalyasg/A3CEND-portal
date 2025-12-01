@@ -1,6 +1,7 @@
 import { Express, Request, Response } from 'express';
 import { uploadCourseDocument, generateSignedUrl } from '../utils/course-content-uploader';
 import { processDocument } from '../utils/document-processor';
+import { summarizeDocument } from '../utils/document-summarizer';
 import { storage } from '../storage';
 import fs from 'fs';
 import { fileUploadMiddleware, largeFileUploadMiddleware } from '../index';
@@ -53,12 +54,16 @@ export function registerCourseContentRoutes(app: Express) {
       const fileMimeType = uploadedFile.mimetype;
       const filePath = uploadedFile.tempFilePath;
       
+      // Check for transcript file (optional, for video uploads)
+      const transcriptFile = req.files.transcript as any;
+      
       console.log('📤 Content upload request:', {
         fileType,
         title,
         fileName,
         fileMimeType,
-        fileSize: uploadedFile.size
+        fileSize: uploadedFile.size,
+        hasTranscript: !!transcriptFile
       });
       
       // Read file buffer from temp path
@@ -75,7 +80,7 @@ export function registerCourseContentRoutes(app: Express) {
         title.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') : 
         'content';
       
-      // Upload file to S3
+      // Upload main file to S3
       const { fileKey, url, wasExisting } = await uploadCourseDocument(
         fileBuffer,
         fileName,
@@ -90,7 +95,78 @@ export function registerCourseContentRoutes(app: Express) {
         fileType
       });
       
-      // Clean up temp file
+      // Process transcript if provided (for video uploads)
+      let transcriptText: string | null = null;
+      let transcriptFileKey: string | null = null;
+      
+      if (transcriptFile) {
+        try {
+          const transcriptPath = transcriptFile.tempFilePath;
+          const transcriptBuffer = await fs.promises.readFile(transcriptPath);
+          
+          // Upload transcript to S3
+          const transcriptUploadResult = await uploadCourseDocument(
+            transcriptBuffer,
+            transcriptFile.name,
+            transcriptFile.mimetype,
+            `${folderName}/transcripts`
+          );
+          transcriptFileKey = transcriptUploadResult.fileKey;
+          
+          // Read transcript text for summarization
+          // Handle different transcript formats (txt, srt, vtt, doc, pdf)
+          const transcriptMime = transcriptFile.mimetype;
+          if (transcriptMime === 'text/plain' || transcriptFile.name.endsWith('.txt') || transcriptFile.name.endsWith('.srt') || transcriptFile.name.endsWith('.vtt')) {
+            transcriptText = transcriptBuffer.toString('utf-8');
+            // Clean up SRT/VTT formatting if needed
+            if (transcriptFile.name.endsWith('.srt') || transcriptFile.name.endsWith('.vtt')) {
+              // Remove timestamps and formatting, keep just the text
+              transcriptText = transcriptText
+                .replace(/^\d+$/gm, '') // Remove line numbers
+                .replace(/\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}/g, '') // Remove timestamps
+                .replace(/WEBVTT/g, '') // Remove VTT header
+                .replace(/<[^>]*>/g, '') // Remove HTML tags
+                .replace(/\n{2,}/g, '\n') // Clean up multiple newlines
+                .trim();
+            }
+          } else if (transcriptMime === 'application/pdf' || transcriptFile.name.endsWith('.pdf')) {
+            // Use document processor for PDFs
+            const { extractedText } = await processDocument(transcriptBuffer, 'application/pdf', 'transcript.pdf');
+            transcriptText = extractedText;
+          } else if (transcriptMime.includes('word') || transcriptFile.name.endsWith('.doc') || transcriptFile.name.endsWith('.docx')) {
+            // Use document processor for Word docs
+            const { extractedText } = await processDocument(transcriptBuffer, transcriptMime, transcriptFile.name);
+            transcriptText = extractedText;
+          }
+          
+          console.log(`📝 Transcript processed: ${transcriptText?.length || 0} characters`);
+          
+          // Clean up transcript temp file
+          try {
+            await fs.promises.unlink(transcriptPath);
+          } catch (e) {
+            console.warn('Failed to clean up transcript temp file:', e);
+          }
+        } catch (transcriptError) {
+          console.error('Error processing transcript:', transcriptError);
+          // Continue without transcript - don't fail the whole upload
+        }
+      }
+      
+      // Generate summary from transcript if available
+      let transcriptSummary: string | null = null;
+      if (transcriptText && transcriptText.length > 50) {
+        try {
+          console.log(`🧠 Generating summary from transcript (${transcriptText.length} characters)...`);
+          transcriptSummary = await summarizeDocument(transcriptText);
+          console.log(`✅ Summary generated: ${transcriptSummary?.length || 0} characters`);
+        } catch (summaryError) {
+          console.error('Error generating summary from transcript:', summaryError);
+          // Continue without summary - don't fail the upload
+        }
+      }
+      
+      // Clean up main temp file
       try {
         await fs.promises.unlink(filePath);
       } catch (e) {
@@ -104,7 +180,10 @@ export function registerCourseContentRoutes(app: Express) {
           fileKey,
           fileName,
           fileType,
-          wasExisting
+          wasExisting,
+          transcriptText,
+          transcriptFileKey,
+          transcriptSummary
         },
         message: 'File uploaded successfully'
       });

@@ -150,6 +150,7 @@ export const courses = pgTable("courses", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
+  summary: text("summary"), // AI-generated summary from transcript or content
   skillIds: integer("skill_ids").array().notNull().default([]),
   category: text("category").notNull(),
   difficulty: text("difficulty").notNull(),

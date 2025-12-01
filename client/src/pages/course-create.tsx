@@ -112,8 +112,17 @@ export default function CourseCreatePage(props: any) {
   // Ensure we have a valid ID for API calls
   const id = paramId;
   
+  // Upload result type
+  interface UploadResult {
+    url: string;
+    fileKey?: string;
+    transcriptText?: string;
+    transcriptFileKey?: string;
+    transcriptSummary?: string;
+  }
+  
   // File upload function
-  const uploadFile = async (file: File, fileType: 'video' | 'thumbnail' | 'document' | 'transcript', additionalData?: { transcriptFile?: File }): Promise<string | null> => {
+  const uploadFile = async (file: File, fileType: 'video' | 'thumbnail' | 'document' | 'transcript', additionalData?: { transcriptFile?: File }): Promise<UploadResult | null> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('fileType', fileType);
@@ -144,7 +153,13 @@ export default function CourseCreatePage(props: any) {
       const result = await response.json();
       setUploadProgress(100);
       
-      return result.data?.url || null;
+      return {
+        url: result.data?.url || '',
+        fileKey: result.data?.fileKey,
+        transcriptText: result.data?.transcriptText,
+        transcriptFileKey: result.data?.transcriptFileKey,
+        transcriptSummary: result.data?.transcriptSummary,
+      };
     } catch (error) {
       console.error('File upload error:', error);
       toast({
@@ -411,18 +426,27 @@ return await apiRequest("/api/courses", {
     // Upload files if selected
     let videoUrl = data.videoUrl;
     let thumbnailUrl = data.thumbnailUrl;
+    let transcriptSummary: string | undefined;
     
     if (videoFile) {
       toast({
         title: "Uploading video...",
         description: transcriptFile 
-          ? "Please wait while your video and transcript are being uploaded."
+          ? "Please wait while your video and transcript are being uploaded and processed."
           : "Please wait while your video is being uploaded.",
         variant: "default",
       });
-      const uploadedVideoUrl = await uploadFile(videoFile, 'video', { transcriptFile: transcriptFile || undefined });
-      if (uploadedVideoUrl) {
-        videoUrl = uploadedVideoUrl;
+      const uploadResult = await uploadFile(videoFile, 'video', { transcriptFile: transcriptFile || undefined });
+      if (uploadResult) {
+        videoUrl = uploadResult.url;
+        transcriptSummary = uploadResult.transcriptSummary;
+        if (transcriptSummary) {
+          toast({
+            title: "Summary generated",
+            description: "Your transcript has been processed and a summary has been generated.",
+            variant: "default",
+          });
+        }
       }
     }
     
@@ -432,9 +456,9 @@ return await apiRequest("/api/courses", {
         description: "Please wait while your thumbnail is being uploaded.",
         variant: "default",
       });
-      const uploadedThumbnailUrl = await uploadFile(thumbnailFile, 'thumbnail');
-      if (uploadedThumbnailUrl) {
-        thumbnailUrl = uploadedThumbnailUrl;
+      const uploadResult = await uploadFile(thumbnailFile, 'thumbnail');
+      if (uploadResult) {
+        thumbnailUrl = uploadResult.url;
       }
     }
     
@@ -444,9 +468,9 @@ return await apiRequest("/api/courses", {
         description: "Please wait while your document is being uploaded.",
         variant: "default",
       });
-      const uploadedDocUrl = await uploadFile(documentFile, 'document');
-      if (uploadedDocUrl) {
-        videoUrl = uploadedDocUrl; // Use videoUrl field to store document URL as well
+      const uploadResult = await uploadFile(documentFile, 'document');
+      if (uploadResult) {
+        videoUrl = uploadResult.url; // Use videoUrl field to store document URL as well
       }
     }
 
@@ -454,6 +478,7 @@ return await apiRequest("/api/courses", {
       ...data,
       videoUrl,
       thumbnailUrl,
+      summary: transcriptSummary || undefined,
       skillIds:
         data.skillIds?.map((id) =>
           typeof id === "string" ? parseInt(id, 10) : id,
