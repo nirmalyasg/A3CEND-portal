@@ -313,87 +313,87 @@ export default function CoachingCoachesPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
             {filteredCoaches.map((coach) => (
               <Card
                 key={coach.id}
-                className="overflow-hidden hover:shadow-md transition-shadow"
+                className="overflow-hidden hover:shadow-md transition-shadow border"
                 data-testid={`card-coach-${coach.id}`}
               >
-                <CardContent className="p-6">
-                  <div className="flex items-start gap-6">
-                    <Avatar className="h-16 w-16 flex-shrink-0">
+                <CardContent className="p-5">
+                  <div className="flex items-start gap-4">
+                    <Avatar className="h-14 w-14 flex-shrink-0">
                       <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-                      <AvatarFallback className="bg-gradient-to-br from-[#04aac4] to-[#036a79] text-white text-lg">
+                      <AvatarFallback className="bg-gradient-to-br from-[#04aac4] to-[#036a79] text-white">
                         {getInitials(coach.name)}
                       </AvatarFallback>
                     </Avatar>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-lg font-semibold text-gray-900" data-testid={`text-coach-name-${coach.id}`}>
+                          <h3 className="font-semibold text-gray-900" data-testid={`text-coach-name-${coach.id}`}>
                             {coach.name}
                           </h3>
-                          <p className="text-[#fa6793] text-sm font-medium">Professional Coach</p>
+                          <p className="text-[#fa6793] text-sm">Coach</p>
                         </div>
-
-                        <div className="flex flex-col items-end gap-2">
-                          <Badge
-                            variant="outline"
-                            className={
-                              coach.hasUpcomingSession
-                                ? "bg-blue-50 text-blue-700 border-blue-200"
-                                : "bg-green-50 text-green-700 border-green-200"
-                            }
-                            data-testid={`badge-status-${coach.id}`}
-                          >
-                            {coach.hasUpcomingSession ? "Scheduled" : "Available"}
-                          </Badge>
-
-                          <div className="text-right text-sm text-gray-500">
-                            <div>Completed Sessions</div>
-                            <div className="font-semibold text-gray-900">{coach.completedSessions || 0}</div>
-                          </div>
-
-                          {coach.nextSession && (
-                            <div className="text-right text-sm text-gray-500">
-                              <div>Next Session</div>
-                              <div className="font-semibold text-gray-900 flex items-center gap-1">
-                                <CalendarIcon className="h-3 w-3" />
-                                {format(new Date(coach.nextSession), "M/d/yyyy")}
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                        <Badge
+                          variant="outline"
+                          className={
+                            coach.hasUpcomingSession
+                              ? "bg-blue-50 text-blue-700 border-blue-200 text-xs"
+                              : "bg-green-50 text-green-700 border-green-200 text-xs"
+                          }
+                          data-testid={`badge-status-${coach.id}`}
+                        >
+                          {coach.hasUpcomingSession ? "Scheduled" : "Available"}
+                        </Badge>
                       </div>
 
                       {coach.bio && (
-                        <p className="text-gray-600 text-sm mt-3 line-clamp-2">{coach.bio}</p>
+                        <p className="text-gray-500 text-sm mt-2 line-clamp-2">{coach.bio}</p>
                       )}
-
-                      <div className="flex items-center justify-between mt-4">
-                        <div className="flex flex-wrap gap-2">
-                          {getSpecializationTags(coach.specialization).map((tag, idx) => (
-                            <Badge
-                              key={idx}
-                              variant="outline"
-                              className="bg-white text-gray-700 border-gray-300 font-normal"
-                            >
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-
-                        <Button
-                          onClick={() => openScheduleDialog(coach)}
-                          className="bg-[#fa6793] hover:bg-[#e55a87] text-white"
-                          data-testid={`button-schedule-${coach.id}`}
-                        >
-                          Schedule Session
-                        </Button>
-                      </div>
                     </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-gray-100">
+                    {getSpecializationTags(coach.specialization).slice(0, 3).map((tag, idx) => (
+                      <Badge
+                        key={idx}
+                        variant="secondary"
+                        className="bg-gray-100 text-gray-600 font-normal text-xs"
+                      >
+                        {tag}
+                      </Badge>
+                    ))}
+                    {getSpecializationTags(coach.specialization).length > 3 && (
+                      <Badge variant="secondary" className="bg-gray-100 text-gray-500 font-normal text-xs">
+                        +{getSpecializationTags(coach.specialization).length - 3}
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                      <span>
+                        <span className="font-semibold text-gray-700">{coach.completedSessions || 0}</span> sessions
+                      </span>
+                      {coach.nextSession && (
+                        <span className="flex items-center gap-1">
+                          <CalendarIcon className="h-3 w-3" />
+                          {format(new Date(coach.nextSession), "MMM d")}
+                        </span>
+                      )}
+                    </div>
+
+                    <Button
+                      size="sm"
+                      onClick={() => openScheduleDialog(coach)}
+                      className="bg-[#fa6793] hover:bg-[#e55a87] text-white"
+                      data-testid={`button-schedule-${coach.id}`}
+                    >
+                      Schedule
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
