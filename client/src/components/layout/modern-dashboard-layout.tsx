@@ -758,26 +758,32 @@ const getEnhancedNavigationConfig = (user: any) => {
             : [
                 {
                   to: "/coaching/coaches",
-                  label: "Find Coaches",
+                  label: "My Coaches",
                   icon: Users,
-                  description: "Browse available coaches",
+                  description: "View your assigned coaches",
                 },
                 {
                   to: "/coaching/sessions",
                   label: "My Sessions",
                   icon: Calendar,
-                  description: "View your coaching sessions",
+                  description: "View coaching session history",
+                },
+                {
+                  to: "/coaching/notes",
+                  label: "Notes",
+                  icon: FileText,
+                  description: "Review notes and action items",
                 },
               ],
     },
-    {
-      id: "notes",
-      label: "Notes & Actions",
-      icon: FileText,
-      description: "Track your progress",
-      items:
-        user?.userType === "coach"
-          ? [
+    ...(user?.userType === "coach"
+      ? [
+          {
+            id: "notes",
+            label: "Notes & Actions",
+            icon: FileText,
+            description: "Track your progress",
+            items: [
               {
                 to: "/coach-dashboard?tab=notes",
                 label: "Session Notes",
@@ -790,16 +796,10 @@ const getEnhancedNavigationConfig = (user: any) => {
                 icon: Target,
                 description: "Track follow-up actions",
               },
-            ]
-          : [
-              {
-                to: "/notes",
-                label: "My Notes",
-                icon: FileText,
-                description: "Personal notes and reminders",
-              },
             ],
-    },
+          },
+        ]
+      : []),
   ];
 
   // Add engagement management section for coaching companies
@@ -1034,6 +1034,9 @@ export default function ModernDashboardLayout({
     }
     if (pathname.startsWith("/avatar/")) {
       return "avatar";
+    }
+    if (pathname.startsWith("/coaching/notes")) {
+      return "coaching";
     }
     if (pathname.startsWith("/notes")) {
       return "notes";

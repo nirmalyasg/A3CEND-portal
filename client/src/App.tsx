@@ -74,7 +74,10 @@ import AssessmentsPage from "@/pages/assessments-page";
 import MicroAssessmentsPage from "@/pages/micro-assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching/index";
+import CoachingCoachesPage from "@/pages/coaching-coaches-page";
 import CoachingSessionsPage from "@/pages/coaching-sessions";
+import CoachingSessionsRedesigned from "@/pages/coaching-sessions-redesigned";
+import CoachingNotesPage from "@/pages/coaching-notes-page";
 import CoachingCoacheesPage from "@/pages/coaching-coachees";
 import CoachingSessionPage from "@/pages/coaching-session";
 import CoachingSessionDetailsPage from "@/pages/coaching-session-details";
@@ -456,7 +459,7 @@ function AppRoutes() {
         path="/coaching/coaches"
         element={
           <ProtectedRoute>
-            <CoachingPage />
+            <CoachingCoachesPage />
           </ProtectedRoute>
         }
       />
@@ -488,7 +491,7 @@ function AppRoutes() {
         path="/coaching/sessions"
         element={
           <ProtectedRoute>
-            <CoachingSessionsPage />
+            <CoachingSessionsRedesigned />
           </ProtectedRoute>
         }
       />
@@ -547,6 +550,14 @@ function AppRoutes() {
             <LearnerProtectedRoute>
               <NotesAndActionsPage />
             </LearnerProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coaching/notes"
+        element={
+          <ProtectedRoute>
+            <CoachingNotesPage />
           </ProtectedRoute>
         }
       />
