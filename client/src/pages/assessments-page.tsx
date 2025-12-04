@@ -144,7 +144,6 @@ interface MyAssessmentsSectionProps {
   assessmentAssignments: { success: boolean; data: AssessmentAssignment[] } | undefined;
   standardAssignments: { success: boolean; data: AssessmentAssignment[] } | undefined;
   userComponents: {
-    success: boolean;
     courses: { id: number; title: string; description: string }[];
     assessments: { id: number; title: string; description: string; type: string }[];
     webinars: { id: number; title: string; description: string }[];
@@ -167,10 +166,29 @@ function MyAssessmentsSection({
   navigate,
   coachId,
 }: MyAssessmentsSectionProps) {
-  // Combine all assessments for counting
+  // Create pseudo-assignments from learning path assessments for unified handling
+  const learningPathAssignments: AssessmentAssignment[] = (userComponents?.assessments || []).map((assessment) => ({
+    id: assessment.id,
+    assessmentId: assessment.id,
+    assignedToUserId: 0,
+    assignedByUserId: 0,
+    status: "pending" as const,
+    completedAt: null,
+    expiresAt: null,
+    createdAt: null,
+    assessment: {
+      id: assessment.id,
+      title: assessment.title,
+      description: assessment.description,
+      type: assessment.type,
+    } as Assessment,
+  }));
+
+  // Combine all assessments for counting (including learning path assessments)
   const allAssignments = [
     ...(assessmentAssignments?.data || []),
     ...(standardAssignments?.data?.filter(a => a.assessment?.type !== "micro-assessment") || []),
+    ...learningPathAssignments,
   ];
 
   // Count assessments by status
@@ -386,27 +404,9 @@ function MyAssessmentsSection({
           .map((assignment) => renderAssessmentRow(assignment, `standard-${assignment.id}`))}
 
         {/* Learning path assessments */}
-        {userComponents?.success &&
-          userComponents.assessments?.map((assessment) => {
-            const pseudoAssignment: AssessmentAssignment = {
-              id: assessment.id,
-              assessmentId: assessment.id,
-              assignedToUserId: 0,
-              assignedByUserId: 0,
-              status: "pending",
-              completedAt: null,
-              expiresAt: null,
-              createdAt: null,
-              assessment: {
-                id: assessment.id,
-                title: assessment.title,
-                description: assessment.description,
-                type: assessment.type,
-              } as Assessment,
-            };
-            if (!filterAssignment(pseudoAssignment)) return null;
-            return renderAssessmentRow(pseudoAssignment, `lp-${assessment.id}`);
-          })}
+        {learningPathAssignments
+          .filter(filterAssignment)
+          .map((assignment) => renderAssessmentRow(assignment, `lp-${assignment.id}`))}
 
         {/* Empty state */}
         {counts.all === 0 && (
@@ -468,7 +468,6 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
 
   // Get learning path components including assessments
   const { data: userComponents, isLoading: isLoadingComponents } = useQuery<{
-    success: boolean;
     courses: {
       id: number;
       title: string;
@@ -1442,8 +1441,7 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 {/* Assessments from learning paths - for learning path components we can't filter by status
                     since they don't have a status field in the same way as the assignments, so we show them
                     regardless of the status filter */}
-                {userComponents?.success &&
-                  userComponents.assessments &&
+                {userComponents?.assessments &&
                   userComponents.assessments.map((assessment) => {
                     // Create a pseudo-assignment object with the minimal required fields for AssessmentButton
                     const pseudoAssignment = {
