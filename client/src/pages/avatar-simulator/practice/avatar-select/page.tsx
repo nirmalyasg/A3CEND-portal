@@ -1,12 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAvatars } from "@/hooks/use-avatars";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
+import { ChevronRight, ChevronLeft, Check, Filter, User } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -15,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
 export const avatarData = [
   {
     id: "Dexter_Lawyer_Sitting_public",
@@ -22,8 +22,7 @@ export const avatarData = [
     ethnicity: "American",
     gender: "Male",
     role: "Manager",
-    image:
-      "https://files2.heygen.ai/avatar/v3/e20ac0c902184ff793e75ae4e139b7dc_45600/preview_target.webp",
+    image: "https://files2.heygen.ai/avatar/v3/e20ac0c902184ff793e75ae4e139b7dc_45600/preview_target.webp",
   },
   {
     id: "Elenora_IT_Sitting_public",
@@ -31,8 +30,7 @@ export const avatarData = [
     ethnicity: "German",
     gender: "Female",
     role: "Manager",
-    image:
-      "https://files2.heygen.ai/avatar/v3/cbd4a69890a040e6a0d54088e606a559_45610/preview_talk_3.webp",
+    image: "https://files2.heygen.ai/avatar/v3/cbd4a69890a040e6a0d54088e606a559_45610/preview_talk_3.webp",
   },
   {
     id: "June_HR_public",
@@ -40,8 +38,7 @@ export const avatarData = [
     ethnicity: "Asian",
     gender: "Female",
     role: "Manager",
-    image:
-      "https://files2.heygen.ai/avatar/v3/74447a27859a456c955e01f21ef18216_45620/preview_talk_1.webp",
+    image: "https://files2.heygen.ai/avatar/v3/74447a27859a456c955e01f21ef18216_45620/preview_talk_1.webp",
   },
 ];
 
@@ -49,7 +46,8 @@ export default function AvatarSelectPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const scenarioId = searchParams.get("scenarioId");
-  const [selectedAvatar, setSelectedAvatar] = useState(null);
+  const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
+  
   const {
     avatarData: avatars,
     isLoading,
@@ -60,46 +58,61 @@ export default function AvatarSelectPage() {
     filters,
     setFilters,
   } = useAvatars();
+
   const selectAvatar = (avatarId: string) => {
     setSelectedAvatar(avatarId);
   };
 
   const continueToPreSession = () => {
     if (selectedAvatar) {
-      navigate(
-        `/avatar/practice/pre-session?scenarioId=${scenarioId}&avatarId=${selectedAvatar}`,
-      );
+      navigate(`/avatar/practice/pre-session?scenarioId=${scenarioId}&avatarId=${selectedAvatar}`);
     }
   };
 
-  console.log("avatars", avatars);
-
   return (
     <ModernDashboardLayout>
-      <div className="min-h-screen bg-white">
-        <div className="container mx-auto px-6 py-8 max-w-7xl">
+      <div className="min-h-screen bg-gray-50/50">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 max-w-7xl">
           {/* Header */}
-          <div className="mb-8">
+          <div className="mb-6">
             <Link
               to="/avatar/practice"
-              className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4 font-medium"
+              className="inline-flex items-center text-gray-500 hover:text-primary mb-4 text-sm font-medium transition-colors"
+              data-testid="link-back-scenarios"
             >
-              ← Back to Scenarios
+              <ChevronRight className="w-4 h-4 rotate-180 mr-1" />
+              Back to Scenarios
             </Link>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              Choose Your Practice Partner
-            </h1>
-            <p className="text-lg text-gray-600">
-              Select an avatar to practice with. Each has a unique personality
-              and communication style.
-            </p>
+            
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900" data-testid="text-page-title">
+                  Choose Your Practice Partner
+                </h1>
+                <p className="text-gray-500 mt-1" data-testid="text-page-subtitle">
+                  Select an AI avatar to practice with
+                </p>
+              </div>
+
+              {/* Selected Avatar Indicator */}
+              {selectedAvatar && (
+                <div className="flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-lg">
+                  <Check className="w-4 h-4" />
+                  <span className="text-sm font-medium">Avatar Selected</span>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Filters */}
-          <div className="flex gap-4 mb-6">
-            {/* Gender Filter */}
-            <div className="flex flex-col">
-              <label className="text-sm font-medium text-gray-700 mb-1">Gender</label>
+          {/* Filters Section */}
+          <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6 shadow-sm">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Filter className="w-4 h-4 text-gray-400" />
+                <span className="text-sm text-gray-500 font-medium">Filters:</span>
+              </div>
+
+              {/* Gender Filter */}
               <Select
                 value={filters.gender || "all"}
                 onValueChange={(val) =>
@@ -109,20 +122,17 @@ export default function AvatarSelectPage() {
                   })
                 }
               >
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Select Gender" />
+                <SelectTrigger className="w-36 bg-white" data-testid="select-gender-filter">
+                  <SelectValue placeholder="Gender" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="all">All Genders</SelectItem>
                   <SelectItem value="male">Male</SelectItem>
                   <SelectItem value="female">Female</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
 
-            {/* Look Filter */}
-            <div className="flex flex-col">
-              <label className="text-sm font-medium text-gray-700 mb-1">Look</label>
+              {/* Look Filter */}
               <Select
                 value={filters.look || "Professional Look"}
                 onValueChange={(val) =>
@@ -132,11 +142,10 @@ export default function AvatarSelectPage() {
                   })
                 }
               >
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Select Look" />
+                <SelectTrigger className="w-44 bg-white" data-testid="select-look-filter">
+                  <SelectValue placeholder="Look" />
                 </SelectTrigger>
                 <SelectContent>
-                  {/* <SelectItem value="all">All</SelectItem> */}
                   <SelectItem value="Professional Look">Professional Look</SelectItem>
                   <SelectItem value="Professional Look 2">Professional Look 2</SelectItem>
                 </SelectContent>
@@ -144,125 +153,162 @@ export default function AvatarSelectPage() {
             </div>
           </div>
 
-
           {/* Avatar Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-            {isLoading ? (
-              <div className="col-span-3 flex justify-center items-center py-6 text-gray-500">
-                <span className="mr-2">Loading avatars...</span>
+          {isLoading ? (
+            <div className="flex justify-center items-center py-20">
+              <div className="text-center">
                 <LoadingSpinner />
+                <p className="text-gray-500 mt-4">Loading avatars...</p>
               </div>
-            ) : isError ? (
-              <p className="text-center col-span-3 text-red-500">
-                Failed to load avatars. Please try again.
+            </div>
+          ) : isError ? (
+            <div className="text-center py-20 bg-white rounded-xl border border-gray-200">
+              <div className="w-20 h-20 mx-auto mb-6 bg-red-100 rounded-2xl flex items-center justify-center">
+                <User className="w-10 h-10 text-red-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                Failed to load avatars
+              </h3>
+              <p className="text-gray-500 mb-4">
+                Please try refreshing the page or check back later.
               </p>
-            ) : (
-              avatars?.map((avatar) => (
-                <Card
-                  key={avatar.id}
-                  className={`group cursor-pointer transition-all duration-200 overflow-hidden ${
-                    selectedAvatar === avatar.id
-                      ? "border-3 border-blue-500 shadow-xl scale-105 bg-blue-50"
-                      : "border-2 border-gray-200 hover:border-blue-300 hover:shadow-lg hover:-translate-y-1"
-                  }`}
-                  onClick={() => selectAvatar(avatar.id)}
-                  role="button"
-                  tabIndex={0}
-                >
-                  <div className="aspect-[3/4] relative bg-gradient-to-br from-gray-50 to-gray-100">
-                    <img
-                      src={avatar.imageUrl}
-                      alt={avatar.name}
-                      className="w-full h-full object-cover aspect-[3/4]"
-                    />
-                    {selectedAvatar === avatar.id && (
-                      <div className="absolute top-4 right-4 w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                        <svg
-                          className="w-5 h-5 text-white"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                            clipRule="evenodd"
+              <Button variant="outline" onClick={() => window.location.reload()}>
+                Retry
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
+                {avatars?.map((avatar) => {
+                  const isSelected = selectedAvatar === avatar.id;
+                  const firstName = avatar?.name?.split(' ').length > 1 
+                    ? avatar?.name?.split(' ')[0] 
+                    : avatar?.name;
+
+                  return (
+                    <Card
+                      key={avatar.id}
+                      className={`group cursor-pointer transition-all duration-200 overflow-hidden ${
+                        isSelected
+                          ? "ring-2 ring-primary border-primary shadow-lg"
+                          : "border-gray-200 hover:border-primary/30 hover:shadow-md"
+                      }`}
+                      onClick={() => selectAvatar(avatar.id)}
+                      role="button"
+                      tabIndex={0}
+                      data-testid={`card-avatar-${avatar.id}`}
+                    >
+                      <CardContent className="p-0">
+                        {/* Avatar Image */}
+                        <div className="aspect-[3/4] relative bg-gradient-to-br from-gray-100 to-gray-50 overflow-hidden">
+                          <img
+                            src={avatar.imageUrl}
+                            alt={avatar.name}
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
-                        </svg>
-                      </div>
-                    )}
+                          
+                          {/* Selection Indicator */}
+                          {isSelected && (
+                            <div className="absolute top-3 right-3 w-7 h-7 bg-primary rounded-full flex items-center justify-center shadow-lg">
+                              <Check className="w-4 h-4 text-white" />
+                            </div>
+                          )}
+
+                          {/* Availability Badge */}
+                          <div className="absolute top-3 left-3">
+                            <Badge className="bg-green-100 text-green-700 border-green-200 text-xs font-medium">
+                              Available
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {/* Avatar Info */}
+                        <div className="p-4 bg-white">
+                          <div className="flex items-center justify-between mb-1">
+                            <h3 className="text-lg font-semibold text-gray-900">
+                              {firstName}
+                            </h3>
+                            {isSelected && (
+                              <span className="text-xs text-primary font-medium">Selected</span>
+                            )}
+                          </div>
+                          
+                          {avatar.role && (
+                            <p className="text-sm text-gray-500">{avatar.role}</p>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mb-8">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage(page - 1)}
+                    disabled={page === 1}
+                    className="w-9 h-9 p-0"
+                    data-testid="button-prev-page"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                  
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                      <Button
+                        key={pageNum}
+                        variant={page === pageNum ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setPage(pageNum)}
+                        className="w-9 h-9 p-0"
+                        data-testid={`button-page-${pageNum}`}
+                      >
+                        {pageNum}
+                      </Button>
+                    ))}
                   </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage(page + 1)}
+                    disabled={page === totalPages}
+                    className="w-9 h-9 p-0"
+                    data-testid="button-next-page"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
 
-                  <div className="p-6">
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                    {avatar?.name?.split(' ').length > 1 ? avatar?.name?.split(' ')[0] : avatar?.name}
-                    </h3>
-                    <div className="space-y-2">
-                      {avatar.role&&   <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <span className="w-2 h-2 bg-blue-400 rounded-full"></span>
-                        <span>{avatar.role}</span>
-                      </div>}
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        {/* <span className="w-2 h-2 bg-green-400 rounded-full capitalize"></span>
-                        <span className="capitalize">
-                          {avatar.gender}  
-                        </span> */}
-                      </div>
-                    </div>
-
-                    {selectedAvatar === avatar.id && (
-                      <div className="mt-4 px-3 py-2 bg-blue-100 rounded-lg">
-                        <p className="text-sm font-medium text-blue-800">
-                          ✓ Selected
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              ))
-            )}
-          </div>
-
-          {/* Pagination */}
-          <div className="flex justify-center gap-4 mb-6">
-            <Button
-              onClick={() => setPage(page - 1)}
-              disabled={page === 1}
-              className="px-4 py-2"
-            >
-              Prev
-            </Button>
-            <span className="px-4 py-2">
-              Page {page} of {totalPages}
-            </span>
-            <Button
-              onClick={() => setPage(page + 1)}
-              disabled={page === totalPages}
-              className="px-4 py-2"
-            >
-              Next
-            </Button>
-          </div>
-
-          {/* Continue Button */}
-          <div className="flex justify-center">
-            {selectedAvatar ? (
+          {/* Continue Button - Fixed at bottom */}
+          <div className="sticky bottom-0 bg-gradient-to-t from-gray-50 via-gray-50 to-transparent pt-8 pb-4">
+            <div className="flex justify-center">
               <Button
-                color="primary"
                 size="lg"
                 onClick={continueToPreSession}
-                className="px-8 py-4 text-lg font-semibold min-w-[200px]"
-              >
-                Continue to Setup →
-              </Button>
-            ) : (
-              <Button
-                color="primary"
-                size="lg"
-                disabled
-                className="px-8 py-4 text-lg font-semibold min-w-[200px] opacity-50"
+                disabled={!selectedAvatar}
+                className={`px-8 py-3 text-base font-semibold min-w-[220px] transition-all ${
+                  selectedAvatar
+                    ? "bg-primary hover:bg-primary/90 text-white shadow-lg hover:shadow-xl"
+                    : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                }`}
+                data-testid="button-continue-setup"
               >
                 Continue to Setup
+                <ChevronRight className="w-5 h-5 ml-2" />
               </Button>
+            </div>
+            {!selectedAvatar && (
+              <p className="text-center text-sm text-gray-400 mt-3">
+                Select an avatar to continue
+              </p>
             )}
           </div>
         </div>
