@@ -1466,13 +1466,9 @@ Please be conversational, helpful, and stay in character based on the provided c
 
         console.log(`Starting session with token length: ${token.length}`);
 
-        // Initialize avatar with required configuration
+        // Initialize avatar with the access token (SDK 2.0+ format)
         avatar.current = new StreamingAvatar({
           token: token,
-          config: {
-            enableLog: true,
-            videoContainerId: "avatarVideo", // Make sure this ID matches your video element
-          },
         });
 
         // Add core event listeners before creating session
@@ -2048,28 +2044,47 @@ Please be conversational, helpful, and stay in character based on the provided c
         const defaultAvatarId = "Monica_greeting_public";
         const defaultKnowledgeId = "default";
 
-        const res = await avatar.current.createStartAvatar({
+        console.log("Creating avatar session with params:", {
           quality: AvatarQuality.Low,
           avatarName: avatarId || defaultAvatarId,
           knowledgeId: knowledgeId || defaultKnowledgeId,
-          knowledgeBase: knowledgeBase, // Pass the knowledge base with context/instructions
-          voice: {
-            rate: 1.0,
-            emotion: VoiceEmotion.NEUTRAL,
-          },
+          hasKnowledgeBase: !!knowledgeBase,
           language: language,
-          disableIdleTimeout: true,
         });
 
-        sessionIdRef.current = res?.session_id;
-        // Log session details for debugging
-        console.log("Session started with:", {
-          avatarId: avatarId || defaultAvatarId,
-          knowledgeId: knowledgeId || defaultKnowledgeId,
-          sessionId: sessionIdRef.current,
-        });
-        setData(res);
-        setSessionStatus("started");
+        try {
+          const res = await avatar.current.createStartAvatar({
+            quality: AvatarQuality.Low,
+            avatarName: avatarId || defaultAvatarId,
+            knowledgeId: knowledgeId || defaultKnowledgeId,
+            knowledgeBase: knowledgeBase, // Pass the knowledge base with context/instructions
+            voice: {
+              rate: 1.0,
+              emotion: VoiceEmotion.NEUTRAL,
+            },
+            language: language,
+          });
+
+          console.log("createStartAvatar response:", res);
+
+          sessionIdRef.current = res?.session_id;
+          // Log session details for debugging
+          console.log("Session started with:", {
+            avatarId: avatarId || defaultAvatarId,
+            knowledgeId: knowledgeId || defaultKnowledgeId,
+            sessionId: sessionIdRef.current,
+          });
+          setData(res);
+          setSessionStatus("started");
+        } catch (createError: any) {
+          console.error("Error in createStartAvatar:", createError);
+          console.log("createStartAvatar error details:", {
+            message: createError.message,
+            response: createError.response,
+            responseText: createError.responseText,
+          });
+          throw createError;
+        }
       } else {
         console.log("Skipping createStartAvatar - using pre-warmed session");
       }
