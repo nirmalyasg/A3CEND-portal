@@ -462,19 +462,23 @@ Please be conversational, helpful, and stay in character based on the provided c
                         <>
                           <Loader2 className="w-4 h-4 animate-spin text-primary" />
                           <span className="text-gray-600">{avatarSession.warmingStatus}</span>
-                          <span className="text-gray-400">({avatarSession.warmingProgress}%)</span>
+                          {avatarSession.warmingProgress > 0 && (
+                            <span className="text-gray-400">({avatarSession.warmingProgress}%)</span>
+                          )}
                         </>
                       ) : avatarSession.preWarmedSession?.isReady ? (
                         <>
                           <CheckCircle2 className="w-4 h-4 text-green-500" />
                           <span className="text-green-600 text-xs">Ready for instant start</span>
                         </>
-                      ) : avatarSession.warmingStatus ? (
-                        <span className="text-amber-600 text-xs">{avatarSession.warmingStatus}</span>
                       ) : (
                         <>
                           <Sparkles className="w-4 h-4 text-primary/60" />
-                          <span className="text-gray-500 text-xs">AI will be prepared on start</span>
+                          <span className="text-gray-500 text-xs">
+                            {avatarSession.warmingStatus === "Will connect on start" || avatarSession.warmingStatus === "Server busy, retrying..." 
+                              ? avatarSession.warmingStatus 
+                              : "AI will connect when you start"}
+                          </span>
                         </>
                       )}
                     </div>

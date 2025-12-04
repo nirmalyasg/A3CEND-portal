@@ -159,7 +159,10 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
     await fetchAccessToken();
   }, []);
 
-  const startWarming = useCallback(async (config: PreWarmConfig) => {
+  const startWarming = useCallback(async (config: PreWarmConfig, retryCount = 0) => {
+    const MAX_RETRIES = 2;
+    const RETRY_DELAY = 3000;
+    
     if (globalSessionState.warmingRef.current) {
       console.log("Already warming, skipping...");
       return;
@@ -282,9 +285,42 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       console.log("Pre-warming complete! Session ready:", sessionData?.session_id);
       notifyListeners();
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error during pre-warming:", error);
-      updateWarmingState({ status: "Preparation failed - will retry on session start" });
+      
+      // Check for concurrent limit error (code 10004) and retry
+      const isConcurrentLimitError = error?.responseText?.includes("10004") || 
+                                      error?.message?.includes("Concurrent limit");
+      
+      if (isConcurrentLimitError && retryCount < MAX_RETRIES) {
+        console.log(`Concurrent limit hit, retrying in ${RETRY_DELAY}ms (attempt ${retryCount + 1}/${MAX_RETRIES})...`);
+        updateWarmingState({ status: "Server busy, retrying..." });
+        
+        // Clean up current attempt
+        if (createdAvatar) {
+          try {
+            await createdAvatar.stopAvatar();
+          } catch (e) {
+            console.error("Error cleaning up before retry:", e);
+          }
+          createdAvatar = null;
+        }
+        
+        globalSessionState.warmingRef.current = false;
+        
+        // Wait and retry
+        await new Promise(resolve => setTimeout(resolve, RETRY_DELAY));
+        
+        if (globalSessionState.preWarmedSession?.isReady) {
+          console.log("Session already ready after retry delay, skipping retry");
+          return;
+        }
+        
+        return startWarming(config, retryCount + 1);
+      }
+      
+      // Show friendlier message for the user
+      updateWarmingState({ status: "Will connect on start" });
       globalSessionState.preWarmedSession = null;
     } finally {
       if (createdAvatar && !globalSessionState.preWarmedSession) {
