@@ -6062,6 +6062,12 @@ GROUP BY u.id
                 `[Storage] Recovered question text from self-assessment:`,
                 questionText,
               );
+            } else if (matchingAnswer && matchingAnswer.text) {
+              questionText = matchingAnswer.text;
+              console.log(
+                `[Storage] Recovered question text from self-assessment 'text' field:`,
+                questionText,
+              );
             }
           }
 
@@ -6069,21 +6075,45 @@ GROUP BY u.id
           if (!questionText && assignment.assessment) {
             try {
               // Get the assessment questions from the assessment record
-              const assessmentQuestions = assignment.assessment.questions;
+              let assessmentQuestions = assignment.assessment.questions;
+              
+              // Handle nested questions structure (micro-assessments use { questions: [...] })
+              if (assessmentQuestions && typeof assessmentQuestions === "object" && !Array.isArray(assessmentQuestions)) {
+                if ((assessmentQuestions as any).questions && Array.isArray((assessmentQuestions as any).questions)) {
+                  assessmentQuestions = (assessmentQuestions as any).questions;
+                  console.log(`[Storage] Found nested questions structure (micro-assessment format)`);
+                }
+              }
+              
               if (
                 Array.isArray(assessmentQuestions) &&
                 assessmentQuestions.length > 0
               ) {
                 // Find the question by ID in the assessment questions
-                const originalQuestion = assessmentQuestions.find(
+                let originalQuestion = assessmentQuestions.find(
                   (q: any) => q.id === id,
                 );
-                if (originalQuestion && originalQuestion.question) {
-                  questionText = originalQuestion.question;
-                  console.log(
-                    `[Storage] Recovered question text from assessment record:`,
-                    questionText,
-                  );
+                
+                // If not found by ID, try by index (micro-assessments may not have IDs)
+                if (!originalQuestion && id >= 0 && id < assessmentQuestions.length) {
+                  originalQuestion = assessmentQuestions[id];
+                }
+                
+                // Check for both 'question' and 'text' fields (micro-assessments use 'text')
+                if (originalQuestion) {
+                  if (originalQuestion.question) {
+                    questionText = originalQuestion.question;
+                    console.log(
+                      `[Storage] Recovered question text from assessment record:`,
+                      questionText,
+                    );
+                  } else if (originalQuestion.text) {
+                    questionText = originalQuestion.text;
+                    console.log(
+                      `[Storage] Recovered question text from 'text' field (micro-assessment format):`,
+                      questionText,
+                    );
+                  }
                 }
               } else if (typeof assessmentQuestions === "object") {
                 // JSONB object case
@@ -6091,15 +6121,30 @@ GROUP BY u.id
                   ? assessmentQuestions
                   : JSON.parse(JSON.stringify(assessmentQuestions));
 
-                const originalQuestion = parsedQuestions.find(
+                let originalQuestion = parsedQuestions.find(
                   (q: any) => q.id === id,
                 );
-                if (originalQuestion && originalQuestion.question) {
-                  questionText = originalQuestion.question;
-                  console.log(
-                    `[Storage] Recovered question text from parsed assessment record:`,
-                    questionText,
-                  );
+                
+                // If not found by ID, try by index
+                if (!originalQuestion && id >= 0 && id < parsedQuestions.length) {
+                  originalQuestion = parsedQuestions[id];
+                }
+                
+                // Check for both 'question' and 'text' fields
+                if (originalQuestion) {
+                  if (originalQuestion.question) {
+                    questionText = originalQuestion.question;
+                    console.log(
+                      `[Storage] Recovered question text from parsed assessment record:`,
+                      questionText,
+                    );
+                  } else if (originalQuestion.text) {
+                    questionText = originalQuestion.text;
+                    console.log(
+                      `[Storage] Recovered question text from parsed 'text' field:`,
+                      questionText,
+                    );
+                  }
                 }
               }
             } catch (err) {
@@ -6110,7 +6155,7 @@ GROUP BY u.id
             }
           }
 
-          // 4. Final fallback - check database directly using SQL
+          // 4. Final fallback - check database directly using SQL (also check for 'text' field)
           if (!questionText) {
             try {
               const result = await db.execute(
@@ -6127,6 +6172,12 @@ GROUP BY u.id
                     questionText = questionObj.question;
                     console.log(
                       `[Storage] Recovered question text from direct SQL query:`,
+                      questionText,
+                    );
+                  } else if (questionObj && questionObj.text) {
+                    questionText = questionObj.text;
+                    console.log(
+                      `[Storage] Recovered question text from SQL 'text' field:`,
                       questionText,
                     );
                   }
@@ -6633,6 +6684,12 @@ GROUP BY u.id
                 `[Storage] Recovered question text from self-assessment:`,
                 questionText,
               );
+            } else if (matchingAnswer && matchingAnswer.text) {
+              questionText = matchingAnswer.text;
+              console.log(
+                `[Storage] Recovered question text from self-assessment 'text' field:`,
+                questionText,
+              );
             }
           }
 
@@ -6640,21 +6697,45 @@ GROUP BY u.id
           if (!questionText && assignment.assessment) {
             try {
               // Get the assessment questions from the assessment record
-              const assessmentQuestions = assignment.assessment.questions;
+              let assessmentQuestions = assignment.assessment.questions;
+              
+              // Handle nested questions structure (micro-assessments use { questions: [...] })
+              if (assessmentQuestions && typeof assessmentQuestions === "object" && !Array.isArray(assessmentQuestions)) {
+                if ((assessmentQuestions as any).questions && Array.isArray((assessmentQuestions as any).questions)) {
+                  assessmentQuestions = (assessmentQuestions as any).questions;
+                  console.log(`[Storage] Found nested questions structure (micro-assessment format)`);
+                }
+              }
+              
               if (
                 Array.isArray(assessmentQuestions) &&
                 assessmentQuestions.length > 0
               ) {
                 // Find the question by ID in the assessment questions
-                const originalQuestion = assessmentQuestions.find(
+                let originalQuestion = assessmentQuestions.find(
                   (q: any) => q.id === id,
                 );
-                if (originalQuestion && originalQuestion.question) {
-                  questionText = originalQuestion.question;
-                  console.log(
-                    `[Storage] Recovered question text from assessment record:`,
-                    questionText,
-                  );
+                
+                // If not found by ID, try by index (micro-assessments may not have IDs)
+                if (!originalQuestion && id >= 0 && id < assessmentQuestions.length) {
+                  originalQuestion = assessmentQuestions[id];
+                }
+                
+                // Check for both 'question' and 'text' fields (micro-assessments use 'text')
+                if (originalQuestion) {
+                  if (originalQuestion.question) {
+                    questionText = originalQuestion.question;
+                    console.log(
+                      `[Storage] Recovered question text from assessment record:`,
+                      questionText,
+                    );
+                  } else if (originalQuestion.text) {
+                    questionText = originalQuestion.text;
+                    console.log(
+                      `[Storage] Recovered question text from 'text' field (micro-assessment format):`,
+                      questionText,
+                    );
+                  }
                 }
               } else if (typeof assessmentQuestions === "object") {
                 // JSONB object case
@@ -6662,15 +6743,30 @@ GROUP BY u.id
                   ? assessmentQuestions
                   : JSON.parse(JSON.stringify(assessmentQuestions));
 
-                const originalQuestion = parsedQuestions.find(
+                let originalQuestion = parsedQuestions.find(
                   (q: any) => q.id === id,
                 );
-                if (originalQuestion && originalQuestion.question) {
-                  questionText = originalQuestion.question;
-                  console.log(
-                    `[Storage] Recovered question text from parsed assessment record:`,
-                    questionText,
-                  );
+                
+                // If not found by ID, try by index
+                if (!originalQuestion && id >= 0 && id < parsedQuestions.length) {
+                  originalQuestion = parsedQuestions[id];
+                }
+                
+                // Check for both 'question' and 'text' fields
+                if (originalQuestion) {
+                  if (originalQuestion.question) {
+                    questionText = originalQuestion.question;
+                    console.log(
+                      `[Storage] Recovered question text from parsed assessment record:`,
+                      questionText,
+                    );
+                  } else if (originalQuestion.text) {
+                    questionText = originalQuestion.text;
+                    console.log(
+                      `[Storage] Recovered question text from parsed 'text' field:`,
+                      questionText,
+                    );
+                  }
                 }
               }
             } catch (err) {
@@ -6681,7 +6777,7 @@ GROUP BY u.id
             }
           }
 
-          // 4. Final fallback - check database directly using SQL
+          // 4. Final fallback - check database directly using SQL (also check for 'text' field)
           if (!questionText) {
             try {
               const result = await db.execute(
@@ -6698,6 +6794,12 @@ GROUP BY u.id
                     questionText = questionObj.question;
                     console.log(
                       `[Storage] Recovered question text from direct SQL query:`,
+                      questionText,
+                    );
+                  } else if (questionObj && questionObj.text) {
+                    questionText = questionObj.text;
+                    console.log(
+                      `[Storage] Recovered question text from SQL 'text' field:`,
                       questionText,
                     );
                   }

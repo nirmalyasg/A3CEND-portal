@@ -46,6 +46,7 @@ type ReportData = {
     questionId: number;
     questionText?: string;
     question?: string;
+    text?: string; // micro-assessment format
     competency?: string;
     category?: string;
     selfRating?: number;
@@ -461,10 +462,12 @@ export function SimpleAssessmentReport({
     }
 
     // Third priority: Use the question property (from legacy format)
+    // Skip if it's the fallback "Question text missing" message
     if (
       currentQuestion?.question &&
       typeof currentQuestion.question === "string" &&
-      currentQuestion.question.trim() !== ""
+      currentQuestion.question.trim() !== "" &&
+      currentQuestion.question !== "Question text missing"
     ) {
       console.log(
         "[Report Debug] Using question property:",
@@ -473,7 +476,20 @@ export function SimpleAssessmentReport({
       return currentQuestion.question;
     }
 
-    // Fourth resort: Try to use competency if available
+    // Fourth priority: Check for 'text' field (micro-assessment format)
+    if (
+      currentQuestion?.text &&
+      typeof currentQuestion.text === "string" &&
+      currentQuestion.text.trim() !== ""
+    ) {
+      console.log(
+        "[Report Debug] Using text property (micro-assessment format):",
+        currentQuestion.text,
+      );
+      return currentQuestion.text;
+    }
+
+    // Fifth resort: Try to use competency if available
     if (currentQuestion?.competency) {
       const text = `This question assesses your "${currentQuestion.competency}" competency`;
       console.log("[Report Debug] Using competency fallback:", text);
