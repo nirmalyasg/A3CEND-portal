@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { useAvatarSession } from "@/contexts/AvatarSessionContext";
 
 export const avatarData = [
   {
@@ -47,6 +48,7 @@ export default function AvatarSelectPage() {
   const [searchParams] = useSearchParams();
   const scenarioId = searchParams.get("scenarioId");
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
+  const avatarSession = useAvatarSession();
   
   const {
     avatarData: avatars,
@@ -58,6 +60,13 @@ export default function AvatarSelectPage() {
     filters,
     setFilters,
   } = useAvatars();
+
+  useEffect(() => {
+    if (avatarSession?.preWarmToken) {
+      console.log("Pre-warming token on avatar selection page...");
+      avatarSession.preWarmToken();
+    }
+  }, [avatarSession]);
 
   const selectAvatar = (avatarId: string) => {
     setSelectedAvatar(avatarId);
