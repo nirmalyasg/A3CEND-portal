@@ -100,34 +100,31 @@ const ASSESSMENT_TYPES = [
 //   "micro-assessment",
 // ] as const;
 
-// Helper to get status badge
+// Helper to get status badge with refined styling
 function getStatusBadge(status: string) {
   switch (status) {
     case "pending":
       return (
-        <Badge variant="outline" className="flex items-center gap-1">
-          <Timer className="h-3 w-3" /> Pending
+        <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0 font-medium px-3 py-1">
+          Pending
         </Badge>
       );
     case "in_progress":
       return (
-        <Badge variant="secondary" className="flex items-center gap-1">
-          <Clock className="h-3 w-3" /> In Progress
+        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-0 font-medium px-3 py-1">
+          In Progress
         </Badge>
       );
     case "completed":
       return (
-        <Badge
-          variant="outline"
-          className="flex items-center gap-1 bg-green-100 text-green-800"
-        >
+        <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-3 py-1 flex items-center gap-1">
           <CheckCircle className="h-3 w-3" /> Completed
         </Badge>
       );
     case "expired":
       return (
-        <Badge variant="destructive" className="flex items-center gap-1">
-          <AlertCircle className="h-3 w-3" /> Expired
+        <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0 font-medium px-3 py-1">
+          Expired
         </Badge>
       );
     default:
