@@ -712,6 +712,7 @@ export interface IStorage {
     assignment: Omit<CohortLearningPathAssignment, "id">,
   ): Promise<CohortLearningPathAssignment>;
   getEmployeeByEmployeeId(employeeId: string): Promise<HrmsProfile | undefined>;
+  getEmployeeById(employeeId: string): Promise<HrmsProfile | undefined>;
   getEmployeeByUserId(userId: number): Promise<HrmsProfile | undefined>;
 
   // Employee Cohorts
@@ -9141,6 +9142,13 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
+  
+  async getEmployeeById(
+    employeeId: string,
+  ): Promise<HrmsProfile | undefined> {
+    return this.getEmployeeByEmployeeId(employeeId);
+  }
+  
   async getEmployeeByUserId(userId: number): Promise<HrmsProfile | undefined> {
     try {
       const [employee] = await db
