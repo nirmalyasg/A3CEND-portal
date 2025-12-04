@@ -141,22 +141,29 @@ export default function AvatarSelectPage() {
                 </SelectContent>
               </Select>
 
-              {/* Look Filter */}
+              {/* Ethnicity Filter */}
               <Select
-                value={filters.look || "Professional Look"}
+                value={filters.ethnicity || "all"}
                 onValueChange={(val) =>
                   setFilters({
                     ...filters,
-                    look: val === "all" ? undefined : val,
+                    ethnicity: val === "all" ? undefined : val,
                   })
                 }
               >
-                <SelectTrigger className="w-44 bg-white" data-testid="select-look-filter">
-                  <SelectValue placeholder="Look" />
+                <SelectTrigger className="w-44 bg-white" data-testid="select-ethnicity-filter">
+                  <SelectValue placeholder="Ethnicity" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Professional Look">Professional Look</SelectItem>
-                  <SelectItem value="Professional Look 2">Professional Look 2</SelectItem>
+                  <SelectItem value="all">All Ethnicities</SelectItem>
+                  <SelectItem value="Indian">Indian</SelectItem>
+                  <SelectItem value="Caucasian">Caucasian</SelectItem>
+                  <SelectItem value="African-American">African-American</SelectItem>
+                  <SelectItem value="East Asian">East Asian</SelectItem>
+                  <SelectItem value="Middle Eastern">Middle Eastern</SelectItem>
+                  <SelectItem value="Latinx">Latinx</SelectItem>
+                  <SelectItem value="Southeast Asian">Southeast Asian</SelectItem>
+                  <SelectItem value="Mediterranean">Mediterranean</SelectItem>
                 </SelectContent>
               </Select>
             </div>

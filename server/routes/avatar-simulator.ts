@@ -2158,12 +2158,11 @@ avatarSimulator.get("/list", async (req, res) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
-    const { gender, role, look = "Professional Look" } = req.query;
+    const { gender, role, ethnicity } = req.query;
     const offset = (page - 1) * limit;
     const filters: any[] = [];
 
-    // if (name) filters.push(sql`name ILIKE ${"%" + name + "%"}`);
-    if (look) filters.push(eq(avatars.look, look));
+    if (ethnicity) filters.push(eq(avatars.ethnicity, ethnicity));
     if (gender) filters.push(eq(avatars.gender, gender));
     if (role) filters.push(eq(avatars.role, role));
     const whereClause = filters.length > 0 ? and(...filters) : undefined;
