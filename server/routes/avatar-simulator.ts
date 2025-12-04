@@ -1701,7 +1701,7 @@ avatarSimulator.post("/session-analysis", async (req, res) => {
         sessionId: transcript.sessionType==='audio_roleplay'?sessionId:null,
         transcriptId,
         sessionType: transcript.sessionType,
-        overallScore: analysisResult.overallScore,
+        overallScore: Math.round(analysisResult.overallScore),
         userTalkTime: analysisResult.talkTime.userTime,
         otherTalkTime: analysisResult.talkTime.otherTime,
         userTalkPercentage: analysisResult.talkTime.userPercentage,
