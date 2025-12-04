@@ -1089,9 +1089,11 @@ avatarSimulator.post("/get-access-token", async (req, res) => {
     }
 
     console.log("Attempting to create streaming token...");
+    console.log(`API Key exists: ${!!apiKey}, length: ${apiKey?.length}`);
 
     // Try the new streaming.create_token endpoint
     try {
+      console.log("Calling HeyGen streaming.create_token endpoint...");
       const streamingResponse = await fetch(
         "https://api.heygen.com/v1/streaming.create_token",
         {
@@ -1103,18 +1105,32 @@ avatarSimulator.post("/get-access-token", async (req, res) => {
         },
       );
 
+      console.log(`streaming.create_token response status: ${streamingResponse.status}`);
+      
       if (streamingResponse.ok) {
         const data = await streamingResponse.json();
-        return res.status(200).type("text/plain").send(data.data.token);
+        console.log("✅ Token created successfully via streaming.create_token");
+        if (data?.data?.token) {
+          return res.status(200).type("text/plain").send(data.data.token);
+        } else {
+          console.error("Token response structure unexpected:", JSON.stringify(data));
+        }
+      } else {
+        const errorText = await streamingResponse.text();
+        console.warn(
+          `streaming.create_token failed (${streamingResponse.status}):`,
+          errorText,
+        );
       }
     } catch (streamingError) {
       console.warn(
-        "Failed to get token from streaming.create_token endpoint:",
+        "Exception in streaming.create_token endpoint:",
         streamingError,
       );
     }
 
     // Fallback to access_token endpoint
+    console.log("Trying fallback access_token endpoint...");
     const fallbackResponse = await fetch(
       "https://api.heygen.com/v1/access_token",
       {
@@ -1126,10 +1142,12 @@ avatarSimulator.post("/get-access-token", async (req, res) => {
       },
     );
 
+    console.log(`access_token response status: ${fallbackResponse.status}`);
+
     if (!fallbackResponse.ok) {
       const errorText = await fallbackResponse.text();
       console.error(
-        `HeyGen API error (${fallbackResponse.status}):`,
+        `HeyGen fallback API error (${fallbackResponse.status}):`,
         errorText,
       );
       return res
@@ -1138,7 +1156,14 @@ avatarSimulator.post("/get-access-token", async (req, res) => {
     }
 
     const data = await fallbackResponse.json();
-    return res.status(200).type("text/plain").send(data.access_token);
+    console.log("✅ Token created successfully via access_token fallback");
+    
+    if (data?.access_token) {
+      return res.status(200).type("text/plain").send(data.access_token);
+    } else {
+      console.error("Fallback token response structure unexpected:", JSON.stringify(data));
+      return res.status(500).send("Token response format unexpected");
+    }
   } catch (error: any) {
     console.error("Error generating access token:", error);
     return res.status(500).send(`Server error: ${error.message}`);
