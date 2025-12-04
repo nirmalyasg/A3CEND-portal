@@ -23,19 +23,39 @@ import { refreshDocumentUrl } from "../utils/document-url-refresher";
 export const assessment360Router = Router();
 
 // 1. GET ROUTES - Non-parameterized, fully-qualified paths first
+
+// Get assessments with optional variant filter (360, micro, or all)
 assessment360Router.get(
   "/",
   requireAuth,
   async (req: Request, res: Response) => {
     try {
-      // Get all 360 assessments
-      const assessments = await storage.get360Assessments();
+      // Support variant query param: ?variant=360, ?variant=micro, or ?variant=all
+      const variant = req.query.variant as "360" | "micro" | "all" | undefined;
+      const assessments = await storage.get360Assessments(variant);
       res.json({ success: true, data: assessments });
     } catch (error) {
-      console.error("Error getting 360 assessments:", error);
+      console.error("Error getting assessments:", error);
       res
         .status(500)
-        .json({ success: false, error: "Failed to retrieve 360 assessments" });
+        .json({ success: false, error: "Failed to retrieve assessments" });
+    }
+  },
+);
+
+// Get only micro assessments (SkillPulse)
+assessment360Router.get(
+  "/micro",
+  requireAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const assessments = await storage.get360Assessments("micro");
+      res.json({ success: true, data: assessments });
+    } catch (error) {
+      console.error("Error getting micro assessments:", error);
+      res
+        .status(500)
+        .json({ success: false, error: "Failed to retrieve micro assessments" });
     }
   },
 );
@@ -1656,50 +1676,69 @@ assessment360Router.get(
 );
 
 // 2. POST ROUTES - Non-parameterized, fully-qualified paths first
+// Unified assessment creation - supports both 360 and micro variants
 assessment360Router.post(
   "/",
   requireAuth,
   requireAdmin,
   async (req: Request, res: Response) => {
     try {
-      console.log("Creating 360 assessment:", req.body);
+      // Determine variant: 360 (default) or micro (SkillPulse)
+      const variant = req.body.assessmentVariant || "360";
+      const isMicro = variant === "micro";
+      
+      console.log(`Creating ${isMicro ? "micro (SkillPulse)" : "360"} assessment:`, req.body);
 
-      // Create Lominger competencies assessment
+      // Normalize questions to standard format (convert 'text' field to 'question')
+      let normalizedQuestions = [];
+      if (req.body.questions && Array.isArray(req.body.questions)) {
+        normalizedQuestions = req.body.questions.map((q: any, index: number) => ({
+          id: q.id !== undefined ? q.id : index,
+          question: q.question || q.text || "",
+          type: q.type || "likert-scale",
+          options: q.options || ["1", "2", "3", "4", "5"],
+          points: q.points || 1,
+          category: q.category || q.competency || "General",
+        }));
+      }
+
+      // Create unified assessment data - same structure for both variants
       const assessmentData = {
-        title: req.body.title || "360-Degree Lominger Competency Assessment",
-        description:
-          req.body.description ||
-          "A comprehensive 360-degree assessment based on Lominger competencies",
+        title: req.body.title || (isMicro ? "SkillPulse Assessment" : "360-Degree Competency Assessment"),
+        description: req.body.description || (isMicro 
+          ? "A focused micro assessment to evaluate specific skills"
+          : "A comprehensive 360-degree assessment based on competencies"),
         skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : [],
-        type: "360-assessment", // Changed from "360-feedback" to match our unified types
+        type: isMicro ? "micro-assessment" : "360-assessment",
         isActive: true,
-        is360Assessment: true,
-        maxRespondents: req.body.maxRespondents || 5,
+        is360Assessment: !isMicro, // true for 360, false for micro
+        assessmentVariant: variant as "360" | "micro" | "standard",
+        maxRespondents: isMicro ? 1 : (req.body.maxRespondents || 5), // Micro is self-only
         responseDeadline: req.body.responseDeadline
           ? new Date(req.body.responseDeadline)
           : null,
-        passingScore: 0, // Not applicable for 360 assessments
+        passingScore: 0, // Not applicable for 360/micro assessments
         duration: null, // Self-paced
-        questions: req.body.questions || [],
+        questions: normalizedQuestions,
         competencies: req.body.competencies || [],
-        anonymousResponses: req.body.anonymousResponses !== false, // Default to true
+        anonymousResponses: isMicro ? false : (req.body.anonymousResponses !== false),
         learningPathIds: Array.isArray(req.body.learningPathIds)
           ? req.body.learningPathIds
-          : [], // Support for unified assessment model
-        externalLink: req.body.externalLink || null, // Support for external assessments
+          : [],
+        externalLink: req.body.externalLink || null,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
 
-      // Create the assessment
+      // Create the assessment using the same storage method
       const assessment = await storage.create360Assessment(assessmentData);
 
       res.status(201).json({ success: true, data: assessment });
     } catch (error) {
-      console.error("Error creating 360 assessment:", error);
+      console.error("Error creating assessment:", error);
       res
         .status(400)
-        .json({ success: false, error: "Failed to create 360 assessment" });
+        .json({ success: false, error: "Failed to create assessment" });
     }
   },
 );

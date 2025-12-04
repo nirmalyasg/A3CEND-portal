@@ -4761,21 +4761,47 @@ GROUP BY u.id
     }
   }
 
-  // 360 Assessment Management
+  // 360/Micro Assessment Management - Unified creation for both variants
   async create360Assessment(
     assessment: Omit<Assessment, "id">,
   ): Promise<Assessment> {
-    // Set the assessment type to 360-feedback and mark it as a 360 assessment
+    // Determine variant and is360Assessment based on provided values
+    const variant = (assessment as any).assessmentVariant || (assessment.type === "micro-assessment" ? "micro" : "360");
+    const isMicro = variant === "micro" || assessment.type === "micro-assessment";
+    
     const data = {
       ...assessment,
-      type: "360-feedback",
-      is360Assessment: true,
+      type: assessment.type || (isMicro ? "micro-assessment" : "360-feedback"),
+      is360Assessment: isMicro ? false : (assessment.is360Assessment !== undefined ? assessment.is360Assessment : true),
+      assessmentVariant: variant,
     };
+    console.log(`[Storage] Creating assessment with variant: ${data.assessmentVariant}, type: ${data.type}, is360Assessment: ${data.is360Assessment}`);
     const [created] = await db.insert(assessments).values(data).returning();
     return created;
   }
 
-  async get360Assessments(): Promise<Assessment[]> {
+  async get360Assessments(variant?: "360" | "micro" | "all"): Promise<Assessment[]> {
+    // Get all assessments based on variant filter
+    if (variant === "micro") {
+      return db
+        .select()
+        .from(assessments)
+        .where(eq(assessments.type, "micro-assessment"))
+        .orderBy(desc(assessments.createdAt));
+    } else if (variant === "all") {
+      // Get both 360 and micro assessments
+      return db
+        .select()
+        .from(assessments)
+        .where(
+          or(
+            eq(assessments.is360Assessment, true),
+            eq(assessments.type, "micro-assessment")
+          )
+        )
+        .orderBy(desc(assessments.createdAt));
+    }
+    // Default: get 360 assessments only
     return db
       .select()
       .from(assessments)

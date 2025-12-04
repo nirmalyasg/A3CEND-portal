@@ -190,24 +190,18 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
     enabled: !!user?.id,
   });
 
-  // Get all standard assessments (admin only)
-  const { data: assessmentsResponse, isLoading: isLoadingAllAssessments } =
+  // Get all micro assessments from unified API (admin only)
+  // Using the new consolidated /api/assessments-360/micro endpoint
+  const { data: allMicroAssessments, isLoading: isLoadingMicroAssessments } =
     useQuery<{ success: boolean; data: Assessment[] }>({
-      queryKey: ["/api/assessments"],
+      queryKey: ["/api/assessments-360/micro"],
       enabled: isAllowed,
     });
 
-  // Extract assessments data from response
-  const allAssessments = assessmentsResponse?.success
-    ? assessmentsResponse.data?.filter(a=>a?.assessment?.type==='micro-assessment')
+  // Extract micro assessments directly from the correct data source
+  const allAssessments = allMicroAssessments?.success
+    ? allMicroAssessments.data || []
     : [];
-console.log("assessmentsResponse",assessmentsResponse)
-  // Get all 360 assessments (admin only)
-  const { data: all360Assessments, isLoading: isLoading360Assessments } =
-    useQuery<{ success: boolean; data: Assessment[] }>({
-      queryKey: ["/api/assessments-360"],
-      enabled: isAllowed,
-    });
 
   // Add query for skills and learning paths (for admin only)
   const { data: skills } = useQuery<Skill[]>({
@@ -263,17 +257,24 @@ console.log("assessmentsResponse",assessmentsResponse)
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      console.log("Submitting assessment data:", data);
-      return await apiRequest("/api/assessments", {
+      console.log("Submitting micro assessment data:", data);
+      // Use the unified 360/micro API endpoint with micro variant
+      return await apiRequest("/api/assessments-360", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          assessmentVariant: "micro",
+          type: "micro-assessment",
+        }),
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/assessments-360"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/assessments-360/micro"] });
       setOpen(false);
       form.reset();
-      toast({ title: "Assessment created successfully" });
+      toast({ title: "SkillPulse assessment created successfully" });
     },
     onError: (error: Error) => {
       console.error("Assessment creation error:", error);
@@ -286,11 +287,13 @@ console.log("assessmentsResponse",assessmentsResponse)
   });
 
   const onSubmit = (data: any) => {
-    // Ensure numerical fields are properly parsed
+    // Format data for micro assessment creation
     const formattedData = {
-      ...data,
-      duration: parseInt(data.duration, 10),
-      passingScore: parseInt(data.passingScore, 10),
+      title: data.title,
+      description: data.description,
+      skillIds: data.skillIds || [],
+      learningPathIds: data.learningPathIds || [],
+      questions: data.questions || [],
     };
     console.log("Form submitted with data:", formattedData);
     createMutation.mutate(formattedData);

@@ -338,6 +338,7 @@ export const assessments = pgTable("assessments", {
   responseDeadline: timestamp("response_deadline"),
   learningPathIds: integer("learning_path_ids").array().notNull().default([]),
   externalLink: text("external_link"),
+  assessmentVariant: text("assessment_variant").$type<"360" | "micro" | "standard">().default("standard"),
 });
 
 // Micro Assessment Tables
