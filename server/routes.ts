@@ -2971,6 +2971,33 @@ Select 8-12 total components that create a comprehensive learning journey with m
     }
   });
 
+  // Get user's assessment assignments (standard assessments, not 360)
+  app.get("/api/assessment-assignments", async (req, res) => {
+    try {
+      if (!req.isAuthenticated() || !req.user?.id) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      const userId = req.user.id;
+      const assignments = await storage.getUserAssessmentAssignments(userId);
+      
+      res.json({
+        success: true,
+        data: assignments || [],
+      });
+    } catch (error) {
+      console.error("Error fetching assessment assignments:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch assessment assignments",
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
   app.patch("/api/assessments/:id", async (req, res) => {
     try {
       // Check if the user is an admin

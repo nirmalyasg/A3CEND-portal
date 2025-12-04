@@ -4865,13 +4865,23 @@ GROUP BY u.id
         return undefined;
       }
 
+      // Helper to count questions for both regular and micro-assessment formats
+      const getQuestionCount = (questions: any): number => {
+        if (!questions) return 0;
+        if (Array.isArray(questions)) return questions.length;
+        if (typeof questions === 'object' && Array.isArray(questions.questions)) {
+          return questions.questions.length;
+        }
+        return 0;
+      };
+      
       console.log(
         `[Storage] Found assignment: ${JSON.stringify({
           id: assignment.id,
           assessmentId: assignment.assessmentId,
           status: assignment.status,
           hasAssessment: !!assignment.assessment,
-          hasQuestions: assignment.assessment?.questions?.length || 0,
+          hasQuestions: getQuestionCount(assignment.assessment?.questions),
         })}`,
       );
 
@@ -6467,25 +6477,41 @@ GROUP BY u.id
       const allQuestionIds = new Set<number>();
 
       // Pre-populate all questions from the assessment to ensure we include every question
-      if (
-        assignment.assessment &&
-        assignment.assessment.questions &&
-        Array.isArray(assignment.assessment.questions)
-      ) {
-        const assessmentQuestions = assignment.assessment.questions;
+      // Handle both regular array format and micro-assessment nested format { questions: [...] }
+      let assessmentQuestions: any[] = [];
+      
+      if (assignment.assessment && assignment.assessment.questions) {
+        const questionsData = assignment.assessment.questions;
+        
+        if (Array.isArray(questionsData)) {
+          // Regular array format
+          assessmentQuestions = questionsData;
+          console.log(`[Storage] Found ${assessmentQuestions.length} questions in array format`);
+        } else if (typeof questionsData === 'object' && Array.isArray((questionsData as any).questions)) {
+          // Micro-assessment nested format: { questions: [...] }
+          assessmentQuestions = (questionsData as any).questions;
+          console.log(`[Storage] Found ${assessmentQuestions.length} questions in micro-assessment nested format`);
+        }
+      }
+      
+      if (assessmentQuestions.length > 0) {
         console.log(
           `[Storage] Pre-populating all ${assessmentQuestions.length} questions from assessment`,
         );
 
-        for (const question of assessmentQuestions) {
-          const questionId = question.id;
+        for (let idx = 0; idx < assessmentQuestions.length; idx++) {
+          const question = assessmentQuestions[idx];
+          // Use question.id if available, otherwise use index as ID
+          const questionId = question.id !== undefined ? question.id : idx;
           const category =
             question.category || (question as any).competency || "General";
+          // Handle both 'question' and 'text' fields (micro-assessments use 'text')
+          const questionText = question.question || question.text || "";
 
           // Add to question details with default values
           questionDetails.push({
             questionId,
-            question: question.question || "",
+            question: questionText,
             category,
             selfRating: undefined,
             averageRating: 0,

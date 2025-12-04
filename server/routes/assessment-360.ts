@@ -625,12 +625,26 @@ assessment360Router.get(
           .json({ success: false, error: "Assessment details not found" });
       }
 
+      // Helper to count questions for both regular and micro-assessment formats
+      const getQuestionCount = (questions: any): number => {
+        if (!questions) return 0;
+        // Regular array format
+        if (Array.isArray(questions)) return questions.length;
+        // Micro-assessment nested format: { questions: [...] }
+        if (typeof questions === 'object' && Array.isArray(questions.questions)) {
+          return questions.questions.length;
+        }
+        return 0;
+      };
+
+      const questionCount = getQuestionCount(assignment.assessment.questions);
+      
       console.log(
         `[360 Router] Returning assessment details: ${JSON.stringify({
           id: assignment.assessment.id,
           title: assignment.assessment.title,
           type: assignment.assessment.type,
-          questionCount: assignment.assessment.questions?.length || 0,
+          questionCount: questionCount,
         })}`,
       );
 
