@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -14,6 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useAvatarSession } from "@/contexts/AvatarSessionContext";
+import { Loader2, CheckCircle2, Sparkles } from "lucide-react";
 
 interface Scenario {
   id: string;
@@ -21,6 +23,8 @@ interface Scenario {
   description: string;
   context: string;
   difficulty: string;
+  avatarRole?: string;
+  instructions?: string;
 }
 // const personas = [
 //   "Supportive but firm",
@@ -58,6 +62,8 @@ export default function PreSessionPage() {
   const [selectedTone, setSelectedTone] = useState<string | null>(
     searchParams.get("tone") || null,
   );
+
+  const avatarSession = useAvatarSession();
   async function fetchPersonas(): Promise<Persona[]> {
     const res = await fetch("/api/avatar/personas");
     const result = await res.json();
@@ -107,6 +113,62 @@ export default function PreSessionPage() {
       fetchScenario();
     }
   }, [scenarioId]);
+
+  const buildKnowledgeBase = () => {
+    if (!scenario) return "";
+    return `
+Context: ${scenario?.context || "Not specified"}
+Description: ${scenario?.description || "Not specified"}
+Instructions: ${scenario?.instructions || "Not specified"}
+${scenario?.avatarRole ? `Role: ${scenario.avatarRole}` : ""}.
+${selectedPersona ? `Persona: ${selectedPersona}` : "Helpful virtual assistant"}
+${selectedTone ? `Tone: ${selectedTone}` : "Neutral"}
+
+Please be conversational, helpful, and stay in character based on the provided context.
+    `.trim();
+  };
+
+  const prevConfigRef = useRef<{ persona: string | null; tone: string | null }>({ persona: null, tone: null });
+
+  useEffect(() => {
+    if (
+      scenario &&
+      avatarId &&
+      avatarSession &&
+      selection === "/avatar/practice/session"
+    ) {
+      const knowledgeBase = buildKnowledgeBase();
+      const configChanged = 
+        prevConfigRef.current.persona !== selectedPersona || 
+        prevConfigRef.current.tone !== selectedTone;
+      
+      if (configChanged && (avatarSession.preWarmedSession?.isReady || avatarSession.isWarming)) {
+        console.log("Config changed, restarting warming with new persona/tone");
+        prevConfigRef.current = { persona: selectedPersona, tone: selectedTone };
+        avatarSession.restartWarming({
+          avatarId: avatarId,
+          knowledgeBase: knowledgeBase,
+          language: "en",
+        });
+      } else if (!avatarSession.preWarmedSession?.isReady && !avatarSession.isWarming) {
+        console.log("Pre-warming avatar session for:", avatarId);
+        prevConfigRef.current = { persona: selectedPersona, tone: selectedTone };
+        avatarSession.startWarming({
+          avatarId: avatarId,
+          knowledgeBase: knowledgeBase,
+          language: "en",
+        });
+      }
+    }
+  }, [scenario, avatarId, avatarSession, selection, selectedPersona, selectedTone]);
+
+  useEffect(() => {
+    return () => {
+      if (avatarSession && !avatarSession.preWarmedSession?.isReady) {
+        avatarSession.cancelWarming();
+      }
+    };
+  }, []);
 
   const startSession = () => {
     navigate(
@@ -388,6 +450,30 @@ export default function PreSessionPage() {
                 >
                   Start Practice Session →
                 </Button>
+
+                {avatarSession && selection === "/avatar/practice/session" && (
+                  <div className="mt-4 flex items-center justify-center gap-2 text-sm">
+                    {avatarSession.isWarming ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                        <span className="text-gray-600">{avatarSession.warmingStatus}</span>
+                        <span className="text-gray-400">({avatarSession.warmingProgress}%)</span>
+                      </>
+                    ) : avatarSession.preWarmedSession?.isReady ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-green-500" />
+                        <span className="text-green-600">AI assistant ready - instant start!</span>
+                      </>
+                    ) : avatarSession.warmingStatus ? (
+                      <span className="text-amber-600">{avatarSession.warmingStatus}</span>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 text-blue-400" />
+                        <span className="text-gray-500">AI assistant will be prepared when you start</span>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>

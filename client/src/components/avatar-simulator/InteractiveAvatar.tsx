@@ -26,6 +26,7 @@ import InteractiveAvatarTextInput from "./InteractiveAvatarTextInput";
 import { useRouter } from "wouter";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
+import { useAvatarSession } from "@/contexts/AvatarSessionContext";
 
 // import {avatarData} from "../../pages/avatar-simulator/practice/avatar-select/page"
 // Enhanced function to generate a unique ID based on timestamp and random characters
@@ -82,6 +83,7 @@ export default function InteractiveAvatar({
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
 
   const { user } = useAuth();
+  const avatarSession = useAvatarSession();
   const [searchParams] = useSearchParams();
   // Transcript state
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
@@ -1393,35 +1395,96 @@ export default function InteractiveAvatar({
       setIsLoadingSession(true);
       setUploadStatus("Initializing session..."); // Clear any previous status
 
-      const token = await fetchAccessToken();
-      if (!token) {
-        console.error("No token received from fetchAccessToken");
-        setUploadStatus("Error: Failed to get access token");
-        throw new Error("Failed to get access token");
+      // Build expected knowledgeBase first for pre-warmed session validation
+      const persona = searchParams.get("persona");
+      const tone = searchParams.get("tone");
+      let expectedKnowledgeBase = "";
+      if (scenario?.context || scenario?.instructions || scenario?.description) {
+        expectedKnowledgeBase = `
+Context: ${scenario?.context || "Not specified"}
+Description: ${scenario?.description || "Not specified"}
+Instructions: ${scenario?.instructions || "Not specified"}
+${scenario?.avatarRole ? `Role: ${scenario.avatarRole}` : ""}.
+${persona? `Persona: ${persona}` : "Helpful virtual assistant"}
+${tone? `Tone: ${tone}` : "Neutral"}
+
+Please be conversational, helpful, and stay in character based on the provided context.
+        `.trim();
       }
-      console.log("Access token received successfully");
 
-      console.log(`Starting session with token length: ${token.length}`);
+      // Check for pre-warmed session first (optional optimization)
+      const preWarmedSession = avatarSession?.consumePreWarmedSession(expectedKnowledgeBase);
+      let usingPreWarmedSession = false;
+      
+      if (preWarmedSession && preWarmedSession.isReady && preWarmedSession.avatarId === avatarId) {
+        console.log("Using pre-warmed session! Skipping token fetch and session creation.");
+        setUploadStatus("Using pre-warmed session...");
+        usingPreWarmedSession = true;
+        
+        // Use the pre-warmed avatar instance
+        avatar.current = preWarmedSession.avatar;
+        
+        // Set the stream if available
+        if (preWarmedSession.stream) {
+          setStream(preWarmedSession.stream);
+        }
+        
+        // Set session data
+        if (preWarmedSession.sessionData) {
+          sessionIdRef.current = preWarmedSession.sessionData.session_id;
+          setData(preWarmedSession.sessionData);
+          setSessionStatus("started");
+        }
+        
+        // Add event listeners for the pre-warmed avatar
+        avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
+          setStream(event.detail);
+          console.log("Stream is ready (pre-warmed)");
+        });
 
-      // Initialize avatar with required configuration
-      avatar.current = new StreamingAvatar({
-        token: token,
-        config: {
-          enableLog: true,
-          videoContainerId: "avatarVideo", // Make sure this ID matches your video element
-        },
-      });
+        avatar.current.on(StreamingEvents.ERROR, (error) => {
+          console.log(`Stream error: ${error.message}`);
+          setUploadStatus(`Error: ${error.message}`);
+        });
+        
+        // Continue to set up the rest of the session (event handlers, voice chat, etc.)
+        // The code below will handle this
+      } else {
+        // Fall back to normal session initialization
+        if (preWarmedSession) {
+          console.log("Pre-warmed session not usable (avatar mismatch or not ready), falling back to normal initialization");
+        }
 
-      // Add core event listeners before creating session
-      avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
-        setStream(event.detail);
-        console.log("Stream is ready");
-      });
+        const token = await fetchAccessToken();
+        if (!token) {
+          console.error("No token received from fetchAccessToken");
+          setUploadStatus("Error: Failed to get access token");
+          throw new Error("Failed to get access token");
+        }
+        console.log("Access token received successfully");
 
-      avatar.current.on(StreamingEvents.ERROR, (error) => {
-        console.log(`Stream error: ${error.message}`);
-        setUploadStatus(`Error: ${error.message}`);
-      });
+        console.log(`Starting session with token length: ${token.length}`);
+
+        // Initialize avatar with required configuration
+        avatar.current = new StreamingAvatar({
+          token: token,
+          config: {
+            enableLog: true,
+            videoContainerId: "avatarVideo", // Make sure this ID matches your video element
+          },
+        });
+
+        // Add core event listeners before creating session
+        avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
+          setStream(event.detail);
+          console.log("Stream is ready");
+        });
+
+        avatar.current.on(StreamingEvents.ERROR, (error) => {
+          console.log(`Stream error: ${error.message}`);
+          setUploadStatus(`Error: ${error.message}`);
+        });
+      }
 
       // Reset state
       setTranscript([]);
@@ -1979,32 +2042,36 @@ export default function InteractiveAvatar({
         console.log("No context, description or instructions provided");
       }
 
-      // Start avatar session with default fallbacks
-      const defaultAvatarId = "Monica_greeting_public";
-      const defaultKnowledgeId = "default";
+      // Start avatar session with default fallbacks (skip if using pre-warmed session)
+      if (!usingPreWarmedSession) {
+        const defaultAvatarId = "Monica_greeting_public";
+        const defaultKnowledgeId = "default";
 
-      const res = await avatar.current.createStartAvatar({
-        quality: AvatarQuality.Low,
-        avatarName: avatarId || defaultAvatarId,
-        knowledgeId: knowledgeId || defaultKnowledgeId,
-        knowledgeBase: knowledgeBase, // Pass the knowledge base with context/instructions
-        voice: {
-          rate: 1.0,
-          emotion: VoiceEmotion.NEUTRAL,
-        },
-        language: language,
-        disableIdleTimeout: true,
-      });
+        const res = await avatar.current.createStartAvatar({
+          quality: AvatarQuality.Low,
+          avatarName: avatarId || defaultAvatarId,
+          knowledgeId: knowledgeId || defaultKnowledgeId,
+          knowledgeBase: knowledgeBase, // Pass the knowledge base with context/instructions
+          voice: {
+            rate: 1.0,
+            emotion: VoiceEmotion.NEUTRAL,
+          },
+          language: language,
+          disableIdleTimeout: true,
+        });
 
-      sessionIdRef.current = res?.session_id;
-      // Log session details for debugging
-      console.log("Session started with:", {
-        avatarId: avatarId || defaultAvatarId,
-        knowledgeId: knowledgeId || defaultKnowledgeId,
-        sessionId: sessionIdRef.current,
-      });
-      setData(res);
-      setSessionStatus("started");
+        sessionIdRef.current = res?.session_id;
+        // Log session details for debugging
+        console.log("Session started with:", {
+          avatarId: avatarId || defaultAvatarId,
+          knowledgeId: knowledgeId || defaultKnowledgeId,
+          sessionId: sessionIdRef.current,
+        });
+        setData(res);
+        setSessionStatus("started");
+      } else {
+        console.log("Skipping createStartAvatar - using pre-warmed session");
+      }
 
       // Start speech recognition
       setupSpeechRecognition();

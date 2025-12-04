@@ -13,6 +13,7 @@ import { StrictMode, Suspense } from "react";
 import React from "react";
 import { Loader2 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AvatarSessionProvider } from "@/contexts/AvatarSessionContext";
 
 // Loader component for suspense fallback
 const LoadingFallback = () => (
@@ -1373,7 +1374,9 @@ function AppRoutes() {
         path="/avatar/practice/pre-session"
         element={
           <ProtectedRoute>
-            <PreSessionPage />
+            <AvatarSessionProvider>
+              <PreSessionPage />
+            </AvatarSessionProvider>
           </ProtectedRoute>
         }
       />
@@ -1381,7 +1384,9 @@ function AppRoutes() {
         path="/avatar/practice/session"
         element={
           <ProtectedRoute>
-            <SessionPage />
+            <AvatarSessionProvider>
+              <SessionPage />
+            </AvatarSessionProvider>
           </ProtectedRoute>
         }
       />
