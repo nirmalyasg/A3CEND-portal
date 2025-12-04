@@ -1396,8 +1396,8 @@ export default function InteractiveAvatar({
       setUploadStatus("Initializing session..."); // Clear any previous status
 
       // Build expected knowledgeBase first for pre-warmed session validation
-      const persona = searchParams.get("persona");
-      const tone = searchParams.get("tone");
+      const expectedPersona = searchParams.get("persona");
+      const expectedTone = searchParams.get("tone");
       let expectedKnowledgeBase = "";
       if (scenario?.context || scenario?.instructions || scenario?.description) {
         expectedKnowledgeBase = `
@@ -1405,8 +1405,8 @@ Context: ${scenario?.context || "Not specified"}
 Description: ${scenario?.description || "Not specified"}
 Instructions: ${scenario?.instructions || "Not specified"}
 ${scenario?.avatarRole ? `Role: ${scenario.avatarRole}` : ""}.
-${persona? `Persona: ${persona}` : "Helpful virtual assistant"}
-${tone? `Tone: ${tone}` : "Neutral"}
+${expectedPersona ? `Persona: ${expectedPersona}` : "Helpful virtual assistant"}
+${expectedTone ? `Tone: ${expectedTone}` : "Neutral"}
 
 Please be conversational, helpful, and stay in character based on the provided context.
         `.trim();
