@@ -42,6 +42,7 @@ import {
   Receipt,
   Medal,
   Library,
+  ExternalLink,
 } from "lucide-react";
 import {
   Avatar,
@@ -676,22 +677,28 @@ const getEnhancedNavigationConfig = (user: any) => {
       description: "Evaluate your skills",
       items: [
         {
-          to: "/my-assessments",
-          label: "My Assessments",
-          icon: Award,
-          description: "View your assessment history",
+          to: "/360-assessments",
+          label: "360 Degree",
+          icon: Users2,
+          description: "360 degree feedback assessments",
         },
         {
-          to: "/assessment-analysis",
-          label: "Reports and Analysis",
-          icon: BarChart2,
-          description: "Detailed performance insights",
+          to: "/external-assessments",
+          label: "External Assessments",
+          icon: ExternalLink,
+          description: "16Personalities, Big5 and more",
         },
         {
           to: "/micro-assessments",
           label: "SkillPulse",
           icon: Medal,
-          description: "View your SkillPulse history",
+          description: "Quick skill pulse checks",
+        },
+        {
+          to: "/assessment-analysis",
+          label: "Reports",
+          icon: BarChart2,
+          description: "View assessment reports",
         },
       ],
     },
