@@ -73,6 +73,8 @@ import LearningPathComponentDetails from "@/pages/LearningPathComponentDetails";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
 import MicroAssessmentsPage from "@/pages/micro-assessments-page";
+import ThreeSixtyAssessmentsPage from "@/pages/360-assessments-page";
+import ExternalAssessmentsPage from "@/pages/external-assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching/index";
 import CoachingCoachesPage from "@/pages/coaching-coaches-page";
@@ -389,6 +391,22 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <MicroAssessmentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/360-assessments"
+        element={
+          <ProtectedRoute>
+            <ThreeSixtyAssessmentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/external-assessments"
+        element={
+          <ProtectedRoute>
+            <ExternalAssessmentsPage />
           </ProtectedRoute>
         }
       />

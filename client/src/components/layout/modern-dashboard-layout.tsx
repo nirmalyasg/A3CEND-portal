@@ -1019,7 +1019,9 @@ export default function ModernDashboardLayout({
     // Handle other route patterns
     if (
       pathname.startsWith("/my-assessments") ||
-      pathname.startsWith("/assessment-analysis")
+      pathname.startsWith("/assessment-analysis") ||
+      pathname.startsWith("/360-assessments") ||
+      pathname.startsWith("/external-assessments")
     ) {
       return "assessments";
     }
