@@ -132,10 +132,307 @@ function getStatusBadge(status: string) {
   }
 }
 
-// Format date helper
+// Format date helper with M/D/YYYY format
 function formatDate(dateString: string | null) {
-  if (!dateString) return "N/A";
-  return new Date(dateString).toLocaleDateString();
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+}
+
+// New refined My Assessments Section component
+interface MyAssessmentsSectionProps {
+  assessmentAssignments: { success: boolean; data: AssessmentAssignment[] } | undefined;
+  standardAssignments: { success: boolean; data: AssessmentAssignment[] } | undefined;
+  userComponents: {
+    success: boolean;
+    courses: { id: number; title: string; description: string }[];
+    assessments: { id: number; title: string; description: string; type: string }[];
+    webinars: { id: number; title: string; description: string }[];
+    coachingTopics: any[];
+  } | undefined;
+  isLoading: boolean;
+  statusFilter: string;
+  setStatusFilter: (filter: string) => void;
+  navigate: (path: string) => void;
+  coachId?: number;
+}
+
+function MyAssessmentsSection({
+  assessmentAssignments,
+  standardAssignments,
+  userComponents,
+  isLoading,
+  statusFilter,
+  setStatusFilter,
+  navigate,
+  coachId,
+}: MyAssessmentsSectionProps) {
+  // Combine all assessments for counting
+  const allAssignments = [
+    ...(assessmentAssignments?.data || []),
+    ...(standardAssignments?.data?.filter(a => a.assessment?.type !== "micro-assessment") || []),
+  ];
+
+  // Count assessments by status
+  const counts = {
+    all: allAssignments.length,
+    pending: allAssignments.filter(a => a.status === "pending").length,
+    in_progress: allAssignments.filter(a => a.status === "in_progress").length,
+    completed: allAssignments.filter(a => a.status === "completed").length,
+  };
+
+  // Filter assignments based on status filter
+  const filterAssignment = (assignment: AssessmentAssignment) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "pending") return assignment.status === "pending";
+    if (statusFilter === "in_progress") return assignment.status === "in_progress";
+    if (statusFilter === "completed") return assignment.status === "completed";
+    return true;
+  };
+
+  // Get action button based on status
+  const getActionButton = (assignment: AssessmentAssignment) => {
+    const isExternal = assignment.assessment?.type === "external";
+    const externalLink = assignment.assessment?.externalLink;
+
+    if (assignment.status === "completed") {
+      return (
+        <Button
+          size="sm"
+          className="bg-[#F97316] hover:bg-[#EA580C] text-white rounded-full px-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (isExternal && externalLink) {
+              window.open(externalLink, "_blank");
+            } else {
+              navigate(`/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`);
+            }
+          }}
+          data-testid={`button-view-results-${assignment.id}`}
+        >
+          View Results
+        </Button>
+      );
+    }
+
+    if (assignment.status === "in_progress") {
+      return (
+        <Button
+          size="sm"
+          className="bg-[#F97316] hover:bg-[#EA580C] text-white rounded-full px-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (isExternal && externalLink) {
+              window.open(externalLink, "_blank");
+            } else {
+              navigate(`/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`);
+            }
+          }}
+          data-testid={`button-continue-${assignment.id}`}
+        >
+          Continue
+        </Button>
+      );
+    }
+
+    return (
+      <Button
+        size="sm"
+        className="bg-[#F97316] hover:bg-[#EA580C] text-white rounded-full px-4"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (isExternal && externalLink) {
+            window.open(externalLink, "_blank");
+          } else {
+            navigate(`/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`);
+          }
+        }}
+        data-testid={`button-start-${assignment.id}`}
+      >
+        Start
+      </Button>
+    );
+  };
+
+  // Render assessment row
+  const renderAssessmentRow = (assignment: AssessmentAssignment, key: string) => {
+    const isExternal = assignment.assessment?.type === "external";
+
+    return (
+      <div
+        key={key}
+        className="bg-white rounded-lg border border-gray-100 p-5 hover:shadow-md transition-shadow cursor-pointer"
+        onClick={() => {
+          if (!(isExternal && assignment.assessment?.externalLink)) {
+            navigate(`/assessment-assignments/${assignment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`);
+          }
+        }}
+        data-testid={`card-assessment-${assignment.id}`}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="font-semibold text-gray-900 text-base">
+                {assignment.assessment?.title || "Untitled Assessment"}
+              </h3>
+              {isExternal && (
+                <Badge className="bg-teal-100 text-teal-700 hover:bg-teal-100 border-0 text-xs px-2 py-0.5 flex items-center gap-1">
+                  <ExternalLink className="h-3 w-3" />
+                  External
+                </Badge>
+              )}
+            </div>
+            <p className="text-gray-500 text-sm line-clamp-2">
+              {assignment.assessment?.description || "No description available"}
+            </p>
+          </div>
+          <div className="flex items-center gap-6 shrink-0">
+            <div className="text-center min-w-[80px]">
+              <div className="text-xs text-gray-400 mb-1">Status</div>
+              {getStatusBadge(assignment.status)}
+            </div>
+            <div className="text-center min-w-[80px]">
+              <div className="text-xs text-gray-400 mb-1">Assigned On</div>
+              <div className="text-sm text-gray-600">{formatDate(assignment.createdAt)}</div>
+            </div>
+            {assignment.expiresAt && (
+              <div className="text-center min-w-[80px]">
+                <div className="text-xs text-gray-400 mb-1">Due Date</div>
+                <div className="text-sm text-gray-600">{formatDate(assignment.expiresAt)}</div>
+              </div>
+            )}
+            {getActionButton(assignment)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header with filter tabs */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-gray-900">My Assessments</h2>
+          <p className="text-gray-500 text-sm mt-1">View and complete your assigned assessments</p>
+        </div>
+        <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
+          <button
+            onClick={() => setStatusFilter("all")}
+            className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              statusFilter === "all"
+                ? "bg-white text-gray-900 shadow-sm"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+            data-testid="tab-all-assessments"
+          >
+            All ({counts.all})
+          </button>
+          <button
+            onClick={() => setStatusFilter("pending")}
+            className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              statusFilter === "pending"
+                ? "bg-white text-gray-900 shadow-sm"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+            data-testid="tab-pending-assessments"
+          >
+            Pending ({counts.pending})
+          </button>
+          <button
+            onClick={() => setStatusFilter("in_progress")}
+            className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              statusFilter === "in_progress"
+                ? "bg-white text-gray-900 shadow-sm"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+            data-testid="tab-in-progress-assessments"
+          >
+            In Progress ({counts.in_progress})
+          </button>
+          <button
+            onClick={() => setStatusFilter("completed")}
+            className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              statusFilter === "completed"
+                ? "bg-white text-gray-900 shadow-sm"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+            data-testid="tab-completed-assessments"
+          >
+            Completed ({counts.completed})
+          </button>
+        </div>
+      </div>
+
+      {/* Assessment list */}
+      <div className="space-y-3">
+        {/* 360 Assessments */}
+        {assessmentAssignments?.data
+          ?.filter(filterAssignment)
+          .map((assignment) => renderAssessmentRow(assignment, `360-${assignment.id}`))}
+
+        {/* Standard Assessments */}
+        {standardAssignments?.data
+          ?.filter((a) => a.assessment?.type !== "micro-assessment")
+          .filter(filterAssignment)
+          .map((assignment) => renderAssessmentRow(assignment, `standard-${assignment.id}`))}
+
+        {/* Learning path assessments */}
+        {userComponents?.success &&
+          userComponents.assessments?.map((assessment) => {
+            const pseudoAssignment: AssessmentAssignment = {
+              id: assessment.id,
+              assessmentId: assessment.id,
+              assignedToUserId: 0,
+              assignedByUserId: 0,
+              status: "pending",
+              completedAt: null,
+              expiresAt: null,
+              createdAt: null,
+              assessment: {
+                id: assessment.id,
+                title: assessment.title,
+                description: assessment.description,
+                type: assessment.type,
+              } as Assessment,
+            };
+            if (!filterAssignment(pseudoAssignment)) return null;
+            return renderAssessmentRow(pseudoAssignment, `lp-${assessment.id}`);
+          })}
+
+        {/* Empty state */}
+        {counts.all === 0 && (
+          <div className="text-center py-12 bg-white rounded-lg border border-gray-100">
+            <ClipboardList className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No assessments found</h3>
+            <p className="text-gray-500 max-w-md mx-auto">
+              You don't have any assessments assigned at the moment. Check back later.
+            </p>
+          </div>
+        )}
+
+        {/* Empty filtered state */}
+        {counts.all > 0 && 
+          allAssignments.filter(filterAssignment).length === 0 && (
+          <div className="text-center py-12 bg-white rounded-lg border border-gray-100">
+            <ClipboardList className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No matching assessments</h3>
+            <p className="text-gray-500 max-w-md mx-auto">
+              No assessments match the selected filter. Try a different filter.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function AssessmentsPage() {
@@ -873,10 +1170,21 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
         )}
         {/* "Assigned Assessments" tab - Available to all users */}
         {activeTab === "assigned" && !isAllowed && (
+          <MyAssessmentsSection
+            assessmentAssignments={assessmentAssignments}
+            standardAssignments={standardAssignments}
+            userComponents={userComponents}
+            isLoading={isLoadingAssignments || isLoadingStandardAssignments || isLoadingComponents}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            navigate={navigate}
+            coachId={coachId}
+          />
+        )}
+        {/* Legacy grid layout - hidden */}
+        {activeTab === "assigned_legacy" && !isAllowed && (
           <div className="mt-6">
             <div className="flex justify-between mb-4">
-              {/* <h2 className="text-xl font-semibold">Your Assessments</h2> */}
-             
               <Select
                 value={assessmentTypeFilter}
                 onValueChange={setAssessmentTypeFilter}
@@ -886,7 +1194,6 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                   <SelectValue placeholder="Filter by type" />
                 </SelectTrigger>
                 <SelectContent className="capitalize">
-                  {/* "All" option */}
                   <SelectItem value="all">All</SelectItem>
                   {ASSESSMENT_TYPES.map((type) => (
                     <SelectItem key={type} value={type} className="capitalize">
@@ -969,7 +1276,6 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                         key={`360-${assignment.id}`}
                         className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                         onClick={() => {
-                          // Only navigate if not external, otherwise let the button handle it
                           if (
                             !(
                               assignment.assessment?.type === "external" &&
@@ -1045,9 +1351,8 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     .filter(
                       (assignment) =>
                         assignment.assessment?.type !== "micro-assessment",
-                    ) // First exclude micro-assessments
+                    )
                     .filter((assignment) => {
-                      // Then filter by status
                       if (
                         assessmentTypeFilter &&
                         assessmentTypeFilter !== "all"
