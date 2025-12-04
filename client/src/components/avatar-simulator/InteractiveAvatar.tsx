@@ -27,6 +27,7 @@ import { useRouter } from "wouter";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
 import { useAvatarSession } from "@/contexts/AvatarSessionContext";
+import AvatarLoadingOverlay from "./AvatarLoadingOverlay";
 
 // import {avatarData} from "../../pages/avatar-simulator/practice/avatar-select/page"
 // Enhanced function to generate a unique ID based on timestamp and random characters
@@ -2407,6 +2408,8 @@ Please be conversational, helpful, and stay in character based on the provided c
     transcriptRef.current = transcript;
   }, [transcript]);
 
+  const isShowingLoadingOverlay = !stream && (isLoadingSession || sessionInitialized) && sessionStatus !== "ended";
+  
   console.log("selectedAvatar", selectedAvatar);
   return (
     <div className="w-full h-screen bg-gray-50">
@@ -2414,7 +2417,15 @@ Please be conversational, helpful, and stay in character based on the provided c
         {/* Main Video Card - Left Side */}
         <div className="w-full">
           <Card className="h-full shadow-lg">
-            <CardContent className="h-full flex flex-col justify-center items-center bg-white p-0">
+            <CardContent className="h-full flex flex-col justify-center items-center bg-white p-0 relative overflow-hidden">
+              <AvatarLoadingOverlay
+                isLoading={isShowingLoadingOverlay}
+                avatarName={selectedAvatar?.name}
+                status={uploadStatus}
+                onCancel={() => {
+                  window.location.href = "/avatar/practice";
+                }}
+              />
               {stream ? (
                 <div className="h-full w-full relative bg-white">
                   <video
