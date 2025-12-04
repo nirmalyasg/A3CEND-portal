@@ -200,6 +200,63 @@ avatarSimulator.post("/end-sessions", async (req, res) => {
   }
 });
 
+// Keep-alive endpoint per HeyGen best practices
+// Call this to reset the idle timer for an active session
+avatarSimulator.post("/keep-alive", async (req, res) => {
+  const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY;
+  if (!HEYGEN_API_KEY) {
+    console.error("API key is missing from .env file");
+    return res.status(500).json({ success: false, error: "HeyGen API key is missing" });
+  }
+
+  const { session_id } = req.body;
+  if (!session_id) {
+    return res.status(400).json({ success: false, error: "session_id is required" });
+  }
+
+  console.log(`Keep-alive request for session: ${session_id}`);
+
+  try {
+    const response = await fetch(
+      "https://api.heygen.com/v1/streaming.keep_alive",
+      {
+        method: "POST",
+        headers: {
+          "x-api-key": HEYGEN_API_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ session_id }),
+      },
+    );
+
+    const contentType = response.headers.get("content-type");
+    if (!contentType || !contentType.includes("application/json")) {
+      const textResponse = await response.text();
+      console.log("Keep-alive non-JSON response:", textResponse.substring(0, 200));
+      return res.json({ success: false, message: "Keep-alive endpoint unavailable" });
+    }
+
+    const data = await response.json();
+    console.log("Keep-alive response:", data);
+
+    if (response.ok) {
+      return res.json({ success: true, message: "Session kept alive", data });
+    } else {
+      return res.status(response.status).json({ 
+        success: false, 
+        error: data.message || "Keep-alive failed",
+        data 
+      });
+    }
+  } catch (error: any) {
+    console.error("Error in keep-alive:", error);
+    return res.status(500).json({ 
+      success: false, 
+      error: error.message || "Keep-alive request failed" 
+    });
+  }
+});
+
 avatarSimulator.post("/save-scenario", async (req, res) => {
   try {
     const scenario = req.body;

@@ -1,0 +1,176 @@
+Open Sessions Consuming Credits
+API credits can be drained by sessions that remain in a "connecting," "connected," or "closing" state. To resolve this:
+
+Review your session IDs to see if any are in any of these states
+
+Manually close these sessions using this link
+
+ 
+
+Missing Session Timeout Logic
+If you've disabled our default two-minute session timeout (disableIdleTimeout: true), you must implement your own timeout logic. Without it, inactive sessions may stay open indefinitely, consuming credits.
+​
+If you want to disable the idle timeout and use custom session management, only frontend logic will be insufficient for this, you could follow a system flow like this:
+​
+
+Basically, you can send the userId and session_id when starting a session and check if the user is still active on the frontend, and implement logic to keep track sessions.
+​
+
+Session Start: Save userId (generated) and HeyGen session_id to your database with a created_at timestamp.
+
+
+Frontend Monitoring:
+
+
+Use the USER_STOP event to detect when the user stops interacting. If inactive for like 5 minutes, notify the backend. (or continuously notify like heartbeat approach)
+
+
+Check visibilitychange to see if the user leaves the tab. After like 5 minutes, trigger a closure.
+
+
+Send heartbeats every 30 seconds with userId and session_id to mark the session as active.
+
+
+Backend Handling:
+
+Track last_active (updated by heartbeats) and status ('active' or 'closed') in the database.
+
+
+Close sessions with POST /streaming.close when:Frontend reports inactivity (from USER_STOP or visibilitychange).A backend task finds sessions with no heartbeat for like 5+ minutes.
+
+
+Update the session status to 'closed' after closure.
+
+
+This type of system flow should help you manage sessions.
+
+Learn more about this setting here
+
+ 
+
+
+ 
+
+Recharging Your Streaming API Credits
+Once these issues are addressed, we can proceed with recharging your API credits. Please reach out to support@heygen.com for assistance with this. 
+
+ 
+
+ 
+
+Frequently Asked Questions (FAQ)
+I want to add this to my site, but I can’t code. What do I do?
+
+The LiveAvatar API has resources and documentation that will enable most web developers to add the LiveAvatar functionality to your website or product. Currently, adding LiveAvatar functionality to your site requires some programming, as there is no easy “copy-pasting” our Demo to your site with any customization. 
+
+ 
+
+Is there a limit on how many connections can interact with the LiveAvatar on my website at the same time?
+
+Yes—by default, the limit is 100 concurrent connections. If you're an Enterprise user and expect more traffic, we can lift that cap based on your usage needs. Simply reach out to your Enterprise Representative to request an increase. 
+​
+​How do you measure streaming credit usage? 
+When streaming a LiveAvatar, 1 API credit equals 5 minutes of streaming. Here's how usage is calculated:
+
+ 
+
+How do you measure streaming credit usage?
+When streaming a LiveAvatar, 1 API credit equals 5 minutes of streaming. Credits are measured in 1 second increments with a minimum of 30 seconds per session. For example:
+
+A session lasting 30 seconds = 0.1 API credit used.
+
+A session lasting 1 minute = 0.2 API credit used.
+
+A session lasting 1 minute and 43 seconds = 0.346 API credits used.
+
+It's essential to set an appropriate TIMEOUT limit for your users when embedding the avatar into your site. The default TIMEOUT logic is 2 minutes, meaning if a session starts and isn't manually closed, it will default to 2 minutes, using 0.4 API credit.
+
+ 
+
+I already have a custom GPT or LLM. How do I connect it to the LiveAvatar?
+
+As mentioned before, the LiveAvatar acts as the 'body,' while the instructions come from either the HeyGen Knowledge Base or the Streaming API. If you want to use an existing prompt, you can copy and paste the text into the HeyGen Knowledge Base (only text is supported, no file uploads). Alternatively, a developer can write code to send text from your GPT, LLM, or STT directly to the HeyGen Streaming API.
+
+ 
+
+Can the LiveAvatar speak any language?
+
+There are two parts to this answer:
+
+ 
+
+First, users are not directly communicating with the LiveAvatar—they’re speaking with ChatGPT or the LLM (Large Language Model) you’ve connected. If that LLM supports multiple languages, the LiveAvatar will be able to speak those languages as well.
+
+ 
+
+Second, the accent of the LiveAvatar is determined by the Voice ID you assign. HeyGen offers different Voice IDs from various text-to-speech providers, including ElevenLabs, OpenAI, Azure, and Google. The accent and sound of the voices will vary depending on the provider.
+
+ 
+
+I want my users to be able to speak with the LiveAvatar out loud. Can I do that?
+
+Yes! You can use HeyGen's Streaming SDK in order to add voice chat functionality to your app or website. 
+
+ 
+
+My LiveAvatar is making weird movements. How can I fix this?
+
+If your LiveAvatar is making strange movements, it’s likely due to the input footage. Since we can’t adjust already rendered footage, you may need to refilm. When recording footage for a LiveAvatar, it’s important to:
+
+Look directly at the camera
+
+Limit hand, arm, and head movements to subtle, ‘micro movements’
+
+Maintain a pleasant, relaxed expression
+
+By following these guidelines and all outlined above, you can improve the avatar’s accuracy and avoid unnatural motions.
+
+ 
+
+Can I redo my LiveAvatar?
+
+We offer one free remake of your LiveAvatar if you’re not satisfied with the final result. This is the only complimentary remake provided. For more information, please contact support@heygen.com
+
+ 
+
+Which voice can I use with the Streaming API?
+
+You can use different Voice IDs with LiveAvatars. To explore the available Voice IDs, visit the AI Voices section on the HeyGen homepage.
+
+ 
+
+Developers can choose from HeyGen’s Public Voices, Private Voices created alongside avatars, or voices sourced from third-party platforms like ElevenLabs.
+
+ 
+
+Can I remove the background from my Custom LiveAvatar?
+
+You can remove the background from your LiveAvatar, though this requires more advanced coding skills than most users have. For additional information, please refer to this link; however, note that our regular support center won’t be able to assist with questions on this topic.
+
+ 
+
+How can I remove the watermark from the LiveAvatar?
+
+The watermark should be removed from your LiveAvatar if you are subscribed to our paid API plans and using the streaming credits purchased under that plan. 
+
+ 
+
+So, in general:
+
+If you’re using the LiveAvatar via the HeyGen platform (Share button, hosted link, or HTML embed), the watermark cannot be removed—even with a paid plan.
+
+However, if you’re using the LiveAvatar outside of HeyGen (via API token or SDK integration), then any paid API plan (Pro, Scale, or Enterprise) allows you to remove the watermark from your embedded avatar experience.
+
+If you are seeing the watermark on a paid plan, please reach out to support@heygen.com for assistance. 
+
+ 
+
+Where can I find the LiveAvatar trial token?
+
+We have removed the token / secret mechanism that was formerly used with the LiveAvatar streaming process. This is not required anymore to embed LiveAvatar on your website. For more information on API plans, please see this API article. 
+
+ 
+
+Can I use a Photo Avatar as a LiveAvatar?
+
+You can create a LiveAvatar from AI photo if you provide a video (at least 2 minutes long) that follows the specified guidelines above. To do this, you can use HeyGen or another platform to create a Photo Avatar video and use a consent video featuring yourself. Note that this will trigger a moderation flag, and you’ll need to contact support@heygen.com for approval.

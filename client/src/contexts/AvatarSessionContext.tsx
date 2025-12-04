@@ -238,6 +238,9 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         return;
       }
 
+      // Using activity_idle_timeout instead of deprecated disableIdleTimeout
+      // Per HeyGen best practices: set idle timeout based on interaction cadence
+      // Valid range: ≥30 seconds and <3600 seconds, default is 120 seconds
       const sessionData = await avatar.createStartAvatar({
         quality: AvatarQuality.Low,
         avatarName: config.avatarId,
@@ -248,7 +251,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
           emotion: VoiceEmotion.NEUTRAL,
         },
         language: config.language || "en",
-        disableIdleTimeout: true,
+        disableIdleTimeout: false,
       });
 
       if (!globalSessionState.warmingRef.current) {

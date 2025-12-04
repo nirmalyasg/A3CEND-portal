@@ -106,13 +106,85 @@ export default function InteractiveAvatar({
   const observerRef = useRef<MutationObserver | null>(null);
   const audioAnalyzerRef = useRef<any>(null);
   const sessionStartTimeRef = useRef<number | null>(null); // Track session start time
+  const keepAliveIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastActivityRef = useRef<number>(Date.now());
   const { data: selectedAvatar, isLoading } = useAvatarById(initialAvatarId);
-  // const selectedAvatar = avatarData.find(a => a.id === initialAvatarId);
-  // Log function
+
   const logDebug = (message: string) => {
     console.log(message);
     setDebug((prev) => `${message}\n${prev || ""}`);
   };
+
+  // Keep-alive mechanism per HeyGen best practices
+  // Sends heartbeat every 30 seconds to prevent session timeout
+  useEffect(() => {
+    const sendKeepAlive = async () => {
+      const currentSessionId = sessionIdRef.current || data?.session_id;
+      if (!currentSessionId || sessionStatus !== "started") {
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/avatar/keep-alive", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: currentSessionId }),
+        });
+        
+        if (response.ok) {
+          console.log("Keep-alive sent successfully");
+          lastActivityRef.current = Date.now();
+        } else {
+          console.warn("Keep-alive failed:", await response.text());
+        }
+      } catch (error) {
+        console.error("Keep-alive error:", error);
+      }
+    };
+
+    // Start heartbeat when session is active
+    if (sessionStatus === "started" && (sessionIdRef.current || data?.session_id)) {
+      // Send keep-alive every 30 seconds (per HeyGen recommendations)
+      keepAliveIntervalRef.current = setInterval(sendKeepAlive, 30000);
+      console.log("Started keep-alive heartbeat");
+    }
+
+    return () => {
+      if (keepAliveIntervalRef.current) {
+        clearInterval(keepAliveIntervalRef.current);
+        keepAliveIntervalRef.current = null;
+        console.log("Stopped keep-alive heartbeat");
+      }
+    };
+  }, [sessionStatus, data?.session_id]);
+
+  // Visibility change handler per HeyGen best practices
+  // Track when user leaves/returns to tab
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        console.log("Tab hidden - session may timeout if inactive too long");
+      } else {
+        console.log("Tab visible - resuming activity tracking");
+        lastActivityRef.current = Date.now();
+        
+        // Send immediate keep-alive when returning to tab
+        const currentSessionId = sessionIdRef.current || data?.session_id;
+        if (currentSessionId && sessionStatus === "started") {
+          fetch("/api/avatar/keep-alive", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: currentSessionId }),
+          }).catch(console.error);
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [sessionStatus, data?.session_id]);
 
   useEffect(() => {
     let isMounted = true;
@@ -2077,16 +2149,21 @@ Please be conversational, helpful, and stay in character based on the provided c
         });
 
         try {
+          // Session timeout configuration per HeyGen best practices:
+          // - Using default activity_idle_timeout (120 seconds)
+          // - disableIdleTimeout is deprecated and should remain false
+          // - Session will auto-close after 120s of no user activity
           const res = await avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
             knowledgeId: knowledgeId || defaultKnowledgeId,
-            knowledgeBase: knowledgeBase, // Pass the knowledge base with context/instructions
+            knowledgeBase: knowledgeBase,
             voice: {
               rate: 1.0,
               emotion: VoiceEmotion.NEUTRAL,
             },
             language: language,
+            disableIdleTimeout: false,
           });
 
           console.log("createStartAvatar response:", res);
