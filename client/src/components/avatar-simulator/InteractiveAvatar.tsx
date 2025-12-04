@@ -1394,7 +1394,31 @@ export default function InteractiveAvatar({
       }
       console.log("Starting session initialization...");
       setIsLoadingSession(true);
-      setUploadStatus("Initializing session..."); // Clear any previous status
+      setUploadStatus("Clearing any existing sessions...");
+
+      // End any existing sessions to avoid concurrent session limit issues
+      try {
+        console.log("Ending any existing HeyGen sessions...");
+        const endResponse = await fetch("/api/avatar/end-sessions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        if (endResponse.ok) {
+          const result = await endResponse.json();
+          console.log("Existing sessions ended:", result);
+        } else {
+          console.log("No existing sessions to end or endpoint returned error");
+        }
+        // Wait a brief moment for sessions to fully close
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      } catch (endError) {
+        console.log("Error ending existing sessions (non-fatal):", endError);
+        // Continue anyway - this is not a critical error
+      }
+
+      setUploadStatus("Initializing session...");
 
       // Build expected knowledgeBase first for pre-warmed session validation
       const expectedPersona = searchParams.get("persona");
