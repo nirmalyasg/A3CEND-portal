@@ -67,7 +67,9 @@ export default function ExternalAssessmentsPage() {
     enabled: !!user,
   });
 
-  const filteredAssignments = (assessmentAssignments?.data || []).filter(a => {
+  const allAssignments = assessmentAssignments?.data || [];
+
+  const filteredAssignments = allAssignments.filter(a => {
     const isExternal = a.assessment?.type === "external";
     if (!isExternal) return false;
     
@@ -76,14 +78,14 @@ export default function ExternalAssessmentsPage() {
   });
 
   const counts = {
-    all: (assessmentAssignments?.data || []).filter(a => a.assessment?.type === "external").length,
-    pending: (assessmentAssignments?.data || []).filter(a => 
+    all: allAssignments.filter(a => a.assessment?.type === "external").length,
+    pending: allAssignments.filter(a => 
       a.assessment?.type === "external" && a.status === "pending"
     ).length,
-    in_progress: (assessmentAssignments?.data || []).filter(a => 
+    in_progress: allAssignments.filter(a => 
       a.assessment?.type === "external" && a.status === "in_progress"
     ).length,
-    completed: (assessmentAssignments?.data || []).filter(a => 
+    completed: allAssignments.filter(a => 
       a.assessment?.type === "external" && a.status === "completed"
     ).length,
   };

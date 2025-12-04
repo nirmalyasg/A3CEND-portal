@@ -67,34 +67,25 @@ export default function ThreeSixtyAssessmentsPage() {
     enabled: !!user,
   });
 
-  const filteredAssignments = (assessmentAssignments?.data || []).filter(a => {
-    const is360 = a.assessment?.is360Assessment === true || 
-                  a.assessment?.type === "360-assessment" ||
-                  a.assessment?.assessmentVariant === "360";
-    if (!is360) return false;
+  const allAssignments = assessmentAssignments?.data || [];
+
+  const is360Assessment = (a: AssessmentAssignment) => 
+    a.assessment?.is360Assessment === true || 
+    a.assessment?.type === "360-assessment" ||
+    a.assessment?.assessmentVariant === "360";
+
+  const filteredAssignments = allAssignments.filter(a => {
+    if (!is360Assessment(a)) return false;
     
     if (statusFilter === "all") return true;
     return a.status === statusFilter;
   });
 
   const counts = {
-    all: (assessmentAssignments?.data || []).filter(a => 
-      a.assessment?.is360Assessment === true || 
-      a.assessment?.type === "360-assessment" ||
-      a.assessment?.assessmentVariant === "360"
-    ).length,
-    pending: (assessmentAssignments?.data || []).filter(a => 
-      (a.assessment?.is360Assessment === true || a.assessment?.type === "360-assessment" || a.assessment?.assessmentVariant === "360") &&
-      a.status === "pending"
-    ).length,
-    in_progress: (assessmentAssignments?.data || []).filter(a => 
-      (a.assessment?.is360Assessment === true || a.assessment?.type === "360-assessment" || a.assessment?.assessmentVariant === "360") &&
-      a.status === "in_progress"
-    ).length,
-    completed: (assessmentAssignments?.data || []).filter(a => 
-      (a.assessment?.is360Assessment === true || a.assessment?.type === "360-assessment" || a.assessment?.assessmentVariant === "360") &&
-      a.status === "completed"
-    ).length,
+    all: allAssignments.filter(a => is360Assessment(a)).length,
+    pending: allAssignments.filter(a => is360Assessment(a) && a.status === "pending").length,
+    in_progress: allAssignments.filter(a => is360Assessment(a) && a.status === "in_progress").length,
+    completed: allAssignments.filter(a => is360Assessment(a) && a.status === "completed").length,
   };
 
   const getActionButton = (assignment: AssessmentAssignment) => {
