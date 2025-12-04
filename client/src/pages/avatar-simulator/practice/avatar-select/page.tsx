@@ -57,7 +57,7 @@ export default function AvatarSelectPage() {
     setPage,
     filters,
     setFilters,
-  } = useAvatars();
+  } = useAvatars({ initialLimit: 12 });
 
   const selectAvatar = (avatarId: string) => {
     setSelectedAvatar(avatarId);
@@ -109,7 +109,7 @@ export default function AvatarSelectPage() {
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
                 <Filter className="w-4 h-4 text-gray-400" />
-                <span className="text-sm text-gray-500 font-medium">Filters:</span>
+                <span className="text-sm text-gray-500 font-medium">Filter by:</span>
               </div>
 
               {/* Gender Filter */}
@@ -132,24 +132,17 @@ export default function AvatarSelectPage() {
                 </SelectContent>
               </Select>
 
-              {/* Look Filter */}
-              <Select
-                value={filters.look || "Professional Look"}
-                onValueChange={(val) =>
-                  setFilters({
-                    ...filters,
-                    look: val === "all" ? undefined : val,
-                  })
-                }
-              >
-                <SelectTrigger className="w-44 bg-white" data-testid="select-look-filter">
-                  <SelectValue placeholder="Look" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Professional Look">Professional Look</SelectItem>
-                  <SelectItem value="Professional Look 2">Professional Look 2</SelectItem>
-                </SelectContent>
-              </Select>
+              {/* Clear Filter Button */}
+              {filters.gender && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFilters({})}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  Clear
+                </Button>
+              )}
             </div>
           </div>
 
