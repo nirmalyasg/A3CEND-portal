@@ -44,7 +44,7 @@ import {
   Filter,
   X
 } from "lucide-react";
-import { format } from "date-fns";
+import { format, isToday, isYesterday, isThisWeek, isThisMonth, startOfDay, compareDesc } from "date-fns";
 
 // Enhanced interfaces for unified progress API
 interface ActivityGoalMapping {
@@ -243,17 +243,139 @@ export default function ActivitiesPage() {
   // Helper functions
   const getActivityConfig = (type: string) => {
     const configs: Record<string, { icon: any; color: string; label: string }> = {
-      course_complete: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Course" },
-      course_start: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Course Started" },
-      webinar_attend: { icon: Video, color: "bg-purple-100 text-purple-800", label: "Webinar" },
-      webinar_complete: { icon: CheckCircle, color: "bg-green-100 text-green-800", label: "Webinar Complete" },
-      assessment_complete: { icon: Award, color: "bg-orange-100 text-orange-800", label: "Assessment" },
-      coaching_session: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Coaching" },
+      course_complete: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Course Completed" },
+      course_completion: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Course Completed" },
+      course_start: { icon: BookOpen, color: "bg-sky-100 text-sky-800", label: "Course Started" },
+      course_progress: { icon: BookOpen, color: "bg-sky-100 text-sky-800", label: "Course Progress" },
+      webinar_attend: { icon: Video, color: "bg-purple-100 text-purple-800", label: "Webinar Attended" },
+      webinar_complete: { icon: CheckCircle, color: "bg-green-100 text-green-800", label: "Webinar Completed" },
+      assessment_complete: { icon: Award, color: "bg-orange-100 text-orange-800", label: "Assessment Completed" },
+      assessment_completion: { icon: Award, color: "bg-orange-100 text-orange-800", label: "Assessment Completed" },
+      assessment_start: { icon: Award, color: "bg-amber-100 text-amber-800", label: "Assessment Started" },
+      coaching_session: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Coaching Session" },
+      coaching_session_complete: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Coaching Session" },
+      coaching_session_attend: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Coaching Session" },
       ai_scenario_complete: { icon: Brain, color: "bg-indigo-100 text-indigo-800", label: "AI Scenario" },
       goal_create: { icon: Target, color: "bg-pink-100 text-pink-800", label: "Goal Created" },
+      goal_created: { icon: Target, color: "bg-pink-100 text-pink-800", label: "Goal Created" },
+      goal_updated: { icon: Target, color: "bg-pink-100 text-pink-800", label: "Goal Updated" },
+      goal_completed: { icon: CheckCircle, color: "bg-green-100 text-green-800", label: "Goal Completed" },
+      login: { icon: Activity, color: "bg-gray-100 text-gray-800", label: "Login" },
+      logout: { icon: Activity, color: "bg-gray-100 text-gray-800", label: "Logout" },
+      profile_updated: { icon: Users, color: "bg-blue-100 text-blue-800", label: "Profile Updated" },
+      learning_path_enrolled: { icon: BookOpen, color: "bg-cyan-100 text-cyan-800", label: "Learning Path Enrolled" },
+      learning_path_completed: { icon: CheckCircle, color: "bg-green-100 text-green-800", label: "Learning Path Completed" },
+      content_viewed: { icon: BookOpen, color: "bg-gray-100 text-gray-800", label: "Content Viewed" },
+      content_downloaded: { icon: BookOpen, color: "bg-gray-100 text-gray-800", label: "Content Downloaded" },
+      practice_session: { icon: Brain, color: "bg-indigo-100 text-indigo-800", label: "Practice Session" },
+      reflection_entry: { icon: BookOpen, color: "bg-yellow-100 text-yellow-800", label: "Reflection Entry" },
+      peer_interaction: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Peer Interaction" },
+      mentor_session: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Mentor Session" },
+      skill_assessment: { icon: Award, color: "bg-orange-100 text-orange-800", label: "Skill Assessment" },
+      feedback_given: { icon: Star, color: "bg-yellow-100 text-yellow-800", label: "Feedback Given" },
+      feedback_received: { icon: Star, color: "bg-yellow-100 text-yellow-800", label: "Feedback Received" },
+      badge_earned: { icon: Award, color: "bg-amber-100 text-amber-800", label: "Badge Earned" },
+      milestone_reached: { icon: Target, color: "bg-green-100 text-green-800", label: "Milestone Reached" },
+      study_group_join: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Study Group Joined" },
+      study_group_participate: { icon: Users, color: "bg-teal-100 text-teal-800", label: "Study Group Activity" },
+      forum_post: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Forum Post" },
+      forum_comment: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Forum Comment" },
+      discussion_post: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Discussion Post" },
+      discussion_reply: { icon: BookOpen, color: "bg-blue-100 text-blue-800", label: "Discussion Reply" },
+      document_uploaded: { icon: BookOpen, color: "bg-emerald-100 text-emerald-800", label: "Document Uploaded" },
+      document_viewed: { icon: BookOpen, color: "bg-gray-100 text-gray-800", label: "Document Viewed" },
+      document_shared: { icon: BookOpen, color: "bg-cyan-100 text-cyan-800", label: "Document Shared" },
+      resource_bookmarked: { icon: Star, color: "bg-yellow-100 text-yellow-800", label: "Resource Bookmarked" },
+      custom_event: { icon: Activity, color: "bg-purple-100 text-purple-800", label: "Custom Event" },
+      note_created: { icon: BookOpen, color: "bg-yellow-100 text-yellow-800", label: "Note Created" },
+      note_updated: { icon: BookOpen, color: "bg-yellow-100 text-yellow-800", label: "Note Updated" },
+      calendar_event_created: { icon: Calendar, color: "bg-blue-100 text-blue-800", label: "Calendar Event Created" },
+      calendar_event_attended: { icon: Calendar, color: "bg-green-100 text-green-800", label: "Calendar Event Attended" },
+      search_activity: { icon: Activity, color: "bg-gray-100 text-gray-800", label: "Search Activity" },
+      recommendation_followed: { icon: TrendingUp, color: "bg-green-100 text-green-800", label: "Recommendation Followed" },
+      reminder_set: { icon: Clock, color: "bg-blue-100 text-blue-800", label: "Reminder Set" },
+      reminder_completed: { icon: CheckCircle, color: "bg-green-100 text-green-800", label: "Reminder Completed" },
+      other: { icon: Activity, color: "bg-gray-100 text-gray-800", label: "Activity" },
     };
-    return configs[type] || { icon: Activity, color: "bg-gray-100 text-gray-800", label: type };
+    return configs[type] || { icon: Activity, color: "bg-gray-100 text-gray-800", label: type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) };
   };
+
+  // Group activities by date
+  const getDateGroup = (timestamp: string): string => {
+    try {
+      const date = new Date(timestamp);
+      if (isToday(date)) return "Today";
+      if (isYesterday(date)) return "Yesterday";
+      if (isThisWeek(date)) return "This Week";
+      if (isThisMonth(date)) return "This Month";
+      return format(date, "MMMM yyyy");
+    } catch {
+      return "Other";
+    }
+  };
+
+  // Sort activities by timestamp (newest first) and group by date
+  const groupActivitiesByDate = (activities: ActivityWithProgress[]) => {
+    const sorted = [...activities].sort((a, b) => 
+      compareDesc(new Date(a.timestamp), new Date(b.timestamp))
+    );
+    
+    const groups: Record<string, ActivityWithProgress[]> = {};
+    const groupOrder = ["Today", "Yesterday", "This Week", "This Month"];
+    
+    sorted.forEach(activity => {
+      const group = getDateGroup(activity.timestamp);
+      if (!groups[group]) {
+        groups[group] = [];
+      }
+      groups[group].push(activity);
+    });
+    
+    // Helper to parse "MMMM yyyy" format into a Date for comparison
+    const parseMonthYear = (monthYear: string): Date | null => {
+      try {
+        const months: Record<string, number> = {
+          'January': 0, 'February': 1, 'March': 2, 'April': 3,
+          'May': 4, 'June': 5, 'July': 6, 'August': 7,
+          'September': 8, 'October': 9, 'November': 10, 'December': 11
+        };
+        const parts = monthYear.split(' ');
+        if (parts.length === 2) {
+          const monthIndex = months[parts[0]];
+          const year = parseInt(parts[1]);
+          if (monthIndex !== undefined && !isNaN(year)) {
+            return new Date(year, monthIndex, 1);
+          }
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    };
+    
+    // Sort groups: predefined order first, then chronological (newest first) for months
+    const sortedGroupKeys = Object.keys(groups).sort((a, b) => {
+      const aIndex = groupOrder.indexOf(a);
+      const bIndex = groupOrder.indexOf(b);
+      if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
+      if (aIndex !== -1) return -1;
+      if (bIndex !== -1) return 1;
+      
+      // For month names, sort chronologically (newest first)
+      const aDate = parseMonthYear(a);
+      const bDate = parseMonthYear(b);
+      if (aDate && bDate) {
+        return compareDesc(aDate, bDate); // Newest month first
+      }
+      if (aDate) return -1;
+      if (bDate) return 1;
+      return 0;
+    });
+    
+    return { groups, sortedGroupKeys };
+  };
+
+  const { groups: activityGroups, sortedGroupKeys } = groupActivitiesByDate(filteredActivities);
 
   const formatTimestamp = (timestamp: string) => {
     try {
@@ -433,8 +555,8 @@ export default function ActivitiesPage() {
               </div>
             </div>
 
-            {/* Compact Activities List */}
-            <div className="space-y-3">
+            {/* Activities List Grouped by Date */}
+            <div className="space-y-6">
               {filteredActivities.length === 0 ? (
                 <Card>
                   <CardContent className="p-8 text-center">
@@ -448,138 +570,159 @@ export default function ActivitiesPage() {
                   </CardContent>
                 </Card>
               ) : (
-                filteredActivities.map((activity) => {
-                  const config = getActivityConfig(activity.activityType);
-                  const IconComponent = config.icon;
-                  const isExpanded = expandedActivities.has(activity.id);
-                  
-                  return (
-                    <Card key={activity.id} className="hover:shadow-md transition-shadow" data-testid={`activity-card-${activity.id}`}>
-                      <CardContent className="p-4">
-                        {/* Compact Header Row */}
-                        <div className="flex items-center justify-between gap-4">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <div className={`p-2 rounded-lg ${config.color} flex-shrink-0`}>
-                              <IconComponent className="h-4 w-4" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h3 className="font-medium text-gray-900 truncate">{activity.description}</h3>
-                                <Badge variant="secondary" className="text-xs flex-shrink-0">
-                                  {config.label}
-                                </Badge>
-                                {activity.isAIProcessed && (
-                                  <Badge className="text-xs bg-green-100 text-green-800 flex-shrink-0">
-                                    <Brain className="h-3 w-3 mr-1" />
-                                    AI Processed
-                                  </Badge>
-                                )}
-                              </div>
-                              <p className="text-xs text-gray-500 mt-0.5">{formatTimestamp(activity.timestamp)}</p>
-                            </div>
-                          </div>
+                sortedGroupKeys.map((dateGroup) => (
+                  <div key={dateGroup} className="space-y-3" data-testid={`date-group-${dateGroup.replace(/\s+/g, '-').toLowerCase()}`}>
+                    {/* Date Group Header */}
+                    <div className="flex items-center gap-3 sticky top-0 bg-gray-50 py-2 px-3 rounded-lg border border-gray-200">
+                      <Calendar className="h-5 w-5 text-blue-600" />
+                      <h3 className="font-semibold text-gray-900">{dateGroup}</h3>
+                      <Badge variant="secondary" className="text-xs">
+                        {activityGroups[dateGroup].length} {activityGroups[dateGroup].length === 1 ? 'activity' : 'activities'}
+                      </Badge>
+                    </div>
 
-                          {/* Goal Connections Summary */}
-                          {activity.goalMappings && activity.goalMappings.length > 0 && (
-                            <div className="flex items-center gap-2 flex-shrink-0">
-                              <div className="text-right">
-                                <div className="flex items-center gap-1 text-sm font-medium text-gray-700">
-                                  <Target className="h-3 w-3" />
-                                  {activity.goalMappings.length} {activity.goalMappings.length === 1 ? 'goal' : 'goals'}
-                                </div>
-                                <div className="text-xs text-green-600">
-                                  +{activity.goalMappings.reduce((sum, m) => sum + m.progressContribution, 0)}% total
-                                </div>
-                              </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => toggleActivityExpansion(activity.id)}
-                                data-testid={`button-expand-${activity.id}`}
-                              >
-                                {isExpanded ? (
-                                  <ChevronUp className="h-4 w-4" />
-                                ) : (
-                                  <ChevronDown className="h-4 w-4" />
-                                )}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Expanded Details */}
-                        {isExpanded && activity.goalMappings && activity.goalMappings.length > 0 && (
-                          <div className="mt-4 pt-4 border-t border-gray-200 space-y-2">
-                            {activity.goalMappings.map((mapping) => (
-                              <div key={mapping.mappingId} className="bg-gradient-to-r from-blue-50 to-green-50 border border-blue-200 rounded-lg p-3">
-                                <div className="flex items-start justify-between mb-2">
+                    {/* Activities in this date group */}
+                    <div className="space-y-3 pl-2">
+                      {activityGroups[dateGroup].map((activity) => {
+                        const config = getActivityConfig(activity.activityType);
+                        const IconComponent = config.icon;
+                        const isExpanded = expandedActivities.has(activity.id);
+                        
+                        return (
+                          <Card key={activity.id} className="hover:shadow-md transition-shadow" data-testid={`activity-card-${activity.id}`}>
+                            <CardContent className="p-4">
+                              {/* Compact Header Row */}
+                              <div className="flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                  <div className={`p-2 rounded-lg ${config.color} flex-shrink-0`}>
+                                    <IconComponent className="h-4 w-4" />
+                                  </div>
                                   <div className="flex-1 min-w-0">
-                                    <Link to={`/goal/${mapping.goalId}`} className="hover:underline">
-                                      <span className="font-medium text-blue-900">{mapping.goalTitle}</span>
-                                    </Link>
-                                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                      <p className="text-xs text-gray-600">{mapping.planTitle}</p>
-                                      <Badge variant="outline" className="text-xs bg-white">
-                                        {mapping.goalStatus}
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <h3 className="font-medium text-gray-900 truncate">{activity.description}</h3>
+                                      <Badge variant="secondary" className="text-xs flex-shrink-0">
+                                        {config.label}
                                       </Badge>
+                                      {activity.isAIProcessed && (
+                                        <Badge className="text-xs bg-green-100 text-green-800 flex-shrink-0">
+                                          <Brain className="h-3 w-3 mr-1" />
+                                          AI Processed
+                                        </Badge>
+                                      )}
                                     </div>
-                                  </div>
-                                  <div className="text-right flex-shrink-0">
-                                    <div className="text-sm font-bold text-green-600">+{mapping.progressContribution}%</div>
-                                    <div className="text-xs text-gray-500">boost</div>
-                                  </div>
-                                </div>
-                                
-                                <div className="grid grid-cols-2 gap-2 mb-2">
-                                  <div className="text-center bg-white rounded p-1.5">
-                                    <div className="text-sm font-bold text-blue-600">{mapping.relevanceScore}%</div>
-                                    <div className="text-xs text-gray-500">Relevance</div>
-                                  </div>
-                                  <div className="text-center bg-white rounded p-1.5">
-                                    <div className="text-sm font-bold text-orange-600">{mapping.goalProgress}%</div>
-                                    <div className="text-xs text-gray-500">Progress</div>
+                                    <p className="text-xs text-gray-500 mt-0.5">
+                                      {format(new Date(activity.timestamp), "h:mm a")}
+                                      {dateGroup !== "Today" && dateGroup !== "Yesterday" && (
+                                        <span> on {format(new Date(activity.timestamp), "MMM d")}</span>
+                                      )}
+                                    </p>
                                   </div>
                                 </div>
 
-                                {mapping.suggestedMilestone && (
-                                  <div className="bg-yellow-50 border border-yellow-200 rounded p-2">
-                                    <div className="flex items-start gap-2">
-                                      <Star className="h-3 w-3 text-yellow-600 mt-0.5 flex-shrink-0" />
-                                      <div className="flex-1 min-w-0">
-                                        <div className="text-xs font-medium text-yellow-800">Next Milestone:</div>
-                                        <p className="text-xs text-yellow-700 mt-0.5">{mapping.suggestedMilestone}</p>
+                                {/* Goal Connections Summary */}
+                                {activity.goalMappings && activity.goalMappings.length > 0 && (
+                                  <div className="flex items-center gap-2 flex-shrink-0">
+                                    <div className="text-right">
+                                      <div className="flex items-center gap-1 text-sm font-medium text-gray-700">
+                                        <Target className="h-3 w-3" />
+                                        {activity.goalMappings.length} {activity.goalMappings.length === 1 ? 'goal' : 'goals'}
+                                      </div>
+                                      <div className="text-xs text-green-600">
+                                        +{activity.goalMappings.reduce((sum, m) => sum + m.progressContribution, 0)}% total
                                       </div>
                                     </div>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => toggleActivityExpansion(activity.id)}
+                                      data-testid={`button-expand-${activity.id}`}
+                                    >
+                                      {isExpanded ? (
+                                        <ChevronUp className="h-4 w-4" />
+                                      ) : (
+                                        <ChevronDown className="h-4 w-4" />
+                                      )}
+                                    </Button>
                                   </div>
                                 )}
                               </div>
-                            ))}
-                          </div>
-                        )}
 
-                        {/* No Goal Connections */}
-                        {(!activity.goalMappings || activity.goalMappings.length === 0) && activity.isAIProcessed && (
-                          <div className="mt-3 bg-gray-50 border border-gray-200 rounded p-2">
-                            <div className="flex items-center gap-2">
-                              <AlertCircle className="h-3 w-3 text-gray-500 flex-shrink-0" />
-                              <p className="text-xs text-gray-600">No goal connections identified</p>
-                            </div>
-                          </div>
-                        )}
+                              {/* Expanded Details */}
+                              {isExpanded && activity.goalMappings && activity.goalMappings.length > 0 && (
+                                <div className="mt-4 pt-4 border-t border-gray-200 space-y-2">
+                                  {activity.goalMappings.map((mapping) => (
+                                    <div key={mapping.mappingId} className="bg-gradient-to-r from-blue-50 to-green-50 border border-blue-200 rounded-lg p-3">
+                                      <div className="flex items-start justify-between mb-2">
+                                        <div className="flex-1 min-w-0">
+                                          <Link to={`/goal/${mapping.goalId}`} className="hover:underline">
+                                            <span className="font-medium text-blue-900">{mapping.goalTitle}</span>
+                                          </Link>
+                                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                            <p className="text-xs text-gray-600">{mapping.planTitle}</p>
+                                            <Badge variant="outline" className="text-xs bg-white">
+                                              {mapping.goalStatus}
+                                            </Badge>
+                                          </div>
+                                        </div>
+                                        <div className="text-right flex-shrink-0">
+                                          <div className="text-sm font-bold text-green-600">+{mapping.progressContribution}%</div>
+                                          <div className="text-xs text-gray-500">boost</div>
+                                        </div>
+                                      </div>
+                                      
+                                      <div className="grid grid-cols-2 gap-2 mb-2">
+                                        <div className="text-center bg-white rounded p-1.5">
+                                          <div className="text-sm font-bold text-blue-600">{mapping.relevanceScore}%</div>
+                                          <div className="text-xs text-gray-500">Relevance</div>
+                                        </div>
+                                        <div className="text-center bg-white rounded p-1.5">
+                                          <div className="text-sm font-bold text-orange-600">{mapping.goalProgress}%</div>
+                                          <div className="text-xs text-gray-500">Progress</div>
+                                        </div>
+                                      </div>
 
-                        {/* Pending AI Processing */}
-                        {!activity.isAIProcessed && (
-                          <div className="mt-3 bg-amber-50 border border-amber-200 rounded p-2">
-                            <div className="flex items-center gap-2">
-                              <Clock className="h-3 w-3 text-amber-600 flex-shrink-0" />
-                              <p className="text-xs text-amber-700">Pending AI analysis for goal connections</p>
-                            </div>
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  );
-                })
+                                      {mapping.suggestedMilestone && (
+                                        <div className="bg-yellow-50 border border-yellow-200 rounded p-2">
+                                          <div className="flex items-start gap-2">
+                                            <Star className="h-3 w-3 text-yellow-600 mt-0.5 flex-shrink-0" />
+                                            <div className="flex-1 min-w-0">
+                                              <div className="text-xs font-medium text-yellow-800">Next Milestone:</div>
+                                              <p className="text-xs text-yellow-700 mt-0.5">{mapping.suggestedMilestone}</p>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* No Goal Connections */}
+                              {(!activity.goalMappings || activity.goalMappings.length === 0) && activity.isAIProcessed && (
+                                <div className="mt-3 bg-gray-50 border border-gray-200 rounded p-2">
+                                  <div className="flex items-center gap-2">
+                                    <AlertCircle className="h-3 w-3 text-gray-500 flex-shrink-0" />
+                                    <p className="text-xs text-gray-600">No goal connections identified</p>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Pending AI Processing */}
+                              {!activity.isAIProcessed && (
+                                <div className="mt-3 bg-amber-50 border border-amber-200 rounded p-2">
+                                  <div className="flex items-center gap-2">
+                                    <Clock className="h-3 w-3 text-amber-600 flex-shrink-0" />
+                                    <p className="text-xs text-amber-700">Pending AI analysis for goal connections</p>
+                                  </div>
+                                </div>
+                              )}
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
               )}
             </div>
           </TabsContent>
