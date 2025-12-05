@@ -24,8 +24,13 @@ import {
   Lightbulb,
   Play,
   Settings2,
-  AlertCircle
+  AlertCircle,
+  Mic,
+  Video,
+  Zap,
+  Clock
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Scenario {
   id: string;
@@ -45,7 +50,7 @@ export default function PreSessionPage() {
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<string>(
-    "/avatar/practice/session",
+    "/avatar/roleplay/practice",
   );
 
   const [selectedPersona, setSelectedPersona] = useState<string | null>(
@@ -243,11 +248,17 @@ Please be conversational, helpful, and stay in character based on the provided c
               <ChevronLeft className="w-4 h-4 mr-1" />
               Back to Avatar Selection
             </Link>
-            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900" data-testid="text-page-title">
-              Session Briefing
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl lg:text-3xl font-bold text-gray-900" data-testid="text-page-title">
+                Session Briefing
+              </h1>
+              <Badge variant="secondary" className="bg-primary/10 text-primary border-0">
+                <Mic className="w-3 h-3 mr-1" />
+                Voice-First
+              </Badge>
+            </div>
             <p className="text-gray-500 mt-1">
-              Review the details below before starting your practice session
+              Review the details and choose your practice mode below
             </p>
           </div>
 
@@ -351,12 +362,140 @@ Please be conversational, helpful, and stay in character based on the provided c
 
             {/* Right Column - Session Settings & Start */}
             <div className="space-y-5">
+              {/* Practice Mode Selection */}
+              <Card className="border border-gray-200 shadow-sm" data-testid="card-mode-selection">
+                <div className="px-5 py-4 border-b border-gray-100">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-primary" />
+                    <h3 className="font-semibold text-gray-900">Choose Practice Mode</h3>
+                  </div>
+                </div>
+                <CardContent className="p-4 space-y-3">
+                  {/* Voice Mode Card - Default/Recommended */}
+                  <button
+                    type="button"
+                    onClick={() => setSelection("/avatar/roleplay/practice")}
+                    className={cn(
+                      "w-full p-4 rounded-xl border-2 text-left transition-all duration-200",
+                      selection === "/avatar/roleplay/practice"
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                    )}
+                    data-testid="mode-voice"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={cn(
+                        "p-2.5 rounded-xl",
+                        selection === "/avatar/roleplay/practice"
+                          ? "bg-primary text-white"
+                          : "bg-gray-100 text-gray-600"
+                      )}>
+                        <Mic className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">Voice Practice</span>
+                          <Badge className="bg-green-100 text-green-700 border-0 text-xs px-2 py-0">
+                            Recommended
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-1">
+                          Natural voice conversations with AI
+                        </p>
+                        <div className="flex items-center gap-3 mt-2">
+                          <span className="inline-flex items-center text-xs text-green-600 font-medium">
+                            <Zap className="w-3 h-3 mr-1" />
+                            Lower credits
+                          </span>
+                          <span className="inline-flex items-center text-xs text-gray-500">
+                            <Clock className="w-3 h-3 mr-1" />
+                            Instant start
+                          </span>
+                        </div>
+                      </div>
+                      <div className={cn(
+                        "w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0",
+                        selection === "/avatar/roleplay/practice"
+                          ? "border-primary bg-primary"
+                          : "border-gray-300"
+                      )}>
+                        {selection === "/avatar/roleplay/practice" && (
+                          <CheckCircle2 className="w-4 h-4 text-white" />
+                        )}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Video Mode Card - Premium Upgrade */}
+                  <button
+                    type="button"
+                    onClick={() => setSelection("/avatar/practice/session")}
+                    className={cn(
+                      "w-full p-4 rounded-xl border-2 text-left transition-all duration-200",
+                      selection === "/avatar/practice/session"
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                    )}
+                    data-testid="mode-video"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={cn(
+                        "p-2.5 rounded-xl",
+                        selection === "/avatar/practice/session"
+                          ? "bg-primary text-white"
+                          : "bg-gray-100 text-gray-600"
+                      )}>
+                        <Video className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">Video Avatar</span>
+                          <Badge variant="outline" className="text-xs px-2 py-0 border-amber-300 text-amber-700 bg-amber-50">
+                            Premium
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-1">
+                          Full video with realistic AI avatar
+                        </p>
+                        <div className="flex items-center gap-3 mt-2">
+                          <span className="inline-flex items-center text-xs text-amber-600 font-medium">
+                            <Zap className="w-3 h-3 mr-1" />
+                            Higher credits
+                          </span>
+                          <span className="inline-flex items-center text-xs text-gray-500">
+                            <Clock className="w-3 h-3 mr-1" />
+                            ~3-5s warm-up
+                          </span>
+                        </div>
+                      </div>
+                      <div className={cn(
+                        "w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0",
+                        selection === "/avatar/practice/session"
+                          ? "border-primary bg-primary"
+                          : "border-gray-300"
+                      )}>
+                        {selection === "/avatar/practice/session" && (
+                          <CheckCircle2 className="w-4 h-4 text-white" />
+                        )}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Info Banner */}
+                  <div className="bg-blue-50 rounded-lg p-3 border border-blue-100">
+                    <p className="text-xs text-blue-700">
+                      <strong>Tip:</strong> Voice mode is faster and uses fewer credits. Upgrade to video when you want the full visual experience.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Customize Session Card */}
               <Card className="border border-gray-200 shadow-sm" data-testid="card-settings">
                 <div className="px-5 py-4 border-b border-gray-100">
                   <div className="flex items-center gap-2">
                     <Settings2 className="w-5 h-5 text-gray-400" />
-                    <h3 className="font-semibold text-gray-900">Customize Session</h3>
+                    <h3 className="font-semibold text-gray-900">Customize Avatar</h3>
                   </div>
                 </div>
                 <CardContent className="p-5 space-y-4">
@@ -409,29 +548,6 @@ Please be conversational, helpful, and stay in character based on the provided c
                       The personality style of the avatar
                     </p>
                   </div>
-
-                  {/* Mode Selection */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Session Mode
-                    </label>
-                    <Select defaultValue={selection} onValueChange={setSelection}>
-                      <SelectTrigger className="w-full bg-white" data-testid="select-mode">
-                        <SelectValue placeholder="Choose a mode" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="/avatar/practice/session">
-                          Streaming Avatar
-                        </SelectItem>
-                        <SelectItem value="/avatar/roleplay/practice">
-                          Audio Role Play
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-gray-500 mt-1.5">
-                      Video avatar or voice-only experience
-                    </p>
-                  </div>
                 </CardContent>
               </Card>
 
@@ -441,7 +557,9 @@ Please be conversational, helpful, and stay in character based on the provided c
                   <div className="text-center mb-4">
                     <h3 className="font-semibold text-gray-900 mb-1">Ready to Begin?</h3>
                     <p className="text-sm text-gray-500">
-                      Your session will start immediately
+                      {selection === "/avatar/roleplay/practice" 
+                        ? "Voice session starts instantly" 
+                        : "Video avatar will connect shortly"}
                     </p>
                   </div>
 
@@ -451,12 +569,26 @@ Please be conversational, helpful, and stay in character based on the provided c
                     className="w-full py-6 text-base font-semibold bg-primary hover:bg-primary/90"
                     data-testid="button-start-session"
                   >
-                    <Play className="w-5 h-5 mr-2" />
-                    Start Practice Session
+                    {selection === "/avatar/roleplay/practice" ? (
+                      <>
+                        <Mic className="w-5 h-5 mr-2" />
+                        Start Voice Practice
+                      </>
+                    ) : (
+                      <>
+                        <Video className="w-5 h-5 mr-2" />
+                        Start Video Session
+                      </>
+                    )}
                   </Button>
 
-                  {/* Avatar warming status */}
-                  {avatarSession && selection === "/avatar/practice/session" && (
+                  {/* Mode-specific status */}
+                  {selection === "/avatar/roleplay/practice" ? (
+                    <div className="mt-4 flex items-center justify-center gap-2 text-sm">
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      <span className="text-green-600 text-xs">Voice connects instantly</span>
+                    </div>
+                  ) : avatarSession && (
                     <div className="mt-4 flex items-center justify-center gap-2 text-sm">
                       {avatarSession.isWarming ? (
                         <>
@@ -469,7 +601,7 @@ Please be conversational, helpful, and stay in character based on the provided c
                       ) : avatarSession.preWarmedSession?.isReady ? (
                         <>
                           <CheckCircle2 className="w-4 h-4 text-green-500" />
-                          <span className="text-green-600 text-xs">Ready for instant start</span>
+                          <span className="text-green-600 text-xs">Video avatar ready</span>
                         </>
                       ) : (
                         <>
@@ -477,7 +609,7 @@ Please be conversational, helpful, and stay in character based on the provided c
                           <span className="text-gray-500 text-xs">
                             {avatarSession.warmingStatus === "Will connect on start" || avatarSession.warmingStatus === "Server busy, retrying..." 
                               ? avatarSession.warmingStatus 
-                              : "AI will connect when you start"}
+                              : "Video avatar will connect on start"}
                           </span>
                         </>
                       )}
