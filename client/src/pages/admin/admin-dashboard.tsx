@@ -11,10 +11,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -23,30 +25,48 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
   BarChart4,
-  Book,
   BookOpen,
-  Calendar,
   GraduationCap,
-  Layout,
   LayoutDashboard,
   PlusCircle,
-  School,
   UserPlus,
   Users,
-  Video,
-  Clipboard,
-  Wrench,
+  Calendar,
+  School,
   Settings,
-  Database,
-  BookMarked,
   LineChart,
   ChevronRight,
-  Target,
   Briefcase,
-  Crown,
   Key,
   Monitor,
   Building2,
@@ -57,26 +77,87 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
+  Plus,
+  Edit,
+  Trash2,
+  RefreshCw,
+  AlertTriangle,
+  Filter,
+  Search,
+  Activity,
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import AvatarSimulatorDashboard from "../avatar-simulator/dashboard/page";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getAdminNavigationSections } from "@/components/layout/admin-navigation";
 
-interface QuickActionProps {
+const adminNavSections = getAdminNavigationSections();
+
+interface StatCardProps {
+  value: string | number;
+  label: string;
+  icon: React.ElementType;
+  change?: number;
+  onClick?: () => void;
+}
+
+function StatCard({ value, label, icon: Icon, change, onClick }: StatCardProps) {
+  return (
+    <Card
+      className={onClick ? "cursor-pointer hover:border-primary/50 hover:shadow-sm transition-all" : ""}
+      onClick={onClick}
+    >
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground uppercase">{label}</p>
+            <h3 className="text-2xl font-bold mt-1">{value}</h3>
+            {change !== undefined && (
+              <p className={`text-xs mt-1 ${change >= 0 ? "text-green-500" : "text-red-500"}`}>
+                {change >= 0 ? "↑" : "↓"} {Math.abs(change)}% from last month
+              </p>
+            )}
+          </div>
+          <div className="bg-primary/10 p-2 rounded">
+            <Icon className="h-5 w-5 text-primary" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function EmptyState({ icon: Icon, title, description, action }: { 
+  icon: React.ElementType; 
+  title: string; 
+  description: string;
+  action?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center py-12 text-center">
+      <div className="bg-muted/50 p-4 rounded-full mb-4">
+        <Icon className="h-8 w-8 text-muted-foreground" />
+      </div>
+      <h3 className="font-medium text-lg">{title}</h3>
+      <p className="text-muted-foreground text-sm mt-1 max-w-md">{description}</p>
+      {action && (
+        <Button onClick={action.onClick} className="mt-4" size="sm">
+          <Plus className="h-4 w-4 mr-2" />
+          {action.label}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function QuickAction({ icon: Icon, title, description, onClick }: {
   icon: React.ElementType;
   title: string;
   description: string;
   onClick: () => void;
-}
-
-function QuickAction({
-  icon: Icon,
-  title,
-  description,
-  onClick,
-}: QuickActionProps) {
+}) {
   return (
     <Card
       className="border cursor-pointer transition-all hover:border-primary/50 hover:shadow-sm"
@@ -96,162 +177,168 @@ function QuickAction({
   );
 }
 
-interface StatCardProps {
-  value: string | number;
-  label: string;
-  icon: React.ElementType;
-  change?: number;
-  onClick?: () => void;
-}
-
-function StatCard({
-  value,
-  label,
-  icon: Icon,
-  change,
-  onClick,
-}: StatCardProps) {
-  return (
-    <Card
-      className={
-        onClick
-          ? "cursor-pointer hover:border-primary/50 hover:shadow-sm transition-all"
-          : ""
-      }
-      onClick={onClick}
-    >
-      <CardContent className="p-4">
-        <div className="flex justify-between items-start">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground uppercase">
-              {label}
-            </p>
-            <h3 className="text-2xl font-bold mt-1">{value}</h3>
-            {change !== undefined && (
-              <p
-                className={`text-xs mt-1 ${change >= 0 ? "text-green-500" : "text-red-500"}`}
-              >
-                {change >= 0 ? "↑" : "↓"} {Math.abs(change)}% from last month
-              </p>
-            )}
-          </div>
-          <div className="bg-primary/10 p-2 rounded">
-            <Icon className="h-5 w-5 text-primary" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-interface RecentActivityProps {
-  activities: Array<{
-    id: number;
-    type: string;
-    title: string;
-    user: string;
-    timestamp: Date;
-  }>;
-}
-
-function RecentActivity({ activities }: RecentActivityProps) {
-  const activityIcons: Record<string, React.ElementType> = {
-    assessment: GraduationCap,
-    course: BookOpen,
-    login: Users,
-    webinar: Video,
-    learningPath: BookMarked,
-  };
-
-  return (
-    <Card className="col-span-1 md:col-span-2">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg">Recent Activity</CardTitle>
-        <CardDescription>Latest updates across the platform</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {activities.map((activity) => {
-            const Icon = activityIcons[activity.type] || Layout;
-            return (
-              <div
-                key={activity.id}
-                className="flex items-start gap-4 border-b pb-4 last:border-0"
-              >
-                <div className="bg-primary/10 p-2 rounded">
-                  <Icon className="h-4 w-4 text-primary" />
-                </div>
-                <div className="flex-1 space-y-1">
-                  <div className="flex justify-between">
-                    <p className="text-sm font-medium">{activity.title}</p>
-                    <span className="text-xs text-muted-foreground">
-                      {format(activity.timestamp, "MMM d, h:mm a")}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    By {activity.user}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </CardContent>
-      <CardFooter>
-        <Button variant="outline" className="w-full" size="sm">
-          View All Activity
-        </Button>
-      </CardFooter>
-    </Card>
-  );
-}
-
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("overview"); // Default to overview tab
+  const [activeTab, setActiveTab] = useState("overview");
   const { user } = useAuth();
   const { toast } = useToast();
   
   const isAdmin = user?.userType === "admin";
 
-  const { data: featureFlagsData, isLoading: flagsLoading } = useQuery({
+  const [createFlagDialogOpen, setCreateFlagDialogOpen] = useState(false);
+  const [createRoleDialogOpen, setCreateRoleDialogOpen] = useState(false);
+  const [editFlagDialogOpen, setEditFlagDialogOpen] = useState(false);
+  const [editingFlag, setEditingFlag] = useState<any>(null);
+  const [newFlagName, setNewFlagName] = useState("");
+  const [newFlagDescription, setNewFlagDescription] = useState("");
+  const [newRoleName, setNewRoleName] = useState("");
+  const [newRoleDescription, setNewRoleDescription] = useState("");
+  const [newRoleScope, setNewRoleScope] = useState("platform");
+  const [auditFilter, setAuditFilter] = useState("");
+  const [sessionFilter, setSessionFilter] = useState("");
+  const [sessionStatusFilter, setSessionStatusFilter] = useState<"all" | "active" | "expired">("all");
+  const [auditSeverityFilter, setAuditSeverityFilter] = useState<"all" | "info" | "warning" | "critical">("all");
+  const [auditActionFilter, setAuditActionFilter] = useState<string>("all");
+
+  const { data: featureFlagsData, isLoading: flagsLoading, refetch: refetchFlags } = useQuery({
     queryKey: ["/api/super/feature-flags"],
     enabled: isAdmin,
   });
 
-  const { data: rolesData, isLoading: rolesLoading } = useQuery({
+  const { data: rolesData, isLoading: rolesLoading, refetch: refetchRoles } = useQuery({
     queryKey: ["/api/super/roles"],
     enabled: isAdmin,
   });
 
-  const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
-    queryKey: ["/api/super/sessions", { isActive: "true", limit: 50 }],
+  const { data: permissionsData } = useQuery({
+    queryKey: ["/api/super/permissions"],
     enabled: isAdmin,
   });
 
-  const { data: companiesData, isLoading: companiesLoading } = useQuery({
+  const { data: sessionsData, isLoading: sessionsLoading, refetch: refetchSessions } = useQuery({
+    queryKey: ["/api/super/sessions"],
+    enabled: isAdmin,
+  });
+
+  const { data: companiesData, isLoading: companiesLoading, refetch: refetchCompanies } = useQuery({
     queryKey: ["/api/super/companies"],
     enabled: isAdmin,
   });
 
-  const { data: auditLogsData, isLoading: auditLoading } = useQuery({
-    queryKey: ["/api/super/audit-logs", { limit: 50 }],
+  const { data: auditLogsData, isLoading: auditLoading, refetch: refetchAudit } = useQuery({
+    queryKey: ["/api/super/audit-logs", { limit: 100 }],
+    enabled: isAdmin,
+  });
+
+  const { data: analyticsData, isLoading: analyticsLoading } = useQuery({
+    queryKey: ["/api/super/analytics/overview"],
     enabled: isAdmin,
   });
 
   const toggleFeatureFlagMutation = useMutation({
-    mutationFn: async ({ flagId, enabled }: { flagId: number; enabled: boolean }) => {
+    mutationFn: async ({ flagId, isEnabled }: { flagId: number; isEnabled: boolean }) => {
       return apiRequest(`/api/super/feature-flags/${flagId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ enabled }),
+        method: "PUT",
+        body: JSON.stringify({ isEnabled }),
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/super/feature-flags"] });
-      toast({ title: "Feature flag updated" });
+      toast({ title: "Feature flag updated successfully" });
     },
     onError: () => {
       toast({ title: "Failed to update feature flag", variant: "destructive" });
+    },
+  });
+
+  const createFeatureFlagMutation = useMutation({
+    mutationFn: async (data: { name: string; description: string }) => {
+      return apiRequest("/api/super/feature-flags", {
+        method: "POST",
+        body: JSON.stringify({ ...data, isEnabled: false }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/feature-flags"] });
+      toast({ title: "Feature flag created successfully" });
+      setCreateFlagDialogOpen(false);
+      setNewFlagName("");
+      setNewFlagDescription("");
+    },
+    onError: () => {
+      toast({ title: "Failed to create feature flag", variant: "destructive" });
+    },
+  });
+
+  const updateFeatureFlagMutation = useMutation({
+    mutationFn: async ({ flagId, data }: { flagId: number; data: { name?: string; description?: string; isEnabled?: boolean } }) => {
+      return apiRequest(`/api/super/feature-flags/${flagId}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/feature-flags"] });
+      toast({ title: "Feature flag updated successfully" });
+      setEditFlagDialogOpen(false);
+      setEditingFlag(null);
+    },
+    onError: () => {
+      toast({ title: "Failed to update feature flag", variant: "destructive" });
+    },
+  });
+
+  const deleteFeatureFlagMutation = useMutation({
+    mutationFn: async (flagId: number) => {
+      return apiRequest(`/api/super/feature-flags/${flagId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/feature-flags"] });
+      toast({ title: "Feature flag deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete feature flag", variant: "destructive" });
+    },
+  });
+
+  const createRoleMutation = useMutation({
+    mutationFn: async (data: { name: string; description: string; scope: string }) => {
+      return apiRequest("/api/super/roles", {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/roles"] });
+      toast({ title: "Role created successfully" });
+      setCreateRoleDialogOpen(false);
+      setNewRoleName("");
+      setNewRoleDescription("");
+      setNewRoleScope("platform");
+    },
+    onError: () => {
+      toast({ title: "Failed to create role", variant: "destructive" });
+    },
+  });
+
+  const deleteRoleMutation = useMutation({
+    mutationFn: async (roleId: number) => {
+      return apiRequest(`/api/super/roles/${roleId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/roles"] });
+      toast({ title: "Role deleted successfully" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to delete role", 
+        description: error?.message || "Cannot delete system roles",
+        variant: "destructive" 
+      });
     },
   });
 
@@ -259,10 +346,11 @@ export default function AdminDashboard() {
     mutationFn: async (sessionId: number) => {
       return apiRequest(`/api/super/sessions/${sessionId}/revoke`, {
         method: "POST",
+        body: JSON.stringify({ reason: "Revoked by administrator" }),
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/super/sessions", { isActive: "true", limit: 50 }] });
+      queryClient.invalidateQueries({ queryKey: ["/api/super/sessions"] });
       toast({ title: "Session revoked successfully" });
     },
     onError: () => {
@@ -270,256 +358,99 @@ export default function AdminDashboard() {
     },
   });
 
-  // Fetch dashboard metrics from the API with enhanced debugging
-  console.log(
-    "About to fetch dashboard metrics from /api/admin/metrics/dashboard",
-  );
-  const {
-    data: metricsData,
-    isLoading: isLoadingMetrics,
-    error: metricsError,
-  } = useQuery({
-    queryKey: ["/api/admin/metrics/dashboard"],
-    refetchOnWindowFocus: false,
-    staleTime: 0, // Don't cache results for testing
-    retry: 5, // Increase retry count to ensure we get data
-    onSuccess: (data) => {
-      console.log("Dashboard metrics API success - UPDATED:", data);
-      // Check the structure of the returned data
-      if (data && data.success) {
-        console.log("API success flag is true");
-        if (data.data) {
-          console.log("API data structure:", Object.keys(data.data));
-          // Check for specific keys
-          if (data.data.coaches !== undefined) {
-            console.log("Coaches count found:", data.data.coaches);
-          }
-          if (data.data.learners !== undefined) {
-            console.log("Learners count found:", data.data.learners);
-          }
-          if (data.data.activeUsers !== undefined) {
-            console.log(
-              "WARNING: Old API schema detected with activeUsers:",
-              data.data.activeUsers,
-            );
-          }
-        } else {
-          console.log("API success but no data property");
-        }
-      } else {
-        console.log("API success flag is false or missing");
-      }
+  const revokeAllSessionsMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      return apiRequest(`/api/super/sessions/revoke-user/${userId}`, {
+        method: "POST",
+        body: JSON.stringify({ reason: "All sessions revoked by administrator" }),
+      });
     },
-    onError: (error) => {
-      console.error("Dashboard metrics API error - UPDATED:", error);
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/sessions"] });
+      toast({ title: "All user sessions revoked successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to revoke sessions", variant: "destructive" });
     },
   });
 
-  // Log metrics data and errors for debugging
-  if (metricsError) {
-    console.error("Complete metrics error details:", metricsError);
+  const { data: metricsData, isLoading: isLoadingMetrics } = useQuery({
+    queryKey: ["/api/admin/metrics/dashboard"],
+    refetchOnWindowFocus: false,
+  });
+
+  const stats = {
+    coaches: 0,
+    learners: 0,
+    activeCourses: 0,
+    assessmentsTaken: 0,
+    changes: {
+      coachChange: 0,
+      learnerChange: 0,
+      courseChange: 0,
+      assessmentChange: 0,
+    },
+  };
+
+  if (metricsData) {
+    const data = (metricsData as any)?.success ? (metricsData as any).data : metricsData;
+    stats.coaches = data?.coaches || 0;
+    stats.learners = data?.learners || 0;
+    stats.activeCourses = data?.activeCourses || 0;
+    stats.assessmentsTaken = data?.assessmentsTaken || 0;
+    if (data?.changes) {
+      stats.changes = data.changes;
+    }
   }
 
-  // Add a loading indicator while metrics are loading
+  const featureFlags = (featureFlagsData as any)?.data || [];
+  const roles = (rolesData as any)?.data || [];
+  const sessions = (sessionsData as any)?.data || [];
+  const companies = (companiesData as any)?.data || [];
+  const auditLogs = (auditLogsData as any)?.data || [];
+  const analytics = (analyticsData as any)?.data || {};
+
+  const filteredSessions = sessions.filter((session: any) => {
+    const matchesText = !sessionFilter || 
+      session.userName?.toLowerCase().includes(sessionFilter.toLowerCase()) ||
+      session.userEmail?.toLowerCase().includes(sessionFilter.toLowerCase()) ||
+      session.ipAddress?.toLowerCase().includes(sessionFilter.toLowerCase());
+    const matchesStatus = sessionStatusFilter === "all" || 
+      (sessionStatusFilter === "active" && session.isActive) ||
+      (sessionStatusFilter === "expired" && !session.isActive);
+    return matchesText && matchesStatus;
+  });
+
+  const uniqueActions = [...new Set(auditLogs.map((log: any) => log.action).filter(Boolean))];
+
+  const filteredAuditLogs = auditLogs.filter((log: any) => {
+    const matchesText = !auditFilter || 
+      log.action?.toLowerCase().includes(auditFilter.toLowerCase()) ||
+      log.entityType?.toLowerCase().includes(auditFilter.toLowerCase()) ||
+      log.actorName?.toLowerCase().includes(auditFilter.toLowerCase());
+    const matchesSeverity = auditSeverityFilter === "all" || log.severity === auditSeverityFilter;
+    const matchesAction = auditActionFilter === "all" || log.action === auditActionFilter;
+    return matchesText && matchesSeverity && matchesAction;
+  });
+
   if (isLoadingMetrics) {
     return (
-      <ModernDashboardLayout navSections={[]}>
-        <div className="space-y-6 p-6">
-          <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold tracking-tight">
-              Admin Dashboard
-            </h1>
-            <div className="flex space-x-2">
-              <Button variant="outline" disabled>
-                <Settings className="h-4 w-4 mr-2" />
-                Settings
-              </Button>
-              <Button disabled>
-                <LineChart className="h-4 w-4 mr-2" />
-                Reports
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Card key={i} className="w-full opacity-70">
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase h-4 w-32 bg-primary/10 animate-pulse rounded"></p>
-                      <h3 className="text-2xl font-bold mt-1 h-8 w-16 bg-muted animate-pulse rounded mt-2"></h3>
-                    </div>
-                    <div className="bg-primary/10 p-2 rounded">
-                      <div className="h-5 w-5 bg-primary/20 animate-pulse rounded"></div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          <p className="text-center text-muted-foreground">
-            Loading dashboard metrics...
-          </p>
+      <ModernDashboardLayout navSections={adminNavSections} initialActiveSection="learning">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       </ModernDashboardLayout>
     );
   }
 
-  // Define admin dashboard navigation sections
-  const adminNavSections = [
-    {
-      id: "learning",
-      label: "Learning",
-      icon: BookOpen,
-      items: [
-        { to: "/courses", label: "Manage Courses", icon: BookOpen },
-        { to: "/webinars", label: "Manage Webinars", icon: Video },
-        { to: "/learning-paths", label: "Learning Paths", icon: BookMarked },
-      ],
-    },
-    {
-      id: "development",
-      label: "Development",
-      icon: GraduationCap,
-      items: [
-        { to: "/assessments", label: "Assessments", icon: Clipboard },
-        { to: "/development-plan", label: "Development Plans", icon: Target },
-      ],
-    },
-    {
-      id: "coaching",
-      label: "Coaching",
-      icon: Users,
-      items: [
-        { to: "/coaching-admin", label: "Coaching Admin", icon: Users },
-        { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
-      ],
-    },
-    {
-      id: "people",
-      label: "People",
-      icon: Users,
-      items: [
-        { to: "/admin/employees", label: "Employees", icon: Users },
-        { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
-      ],
-    },
-    {
-      id: "system",
-      label: "System",
-      icon: Settings,
-      items: [
-        { to: "/skills", label: "Skills Framework", icon: Database },
-        { to: "/admin/roles", label: "Role Management", icon: Users },
-      ],
-    },
-  ];
-
-  // Log the metrics data to help with debugging
-  console.log("Raw metrics data:", metricsData);
-
-  // Check if we have the expected structure and log what we find
-  if (metricsData) {
-    if ((metricsData as any).success) {
-      console.log("Success flag found in metricsData");
-      if ((metricsData as any).data) {
-        console.log("Data found in metricsData:", (metricsData as any).data);
-        if ((metricsData as any).data.activeUsers) {
-          console.log("Found old activeUsers key instead of coaches/learners");
-        }
-        if ((metricsData as any).data.coaches) {
-          console.log("Found coaches:", (metricsData as any).data.coaches);
-        }
-        if ((metricsData as any).data.learners) {
-          console.log("Found learners:", (metricsData as any).data.learners);
-        }
-      } else {
-        console.log("No data property found in metricsData");
-      }
-    } else {
-      console.log("No success flag found in metricsData");
-    }
-  } else {
-    console.log("metricsData is null or undefined");
-  }
-
-  // Use real metrics data from API, or fall back to the right structure with zeros
-  // Explicitly handle the possibility that the API might be returning the old schema
-  const stats = (metricsData as any)?.success
-    ? // If we have the new format (with coaches/learners)
-      (metricsData as any)?.data?.coaches !== undefined
-      ? (metricsData as any)?.data
-      : // If we have the old format (with activeUsers), map it to the new format
-        {
-          coaches: (metricsData as any)?.data?.activeUsers || 0,
-          learners: 0, // No direct mapping for this in the old format
-          activeCourses: (metricsData as any)?.data?.activeCourses || 0,
-          assessmentsTaken: (metricsData as any)?.data?.assessmentsTaken || 0,
-          changes: {
-            coachChange: (metricsData as any)?.data?.changes?.userChange || 0,
-            learnerChange: 0, // No direct mapping for this in the old format
-            courseChange:
-              (metricsData as any)?.data?.changes?.courseChange || 0,
-            assessmentChange:
-              (metricsData as any)?.data?.changes?.assessmentChange || 0,
-          },
-        }
-    : {
-        // Default fallback values if no data is available
-        coaches: 0,
-        learners: 0,
-        activeCourses: 0,
-        assessmentsTaken: 0,
-        changes: {
-          coachChange: 0,
-          learnerChange: 0,
-          courseChange: 0,
-          assessmentChange: 0,
-        },
-      };
-
-  // Sample recent activities - in real app this would come from an API call
-  const recentActivities = [
-    {
-      id: 1,
-      type: "course",
-      title: "New course 'Leadership Fundamentals' created",
-      user: "Admin",
-      timestamp: new Date(Date.now() - 1000 * 60 * 30), // 30 minutes ago
-    },
-    {
-      id: 2,
-      type: "assessment",
-      title: "Assessment 'Team Management Skills' completed",
-      user: "John Smith",
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2), // 2 hours ago
-    },
-    {
-      id: 3,
-      type: "webinar",
-      title: "Webinar 'Future of Work' scheduled",
-      user: "Admin",
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 5), // 5 hours ago
-    },
-    {
-      id: 4,
-      type: "learningPath",
-      title: "Learning path 'New Manager Onboarding' updated",
-      user: "Admin",
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 8), // 8 hours ago
-    },
-  ];
-
   return (
-    <ModernDashboardLayout
-      navSections={adminNavSections}
-      initialActiveSection="learning"
-    >
+    <ModernDashboardLayout navSections={adminNavSections} initialActiveSection="learning">
       <div className="space-y-6 p-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+            <p className="text-muted-foreground">Manage your platform and users</p>
+          </div>
           <div className="flex space-x-2">
             <Button variant="outline" onClick={() => navigate("/teams-config")}>
               <Settings className="h-4 w-4 mr-2" />
@@ -532,12 +463,8 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <Tabs
-          defaultValue={activeTab}
-          onValueChange={setActiveTab}
-          className="space-y-4"
-        >
-          <TabsList className="flex-wrap h-auto gap-1">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <TabsList className="flex-wrap h-auto gap-1 bg-muted/50 p-1">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <LayoutDashboard className="h-4 w-4 mr-2" />
               Overview
@@ -546,18 +473,14 @@ export default function AdminDashboard() {
               <BarChart4 className="h-4 w-4 mr-2" />
               Analytics
             </TabsTrigger>
-            <TabsTrigger value="engagement-management" data-testid="tab-engagement">
-              <Briefcase className="h-4 w-4 mr-2" />
-              Engagement Management
-            </TabsTrigger>
             {isAdmin && (
               <>
                 <TabsTrigger value="features" data-testid="tab-features">
                   <ToggleLeft className="h-4 w-4 mr-2" />
-                  Features
+                  Feature Flags
                 </TabsTrigger>
                 <TabsTrigger value="roles" data-testid="tab-roles">
-                  <Key className="h-4 w-4 mr-2" />
+                  <Shield className="h-4 w-4 mr-2" />
                   Roles
                 </TabsTrigger>
                 <TabsTrigger value="sessions" data-testid="tab-sessions">
@@ -570,7 +493,7 @@ export default function AdminDashboard() {
                 </TabsTrigger>
                 <TabsTrigger value="audit" data-testid="tab-audit">
                   <History className="h-4 w-4 mr-2" />
-                  Audit
+                  Audit Log
                 </TabsTrigger>
               </>
             )}
@@ -578,7 +501,6 @@ export default function AdminDashboard() {
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-6">
-            {/* Summary Stats */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <StatCard
                 icon={Users}
@@ -610,7 +532,6 @@ export default function AdminDashboard() {
               />
             </div>
 
-            {/* Quick Actions & Recent Activity */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-4">
                 <h2 className="text-lg font-medium">Quick Actions</h2>
@@ -642,132 +563,42 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <RecentActivity activities={recentActivities} />
-            </div>
-          </TabsContent>
-
-          {/* Management Tab */}
-          <TabsContent value="management" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Content Management Section */}
-              <Card>
+              <Card className="col-span-2">
                 <CardHeader>
-                  <CardTitle className="text-lg">Content Management</CardTitle>
-                  <CardDescription>
-                    Manage learning materials and resources
-                  </CardDescription>
+                  <CardTitle className="text-lg">Platform Overview</CardTitle>
+                  <CardDescription>Key metrics and system status</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/courses")}
-                  >
-                    <BookOpen className="h-4 w-4 mr-2" />
-                    Manage Courses
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/webinars")}
-                  >
-                    <Video className="h-4 w-4 mr-2" />
-                    Manage Webinars
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/learning-paths")}
-                  >
-                    <BookMarked className="h-4 w-4 mr-2" />
-                    Manage Learning Paths
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* Assessment Management Section */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">
-                    Assessment Management
-                  </CardTitle>
-                  <CardDescription>
-                    Manage skills evaluations and tests
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/assessments")}
-                  >
-                    <GraduationCap className="h-4 w-4 mr-2" />
-                    Manage Assessments
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/assessments")}
-                  >
-                    <Clipboard className="h-4 w-4 mr-2" />
-                    Assessment Templates
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* User Management Section */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">User Management</CardTitle>
-                  <CardDescription>
-                    Manage users, roles and permissions
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/admin/employees")}
-                  >
-                    <Users className="h-4 w-4 mr-2" />
-                    Manage Employees
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/coaching-admin")}
-                  >
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Manage Coaches
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* System Management Section */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">System Management</CardTitle>
-                  <CardDescription>
-                    Configure system settings and data
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/skills")}
-                  >
-                    <Database className="h-4 w-4 mr-2" />
-                    Skills & Competencies
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/teams-config")}
-                  >
-                    <Settings className="h-4 w-4 mr-2" />
-                    System Settings
-                  </Button>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">Total Users</span>
+                        <span className="font-medium">{analytics.totalUsers || stats.coaches + stats.learners}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">Active Sessions</span>
+                        <span className="font-medium">{analytics.activeSessions || sessions.filter((s: any) => s.isActive).length}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">Companies</span>
+                        <span className="font-medium">{analytics.totalCompanies || companies.length}</span>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">Feature Flags</span>
+                        <span className="font-medium">{featureFlags.length}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">System Roles</span>
+                        <span className="font-medium">{roles.length}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">Recent Logins (7d)</span>
+                        <span className="font-medium">{analytics.recentLogins || 0}</span>
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -775,161 +606,197 @@ export default function AdminDashboard() {
 
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Platform Analytics</CardTitle>
-                <CardDescription>
-                  Overview of system usage and engagement metrics
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="h-[300px] flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
-                  <BarChart4 className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                  <p>Analytics charts will appear here</p>
-                  <p className="text-sm">
-                    Detailed reports are available in the Reports section
-                  </p>
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Button className="w-full" onClick={() => navigate("/reports")}>
-                  View Detailed Reports
-                </Button>
-              </CardFooter>
-            </Card>
-          </TabsContent>
-
-          {/* Engagement Management Tab */}
-          <TabsContent value="engagement-management" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* Client Management Section */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Client Management</CardTitle>
-                  <CardDescription>
-                    Manage client companies and relationships
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/admin/engagement-management")}
-                  >
-                    <Briefcase className="h-4 w-4 mr-2" />
-                    Client Companies
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/admin/engagement-management")}
-                  >
-                    <Users className="h-4 w-4 mr-2" />
-                    Engagement Overview
-                  </Button>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-blue-100 p-2 rounded">
+                      <Users className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Users</p>
+                      <p className="text-xl font-bold">{analytics.totalUsers || 0}</p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
-
-              {/* Engagement Operations Section */}
               <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Engagement Operations</CardTitle>
-                  <CardDescription>
-                    Create and manage coaching engagements
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/admin/engagement-management")}
-                  >
-                    <PlusCircle className="h-4 w-4 mr-2" />
-                    Create Engagement
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/admin/engagement-management")}
-                  >
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Manage Coachees
-                  </Button>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-green-100 p-2 rounded">
+                      <Activity className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Active Sessions</p>
+                      <p className="text-xl font-bold">{analytics.activeSessions || 0}</p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
-
-              {/* Financial Management Section */}
               <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Financial Management</CardTitle>
-                  <CardDescription>
-                    Handle invoicing and financial tracking
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/admin/engagement-management")}
-                  >
-                    <Database className="h-4 w-4 mr-2" />
-                    View Invoices
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left"
-                    onClick={() => navigate("/admin/engagement-management")}
-                  >
-                    <LineChart className="h-4 w-4 mr-2" />
-                    Financial Reports
-                  </Button>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-purple-100 p-2 rounded">
+                      <BarChart4 className="h-5 w-5 text-purple-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">API Calls (7d)</p>
+                      <p className="text-xl font-bold">{analytics.apiCallsLast7Days || 0}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-orange-100 p-2 rounded">
+                      <LayoutDashboard className="h-5 w-5 text-orange-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Page Views (7d)</p>
+                      <p className="text-xl font-bold">{analytics.pageViewsLast7Days || 0}</p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Full Engagement Management</CardTitle>
-                <CardDescription>
-                  Access the complete engagement management system
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Manage all aspects of client engagements including companies, coachees, 
-                  sessions, notes, and invoicing in one comprehensive interface.
-                </p>
-              </CardContent>
-              <CardFooter>
-                <Button 
-                  className="w-full" 
-                  onClick={() => navigate("/admin/engagement-management")}
-                >
-                  <Briefcase className="h-4 w-4 mr-2" />
-                  Open Engagement Management
-                </Button>
-              </CardFooter>
-            </Card>
+            {analytics.usersByType && analytics.usersByType.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Users by Type</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {analytics.usersByType.map((item: any) => (
+                      <div key={item.userType} className="text-center p-4 bg-muted/50 rounded-lg">
+                        <p className="text-2xl font-bold">{item.count}</p>
+                        <p className="text-sm text-muted-foreground capitalize">{item.userType}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {analytics.topFeatures && analytics.topFeatures.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Top Features (30 days)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Feature</TableHead>
+                        <TableHead className="text-right">Usage Count</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {analytics.topFeatures.map((feature: any) => (
+                        <TableRow key={feature.featureKey}>
+                          <TableCell className="font-medium">{feature.featureKey}</TableCell>
+                          <TableCell className="text-right">{feature.totalUsage}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
-          {/* Super Admin Feature Flags Tab */}
+          {/* Feature Flags Tab */}
           {isAdmin && (
             <TabsContent value="features" className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ToggleLeft className="h-5 w-5" />
-                    Feature Flags
-                  </CardTitle>
-                  <CardDescription>
-                    Control feature availability across the platform
-                  </CardDescription>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <ToggleLeft className="h-5 w-5" />
+                        Feature Flags
+                      </CardTitle>
+                      <CardDescription>
+                        Control feature availability across the platform
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => refetchFlags()}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
+                      <Dialog open={createFlagDialogOpen} onOpenChange={setCreateFlagDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button size="sm" data-testid="btn-create-flag">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create Flag
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Create Feature Flag</DialogTitle>
+                            <DialogDescription>
+                              Create a new feature flag to control feature rollouts.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                              <Label htmlFor="flag-name">Name</Label>
+                              <Input
+                                id="flag-name"
+                                placeholder="e.g., new_dashboard_ui"
+                                value={newFlagName}
+                                onChange={(e) => setNewFlagName(e.target.value)}
+                                data-testid="input-flag-name"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="flag-description">Description</Label>
+                              <Textarea
+                                id="flag-description"
+                                placeholder="Describe what this flag controls..."
+                                value={newFlagDescription}
+                                onChange={(e) => setNewFlagDescription(e.target.value)}
+                                data-testid="input-flag-description"
+                              />
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button variant="outline" onClick={() => setCreateFlagDialogOpen(false)}>
+                              Cancel
+                            </Button>
+                            <Button
+                              onClick={() => createFeatureFlagMutation.mutate({
+                                name: newFlagName,
+                                description: newFlagDescription
+                              })}
+                              disabled={!newFlagName.trim() || createFeatureFlagMutation.isPending}
+                              data-testid="btn-submit-flag"
+                            >
+                              {createFeatureFlagMutation.isPending && (
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              )}
+                              Create Flag
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {flagsLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
+                  ) : featureFlags.length === 0 ? (
+                    <EmptyState
+                      icon={ToggleLeft}
+                      title="No Feature Flags"
+                      description="Feature flags help you control feature rollouts. Click 'Create Flag' to add your first flag."
+                      action={{ label: "Create Flag", onClick: () => setCreateFlagDialogOpen(true) }}
+                    />
                   ) : (
                     <Table>
                       <TableHeader>
@@ -937,90 +804,318 @@ export default function AdminDashboard() {
                           <TableHead>Feature</TableHead>
                           <TableHead>Description</TableHead>
                           <TableHead>Status</TableHead>
-                          <TableHead>Actions</TableHead>
+                          <TableHead>Toggle</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(featureFlagsData as any)?.data?.map((flag: any) => (
+                        {featureFlags.map((flag: any) => (
                           <TableRow key={flag.id}>
                             <TableCell className="font-medium">{flag.name}</TableCell>
-                            <TableCell className="text-muted-foreground">{flag.description}</TableCell>
+                            <TableCell className="text-muted-foreground max-w-md truncate">
+                              {flag.description || "No description"}
+                            </TableCell>
                             <TableCell>
-                              <Badge variant={flag.enabled ? "default" : "secondary"}>
-                                {flag.enabled ? "Enabled" : "Disabled"}
+                              <Badge variant={flag.isEnabled ? "default" : "secondary"}>
+                                {flag.isEnabled ? "Enabled" : "Disabled"}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Switch
-                                checked={flag.enabled}
-                                onCheckedChange={(enabled) => 
-                                  toggleFeatureFlagMutation.mutate({ flagId: flag.id, enabled })
+                                checked={flag.isEnabled}
+                                onCheckedChange={(isEnabled) => 
+                                  toggleFeatureFlagMutation.mutate({ flagId: flag.id, isEnabled })
                                 }
+                                disabled={toggleFeatureFlagMutation.isPending}
+                                data-testid={`toggle-flag-${flag.id}`}
                               />
                             </TableCell>
-                          </TableRow>
-                        )) ?? (
-                          <TableRow>
-                            <TableCell colSpan={4} className="text-center text-muted-foreground">
-                              No feature flags configured
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingFlag(flag);
+                                    setEditFlagDialogOpen(true);
+                                  }}
+                                  data-testid={`btn-edit-flag-${flag.id}`}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={deleteFeatureFlagMutation.isPending}
+                                      data-testid={`btn-delete-flag-${flag.id}`}
+                                    >
+                                      <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Delete Feature Flag</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        Are you sure you want to delete "{flag.name}"? This action cannot be undone.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={() => deleteFeatureFlagMutation.mutate(flag.id)}
+                                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      >
+                                        {deleteFeatureFlagMutation.isPending && (
+                                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                        )}
+                                        Delete
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              </div>
                             </TableCell>
                           </TableRow>
-                        )}
+                        ))}
                       </TableBody>
                     </Table>
                   )}
                 </CardContent>
               </Card>
+
+              {/* Edit Feature Flag Dialog */}
+              <Dialog open={editFlagDialogOpen} onOpenChange={setEditFlagDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Edit Feature Flag</DialogTitle>
+                    <DialogDescription>
+                      Update the feature flag details.
+                    </DialogDescription>
+                  </DialogHeader>
+                  {editingFlag && (
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-flag-name">Name</Label>
+                        <Input
+                          id="edit-flag-name"
+                          value={editingFlag.name}
+                          onChange={(e) => setEditingFlag({ ...editingFlag, name: e.target.value })}
+                          data-testid="input-edit-flag-name"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-flag-description">Description</Label>
+                        <Textarea
+                          id="edit-flag-description"
+                          value={editingFlag.description || ""}
+                          onChange={(e) => setEditingFlag({ ...editingFlag, description: e.target.value })}
+                          data-testid="input-edit-flag-description"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setEditFlagDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={() => updateFeatureFlagMutation.mutate({
+                        flagId: editingFlag?.id,
+                        data: { name: editingFlag?.name, description: editingFlag?.description }
+                      })}
+                      disabled={!editingFlag?.name?.trim() || updateFeatureFlagMutation.isPending}
+                      data-testid="btn-update-flag"
+                    >
+                      {updateFeatureFlagMutation.isPending && (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      )}
+                      Update Flag
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </TabsContent>
           )}
 
-          {/* Super Admin Roles Tab */}
+          {/* Roles Tab */}
           {isAdmin && (
             <TabsContent value="roles" className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Shield className="h-5 w-5" />
-                    Roles & Permissions
-                  </CardTitle>
-                  <CardDescription>
-                    Manage user roles and access permissions
-                  </CardDescription>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <Shield className="h-5 w-5" />
+                        Roles & Permissions
+                      </CardTitle>
+                      <CardDescription>
+                        Manage user roles and access permissions
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => refetchRoles()}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
+                      <Dialog open={createRoleDialogOpen} onOpenChange={setCreateRoleDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button size="sm">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create Role
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Create New Role</DialogTitle>
+                            <DialogDescription>
+                              Add a new role with specific permissions
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                              <Label htmlFor="roleName">Role Name</Label>
+                              <Input
+                                id="roleName"
+                                value={newRoleName}
+                                onChange={(e) => setNewRoleName(e.target.value)}
+                                placeholder="e.g., Content Manager"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="roleDescription">Description</Label>
+                              <Textarea
+                                id="roleDescription"
+                                value={newRoleDescription}
+                                onChange={(e) => setNewRoleDescription(e.target.value)}
+                                placeholder="Describe what this role can do..."
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="roleScope">Scope</Label>
+                              <Select value={newRoleScope} onValueChange={setNewRoleScope}>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="platform">Platform</SelectItem>
+                                  <SelectItem value="company">Company</SelectItem>
+                                  <SelectItem value="team">Team</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button variant="outline" onClick={() => setCreateRoleDialogOpen(false)}>
+                              Cancel
+                            </Button>
+                            <Button 
+                              onClick={() => createRoleMutation.mutate({
+                                name: newRoleName,
+                                description: newRoleDescription,
+                                scope: newRoleScope,
+                              })}
+                              disabled={!newRoleName || createRoleMutation.isPending}
+                            >
+                              {createRoleMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                              ) : null}
+                              Create Role
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {rolesLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
+                  ) : roles.length === 0 ? (
+                    <EmptyState
+                      icon={Shield}
+                      title="No Roles Defined"
+                      description="Create roles to manage user permissions and access control."
+                      action={{ label: "Create Role", onClick: () => setCreateRoleDialogOpen(true) }}
+                    />
                   ) : (
                     <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>Role</TableHead>
                           <TableHead>Description</TableHead>
-                          <TableHead>Level</TableHead>
+                          <TableHead>Scope</TableHead>
                           <TableHead>Permissions</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(rolesData as any)?.data?.map((role: any) => (
+                        {roles.map((role: any) => (
                           <TableRow key={role.id}>
-                            <TableCell className="font-medium">{role.name}</TableCell>
-                            <TableCell className="text-muted-foreground">{role.description}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{role.level}</Badge>
+                            <TableCell className="font-medium">
+                              {role.name}
+                              {role.isSystemRole && (
+                                <Badge variant="outline" className="ml-2 text-xs">System</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground max-w-md truncate">
+                              {role.description || "No description"}
                             </TableCell>
                             <TableCell>
-                              <Badge>{role.permissions?.length || 0} permissions</Badge>
+                              <Badge variant="outline">{role.scope}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="secondary">
+                                {role.permissions?.length || 0} permissions
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {role.isActive !== false ? (
+                                <Badge variant="default" className="gap-1">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  Active
+                                </Badge>
+                              ) : (
+                                <Badge variant="secondary" className="gap-1">
+                                  <XCircle className="h-3 w-3" />
+                                  Inactive
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {!role.isSystemRole && (
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="sm">
+                                      <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Delete Role</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        Are you sure you want to delete the role "{role.name}"? This action cannot be undone.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={() => deleteRoleMutation.mutate(role.id)}
+                                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      >
+                                        Delete
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              )}
                             </TableCell>
                           </TableRow>
-                        )) ?? (
-                          <TableRow>
-                            <TableCell colSpan={4} className="text-center text-muted-foreground">
-                              No roles configured
-                            </TableCell>
-                          </TableRow>
-                        )}
+                        ))}
                       </TableBody>
                     </Table>
                   )}
@@ -1029,43 +1124,96 @@ export default function AdminDashboard() {
             </TabsContent>
           )}
 
-          {/* Super Admin Sessions Tab */}
+          {/* Sessions Tab */}
           {isAdmin && (
             <TabsContent value="sessions" className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Monitor className="h-5 w-5" />
-                    Active Sessions
-                  </CardTitle>
-                  <CardDescription>
-                    View and manage user login sessions
-                  </CardDescription>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <Monitor className="h-5 w-5" />
+                        User Sessions
+                      </CardTitle>
+                      <CardDescription>
+                        View and manage user login sessions ({filteredSessions.length} of {sessions.length})
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Search user, email, IP..."
+                          value={sessionFilter}
+                          onChange={(e) => setSessionFilter(e.target.value)}
+                          className="pl-9 w-48"
+                          data-testid="input-session-filter"
+                        />
+                      </div>
+                      <Select value={sessionStatusFilter} onValueChange={(v: any) => setSessionStatusFilter(v)}>
+                        <SelectTrigger className="w-32" data-testid="select-session-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Status</SelectItem>
+                          <SelectItem value="active">Active</SelectItem>
+                          <SelectItem value="expired">Expired</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button variant="outline" size="sm" onClick={() => refetchSessions()}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {sessionsLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
+                  ) : sessions.length === 0 ? (
+                    <EmptyState
+                      icon={Monitor}
+                      title="No Sessions Found"
+                      description="When users log in, their sessions will appear here. You can monitor and revoke sessions as needed."
+                    />
+                  ) : filteredSessions.length === 0 ? (
+                    <EmptyState
+                      icon={Search}
+                      title="No Matching Sessions"
+                      description="No sessions match your current filters. Try adjusting your search criteria."
+                    />
                   ) : (
                     <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>User</TableHead>
+                          <TableHead>Device</TableHead>
                           <TableHead>IP Address</TableHead>
                           <TableHead>Last Active</TableHead>
                           <TableHead>Status</TableHead>
-                          <TableHead>Actions</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(sessionsData as any)?.data?.map((session: any) => (
+                        {filteredSessions.map((session: any) => (
                           <TableRow key={session.id}>
-                            <TableCell className="font-medium">{session.username || `User ${session.userId}`}</TableCell>
-                            <TableCell className="text-muted-foreground">{session.ipAddress || "Unknown"}</TableCell>
                             <TableCell>
-                              {session.lastActivity 
-                                ? formatDistanceToNow(new Date(session.lastActivity), { addSuffix: true })
+                              <div>
+                                <p className="font-medium">{session.userName || `User ${session.userId}`}</p>
+                                <p className="text-xs text-muted-foreground">{session.userEmail}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {session.browser || "Unknown"} on {session.os || "Unknown"}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {session.ipAddress || "Unknown"}
+                            </TableCell>
+                            <TableCell>
+                              {session.lastSeenAt 
+                                ? formatDistanceToNow(new Date(session.lastSeenAt), { addSuffix: true })
                                 : "Unknown"}
                             </TableCell>
                             <TableCell>
@@ -1073,24 +1221,82 @@ export default function AdminDashboard() {
                                 {session.isActive ? "Active" : "Expired"}
                               </Badge>
                             </TableCell>
-                            <TableCell>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => revokeSessionMutation.mutate(session.id)}
-                                disabled={!session.isActive}
-                              >
-                                <LogOut className="h-4 w-4" />
-                              </Button>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                {session.isActive && (
+                                  <>
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button 
+                                          variant="ghost" 
+                                          size="sm"
+                                          disabled={revokeSessionMutation.isPending}
+                                          data-testid={`btn-revoke-session-${session.id}`}
+                                        >
+                                          <LogOut className="h-4 w-4" />
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Revoke Session</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            This will immediately log out the user from this session. They will need to log in again.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                          <AlertDialogAction
+                                            onClick={() => revokeSessionMutation.mutate(session.id)}
+                                            disabled={revokeSessionMutation.isPending}
+                                          >
+                                            {revokeSessionMutation.isPending && (
+                                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                            )}
+                                            Revoke Session
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button 
+                                          variant="ghost" 
+                                          size="sm"
+                                          disabled={revokeAllSessionsMutation.isPending}
+                                          title="Revoke all sessions for this user"
+                                          data-testid={`btn-revoke-all-${session.userId}`}
+                                        >
+                                          <Users className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Revoke All Sessions</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            This will immediately log out {session.userName || `User ${session.userId}`} from ALL their active sessions across all devices.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                          <AlertDialogAction
+                                            onClick={() => revokeAllSessionsMutation.mutate(session.userId)}
+                                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                            disabled={revokeAllSessionsMutation.isPending}
+                                          >
+                                            {revokeAllSessionsMutation.isPending && (
+                                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                            )}
+                                            Revoke All Sessions
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                  </>
+                                )}
+                              </div>
                             </TableCell>
                           </TableRow>
-                        )) ?? (
-                          <TableRow>
-                            <TableCell colSpan={5} className="text-center text-muted-foreground">
-                              No active sessions
-                            </TableCell>
-                          </TableRow>
-                        )}
+                        ))}
                       </TableBody>
                     </Table>
                   )}
@@ -1099,44 +1305,66 @@ export default function AdminDashboard() {
             </TabsContent>
           )}
 
-          {/* Super Admin Companies Tab */}
+          {/* Companies Tab */}
           {isAdmin && (
             <TabsContent value="companies" className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5" />
-                    Companies
-                  </CardTitle>
-                  <CardDescription>
-                    Manage registered companies and organizations
-                  </CardDescription>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <Building2 className="h-5 w-5" />
+                        Companies
+                      </CardTitle>
+                      <CardDescription>
+                        Manage registered companies and organizations
+                      </CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => refetchCompanies()}>
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Refresh
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {companiesLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
+                  ) : companies.length === 0 ? (
+                    <EmptyState
+                      icon={Building2}
+                      title="No Companies Registered"
+                      description="Companies will appear here when they register on the platform."
+                    />
                   ) : (
                     <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>Company</TableHead>
+                          <TableHead>Email</TableHead>
                           <TableHead>Plan</TableHead>
-                          <TableHead>Users</TableHead>
+                          <TableHead>Created</TableHead>
                           <TableHead>Status</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(companiesData as any)?.data?.map((company: any) => (
+                        {companies.map((company: any) => (
                           <TableRow key={company.id}>
-                            <TableCell className="font-medium">{company.name}</TableCell>
+                            <TableCell className="font-medium">{company.companyName}</TableCell>
+                            <TableCell className="text-muted-foreground">{company.email}</TableCell>
                             <TableCell>
-                              <Badge variant="outline">{company.plan || "Free"}</Badge>
+                              <Badge variant="outline">
+                                {company.settings?.billingPlan || "Free"}
+                              </Badge>
                             </TableCell>
-                            <TableCell>{company.userCount || 0}</TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {company.createdAt 
+                                ? format(new Date(company.createdAt), "MMM d, yyyy")
+                                : "Unknown"}
+                            </TableCell>
                             <TableCell>
-                              {company.isActive ? (
+                              {company.isActive !== false ? (
                                 <Badge variant="default" className="gap-1">
                                   <CheckCircle2 className="h-3 w-3" />
                                   Active
@@ -1149,13 +1377,7 @@ export default function AdminDashboard() {
                               )}
                             </TableCell>
                           </TableRow>
-                        )) ?? (
-                          <TableRow>
-                            <TableCell colSpan={4} className="text-center text-muted-foreground">
-                              No companies registered
-                            </TableCell>
-                          </TableRow>
-                        )}
+                        ))}
                       </TableBody>
                     </Table>
                   )}
@@ -1164,56 +1386,141 @@ export default function AdminDashboard() {
             </TabsContent>
           )}
 
-          {/* Super Admin Audit Tab */}
+          {/* Audit Log Tab */}
           {isAdmin && (
             <TabsContent value="audit" className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <History className="h-5 w-5" />
-                    Audit Logs
-                  </CardTitle>
-                  <CardDescription>
-                    View system activity and changes
-                  </CardDescription>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <History className="h-5 w-5" />
+                        Audit Log
+                      </CardTitle>
+                      <CardDescription>
+                        View system activity and changes ({filteredAuditLogs.length} of {auditLogs.length} entries)
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2 flex-wrap">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Search logs..."
+                          value={auditFilter}
+                          onChange={(e) => setAuditFilter(e.target.value)}
+                          className="pl-9 w-48"
+                          data-testid="input-audit-filter"
+                        />
+                      </div>
+                      <Select value={auditSeverityFilter} onValueChange={(v: any) => setAuditSeverityFilter(v)}>
+                        <SelectTrigger className="w-32" data-testid="select-audit-severity">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Severity</SelectItem>
+                          <SelectItem value="info">Info</SelectItem>
+                          <SelectItem value="warning">Warning</SelectItem>
+                          <SelectItem value="critical">Critical</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {uniqueActions.length > 0 && (
+                        <Select value={auditActionFilter} onValueChange={setAuditActionFilter}>
+                          <SelectTrigger className="w-36" data-testid="select-audit-action">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Actions</SelectItem>
+                            {uniqueActions.map((action: string) => (
+                              <SelectItem key={action} value={action}>{action}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                      <Button variant="outline" size="sm" onClick={() => refetchAudit()}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {auditLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
+                  ) : auditLogs.length === 0 ? (
+                    <EmptyState
+                      icon={History}
+                      title="No Audit Logs"
+                      description="System activities and changes will be logged here for security and compliance purposes."
+                    />
+                  ) : filteredAuditLogs.length === 0 ? (
+                    <EmptyState
+                      icon={Search}
+                      title="No Matching Logs"
+                      description="No audit logs match your current filters. Try adjusting your search criteria."
+                    />
                   ) : (
-                    <ScrollArea className="h-[400px]">
+                    <ScrollArea className="h-[500px]">
                       <Table>
                         <TableHeader>
                           <TableRow>
                             <TableHead>Action</TableHead>
                             <TableHead>User</TableHead>
                             <TableHead>Resource</TableHead>
+                            <TableHead>Severity</TableHead>
                             <TableHead>Time</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {(auditLogsData as any)?.data?.map((log: any) => (
+                          {filteredAuditLogs.map((log: any) => (
                             <TableRow key={log.id}>
                               <TableCell>
-                                <Badge variant="outline">{log.action}</Badge>
+                                <Badge 
+                                  variant={
+                                    log.action?.includes('delete') ? "destructive" :
+                                    log.action?.includes('create') ? "default" :
+                                    log.action?.includes('update') ? "secondary" :
+                                    "outline"
+                                  }
+                                  className={
+                                    log.action?.includes('delete') ? "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200" :
+                                    log.action?.includes('create') ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200" :
+                                    log.action?.includes('update') ? "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200" :
+                                    ""
+                                  }
+                                >
+                                  {log.action}
+                                </Badge>
                               </TableCell>
-                              <TableCell className="font-medium">{log.username || `User ${log.userId}`}</TableCell>
-                              <TableCell className="text-muted-foreground">{log.resourceType}: {log.resourceId}</TableCell>
                               <TableCell>
+                                <div>
+                                  <p className="font-medium">{log.actorName || `User ${log.actorUserId}`}</p>
+                                  <p className="text-xs text-muted-foreground">{log.actorEmail}</p>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">
+                                {log.entityType}: {log.entityId}
+                              </TableCell>
+                              <TableCell>
+                                <Badge 
+                                  className={
+                                    log.severity === 'critical' ? "bg-red-500 text-white" :
+                                    log.severity === 'warning' ? "bg-amber-500 text-white" :
+                                    "bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-200"
+                                  }
+                                >
+                                  {log.severity === 'critical' && <AlertTriangle className="h-3 w-3 mr-1" />}
+                                  {log.severity || 'info'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">
                                 {log.createdAt 
                                   ? formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })
                                   : "Unknown"}
                               </TableCell>
                             </TableRow>
-                          )) ?? (
-                            <TableRow>
-                              <TableCell colSpan={4} className="text-center text-muted-foreground">
-                                No audit logs available
-                              </TableCell>
-                            </TableRow>
-                          )}
+                          ))}
                         </TableBody>
                       </Table>
                     </ScrollArea>
