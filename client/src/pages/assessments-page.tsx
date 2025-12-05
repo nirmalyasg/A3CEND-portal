@@ -57,6 +57,7 @@ import {
   Timer,
   Link as LinkIcon,
   ExternalLink,
+  Zap,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -1051,6 +1052,93 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     </div>
                   </div>
                 )}
+
+                {/* Micro Assessments Section */}
+                {assessmentsResponse?.success &&
+                  assessmentsResponse.data.filter(
+                    (assessment) => assessment.type === "micro-assessment",
+                  ).length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-4">
+                        <div className="h-3 w-3 bg-purple-500 rounded-full"></div>
+                        <h3 className="text-lg font-semibold text-purple-700">
+                          Micro Assessments
+                        </h3>
+                        <Badge
+                          variant="outline"
+                          className="bg-purple-50 text-purple-700 border-purple-200"
+                        >
+                          Quick Skill Checks
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {assessmentsResponse.data
+                          .filter((assessment) => assessment.type === "micro-assessment")
+                          .map((assessment) => (
+                            <Card
+                              key={`micro-${assessment.id}`}
+                              className="w-full max-w-full overflow-hidden border-purple-200 bg-gradient-to-br from-purple-50 to-white shadow-sm hover:shadow-md transition-shadow"
+                              onClick={() =>
+                                navigate(
+                                  `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                                )
+                              }
+                            >
+                              <CardHeader className="px-4 py-3">
+                                <div className="flex items-center justify-between">
+                                  <CardTitle className="truncate text-purple-900">
+                                    {assessment.title}
+                                  </CardTitle>
+                                  <Badge className="shrink-0 bg-purple-100 text-purple-800 hover:bg-purple-100 flex items-center">
+                                    <Zap className="h-3 w-3 mr-1" />
+                                    Micro
+                                  </Badge>
+                                </div>
+                                <CardDescription className="line-clamp-2">
+                                  {assessment.description ||
+                                    "No description available"}
+                                </CardDescription>
+                              </CardHeader>
+                              <CardContent className="flex-1 px-4 py-2">
+                                <div className="space-y-2">
+                                  <div className="flex justify-between">
+                                    <span className="text-sm font-medium truncate">
+                                      Type
+                                    </span>
+                                    <span className="text-sm truncate">
+                                      Quick Assessment
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-sm font-medium truncate">
+                                      Format
+                                    </span>
+                                    <span className="text-sm truncate">
+                                      AI-Powered
+                                    </span>
+                                  </div>
+                                </div>
+                              </CardContent>
+                              <CardFooter className="px-4 py-3">
+                                <Button
+                                  variant="outline"
+                                  className="w-full truncate border-purple-200 text-purple-700 hover:bg-purple-50"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(
+                                      `/assessments/${assessment.id}${coachId ? "?tab=assessments&cid=" + coachId : ""}`,
+                                    );
+                                  }}
+                                >
+                                  <Zap className="h-4 w-4 mr-2" />
+                                  View Micro Assessment
+                                </Button>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                      </div>
+                    </div>
+                  )}
 
                 {/* Other Standard Assessments Section */}
                 {allAssessments.filter(
