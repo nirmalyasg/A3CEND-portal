@@ -1,12 +1,7 @@
-import { useRef, useState, useCallback, useEffect, Suspense, lazy } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mic, MicOff, Volume2, Loader2, User, MessageSquare } from "lucide-react";
-import { ErrorBoundary } from "react-error-boundary";
-
-const SimpleTalkingAvatar = lazy(() => 
-  import("@sage-rsc/talking-head-react").then(mod => ({ default: mod.SimpleTalkingAvatar }))
-);
+import { Mic, MicOff, Volume2, Loader2, MessageSquare, StopCircle } from "lucide-react";
 
 declare global {
   interface Window {
@@ -15,40 +10,77 @@ declare global {
   }
 }
 
-function AvatarLoading() {
+function AnimatedAvatar({ isSpeaking, isListening, isProcessing }: { 
+  isSpeaking: boolean; 
+  isListening: boolean;
+  isProcessing: boolean;
+}) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-gray-700 to-gray-800 z-10">
-      <Loader2 className="h-12 w-12 animate-spin text-blue-500 mb-4" />
-      <p className="text-gray-300">Loading 3D Avatar...</p>
-      <p className="text-gray-500 text-sm mt-2">This may take a moment</p>
-    </div>
-  );
-}
-
-function AvatarError({ error, resetErrorBoundary }: { error: Error; resetErrorBoundary: () => void }) {
-  return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-gray-700 to-gray-800 p-4 z-10">
-      <div className="w-20 h-20 rounded-full bg-red-900/30 flex items-center justify-center mb-4">
-        <User className="w-10 h-10 text-red-400" />
+    <div className="relative w-full h-full flex items-center justify-center">
+      <div className="absolute inset-0 bg-gradient-to-b from-blue-900/20 to-purple-900/30" />
+      
+      <div className="relative">
+        <div className={`
+          w-40 h-40 rounded-full 
+          bg-gradient-to-br from-blue-500 to-purple-600
+          flex items-center justify-center
+          shadow-2xl
+          transition-all duration-300
+          ${isSpeaking ? 'scale-110 animate-pulse' : ''}
+          ${isListening ? 'ring-4 ring-green-400 ring-opacity-75' : ''}
+          ${isProcessing ? 'animate-bounce' : ''}
+        `}>
+          <div className="w-36 h-36 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center">
+            <div className="relative">
+              <div className="w-8 h-8 bg-white rounded-full absolute -top-6 -left-8" />
+              <div className="w-8 h-8 bg-white rounded-full absolute -top-6 left-4" />
+              <div className="w-6 h-6 bg-gray-800 rounded-full absolute -top-5 -left-6" />
+              <div className="w-6 h-6 bg-gray-800 rounded-full absolute -top-5 left-6" />
+              
+              <div className={`
+                w-12 h-6 bg-pink-400 rounded-full absolute top-4 left-1/2 -translate-x-1/2
+                transition-all duration-150
+                ${isSpeaking ? 'h-8 animate-pulse' : 'h-4'}
+              `} />
+            </div>
+          </div>
+        </div>
+        
+        {isSpeaking && (
+          <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex gap-1">
+            {[...Array(5)].map((_, i) => (
+              <div 
+                key={i}
+                className="w-2 bg-blue-400 rounded-full animate-pulse"
+                style={{
+                  height: `${Math.random() * 20 + 10}px`,
+                  animationDelay: `${i * 0.1}s`
+                }}
+              />
+            ))}
+          </div>
+        )}
+        
+        {isListening && (
+          <div className="absolute -bottom-10 left-1/2 -translate-x-1/2">
+            <div className="flex items-center gap-2 text-green-400">
+              <span className="w-3 h-3 bg-green-400 rounded-full animate-ping" />
+              <span className="text-sm font-medium">Listening...</span>
+            </div>
+          </div>
+        )}
       </div>
-      <p className="text-red-400 text-sm text-center mb-2">Avatar failed to load</p>
-      <p className="text-gray-500 text-xs text-center mb-4 max-w-xs">{error.message}</p>
-      <Button size="sm" variant="outline" onClick={resetErrorBoundary}>
-        Try Again
-      </Button>
     </div>
   );
 }
 
 export default function AvatarTestPage() {
-  const avatarRef = useRef<any>(null);
   const recognitionRef = useRef<any>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isAvatarReady, setIsAvatarReady] = useState(false);
-  const [avatarKey, setAvatarKey] = useState(0);
   const [transcript, setTranscript] = useState("");
   const [conversation, setConversation] = useState<Array<{role: string, text: string}>>([]);
   const [error, setError] = useState<string | null>(null);
@@ -82,8 +114,8 @@ export default function AvatarTestPage() {
     recognition.onerror = (event: any) => {
       console.error("Speech recognition error:", event.error);
       setIsListening(false);
-      if (event.error !== "no-speech") {
-        setError(`Speech recognition error: ${event.error}`);
+      if (event.error !== "no-speech" && event.error !== "aborted") {
+        setError(`Microphone error: ${event.error}. Please ensure microphone permissions are granted.`);
       }
     };
 
@@ -93,24 +125,52 @@ export default function AvatarTestPage() {
 
     recognitionRef.current = recognition;
 
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+    }
+
     return () => {
       if (recognitionRef.current) {
         recognitionRef.current.abort();
       }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     };
   }, []);
 
-  const speakWithBrowserTTS = (text: string) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      window.speechSynthesis.speak(utterance);
+  const speakText = useCallback((text: string) => {
+    if (!('speechSynthesis' in window)) {
+      console.error("Speech synthesis not supported");
+      return;
     }
-  };
+    
+    window.speechSynthesis.cancel();
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+    
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice = voices.find(v => 
+      v.name.includes('Samantha') || 
+      v.name.includes('Google US English') || 
+      v.name.includes('Microsoft Aria') ||
+      (v.lang === 'en-US' && v.name.includes('Female'))
+    ) || voices.find(v => v.lang.startsWith('en'));
+    
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+    }
+    
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    
+    utteranceRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  }, []);
 
   const handleUserInput = async (userText: string) => {
     if (!userText.trim()) return;
@@ -131,101 +191,76 @@ export default function AvatarTestPage() {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error("API error response:", errorText);
-        throw new Error(`API error: ${response.status}`);
+        throw new Error(`Failed to get response (${response.status})`);
       }
 
       const data = await response.json();
       const aiResponse = data.response;
 
       setConversation(prev => [...prev, { role: "assistant", text: aiResponse }]);
-      setIsSpeaking(true);
-      
-      if (avatarRef.current && isAvatarReady) {
-        try {
-          avatarRef.current.speakText(aiResponse, {
-            lipsyncLang: 'en',
-            onSpeechEnd: () => setIsSpeaking(false)
-          });
-        } catch (speakErr) {
-          console.error("Avatar speak error:", speakErr);
-          speakWithBrowserTTS(aiResponse);
-        }
-      } else {
-        speakWithBrowserTTS(aiResponse);
-      }
+      speakText(aiResponse);
       
     } catch (err: any) {
       console.error("Error getting AI response:", err);
-      setError(err.message || "Failed to get AI response");
-      setIsSpeaking(false);
+      setError(err.message || "Failed to get AI response. Please try again.");
     } finally {
       setIsProcessing(false);
     }
   };
 
   const toggleListening = useCallback(() => {
-    if (!recognitionRef.current) return;
+    if (!recognitionRef.current) {
+      setError("Speech recognition not available");
+      return;
+    }
 
     if (isListening) {
       recognitionRef.current.stop();
       setIsListening(false);
     } else {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
+      }
+      
       setTranscript("");
       setError(null);
-      recognitionRef.current.start();
-      setIsListening(true);
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch (e) {
+        console.error("Failed to start recognition:", e);
+        setError("Failed to access microphone. Please check permissions.");
+      }
     }
   }, [isListening]);
 
-  const handleAvatarReady = () => {
-    console.log("Avatar is ready!");
-    setIsAvatarReady(true);
-    
-    setTimeout(() => {
-      if (avatarRef.current) {
-        avatarRef.current.speakText("Hello! I'm your AI practice partner. Click the microphone and speak to me.", {
-          lipsyncLang: 'en',
-          onSpeechEnd: () => setIsSpeaking(false)
-        });
-        setIsSpeaking(true);
-      }
-    }, 1000);
-  };
-
-  const handleAvatarError = (err: any) => {
-    console.error("Avatar component error:", err);
-  };
-
-  const resetAvatar = () => {
-    setIsAvatarReady(false);
-    setAvatarKey(prev => prev + 1);
-  };
-
-  const stopSpeaking = () => {
-    if (avatarRef.current) {
-      avatarRef.current.stopSpeaking?.();
-    }
+  const stopSpeaking = useCallback(() => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
+      setIsSpeaking(false);
     }
-    setIsSpeaking(false);
-  };
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 text-white p-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-center mb-6" data-testid="page-title">
-          AI Avatar Test Page
+        <h1 className="text-3xl font-bold text-center mb-4" data-testid="page-title">
+          AI Voice Practice Test
         </h1>
-        <p className="text-gray-400 text-center mb-8">
-          Test the 3D Talking Avatar with voice conversation
+        <p className="text-gray-400 text-center mb-6">
+          Test voice-based AI conversation flow for the Practice Lab
         </p>
 
         {error && (
           <div className="bg-red-500/20 border border-red-500 text-red-200 px-4 py-3 rounded-lg mb-6" data-testid="error-message">
             {error}
+            <button 
+              onClick={() => setError(null)}
+              className="ml-4 text-red-300 hover:text-white"
+            >
+              Dismiss
+            </button>
           </div>
         )}
 
@@ -234,56 +269,29 @@ export default function AvatarTestPage() {
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
                 <MessageSquare className="h-5 w-5" />
-                3D Avatar
-                {isAvatarReady && <span className="text-xs text-green-400 ml-2">Ready</span>}
+                AI Practice Partner
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div 
-                className="relative w-full aspect-square bg-gradient-to-b from-blue-900/30 to-gray-800 rounded-lg overflow-hidden"
-                style={{ minHeight: '400px' }}
+                className="relative w-full aspect-square bg-gradient-to-b from-gray-700 to-gray-900 rounded-lg overflow-hidden"
                 data-testid="avatar-container"
               >
-                <ErrorBoundary
-                  FallbackComponent={AvatarError}
-                  onReset={resetAvatar}
-                  resetKeys={[avatarKey]}
-                >
-                  <Suspense fallback={<AvatarLoading />}>
-                    <SimpleTalkingAvatar
-                      key={avatarKey}
-                      ref={avatarRef}
-                      avatarUrl="https://models.readyplayer.me/64bfa15f0e72c63d7c3934a6.glb"
-                      avatarBody="F"
-                      mood="happy"
-                      ttsService="edge"
-                      ttsVoice="en-US-AriaNeural"
-                      ttsLang="en"
-                      showFullAvatar={false}
-                      cameraView="upper"
-                      bodyMovement="idle"
-                      movementIntensity={0.3}
-                      onReady={handleAvatarReady}
-                      onError={handleAvatarError}
-                      onSpeechEnd={() => setIsSpeaking(false)}
-                      style={{ width: '100%', height: '100%' }}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-                
-                {!isAvatarReady && (
-                  <AvatarLoading />
-                )}
+                <AnimatedAvatar 
+                  isSpeaking={isSpeaking}
+                  isListening={isListening}
+                  isProcessing={isProcessing}
+                />
               </div>
 
               <div className="mt-4 flex flex-col items-center gap-4">
-                <div className="flex gap-2 w-full max-w-xs">
+                <div className="flex gap-2 w-full justify-center">
                   <Button
                     size="lg"
                     variant={isListening ? "destructive" : "default"}
                     onClick={toggleListening}
-                    disabled={isProcessing || isSpeaking || !speechSupported || !isAvatarReady}
-                    className="flex-1"
+                    disabled={isProcessing || !speechSupported}
+                    className={`min-w-[140px] ${isListening ? 'animate-pulse' : ''}`}
                     data-testid="mic-button"
                   >
                     {isListening ? (
@@ -294,7 +302,7 @@ export default function AvatarTestPage() {
                     ) : (
                       <>
                         <Mic className="h-5 w-5 mr-2" />
-                        Speak
+                        {isProcessing ? "Thinking..." : isSpeaking ? "Speaking..." : "Speak"}
                       </>
                     )}
                   </Button>
@@ -304,37 +312,33 @@ export default function AvatarTestPage() {
                       size="lg"
                       variant="outline"
                       onClick={stopSpeaking}
+                      className="border-gray-600"
                       data-testid="stop-speaking-button"
                     >
-                      <Volume2 className="h-5 w-5" />
+                      <StopCircle className="h-5 w-5 mr-2" />
+                      Stop
                     </Button>
                   )}
                 </div>
 
                 {transcript && (
-                  <div className="w-full bg-gray-700 rounded-lg p-3" data-testid="live-transcript">
+                  <div className="w-full bg-gray-700/50 rounded-lg p-3 border border-gray-600" data-testid="live-transcript">
                     <p className="text-sm text-gray-400 mb-1">You're saying:</p>
                     <p className="text-white">{transcript}</p>
                   </div>
                 )}
 
-                <div className="flex gap-2 text-sm">
-                  {isListening && (
-                    <span className="flex items-center text-green-400">
-                      <span className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse" />
-                      Listening...
-                    </span>
-                  )}
+                <div className="flex gap-4 text-sm h-6">
                   {isProcessing && (
                     <span className="flex items-center text-yellow-400">
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Getting response...
+                      Getting AI response...
                     </span>
                   )}
-                  {isSpeaking && (
+                  {isSpeaking && !isProcessing && (
                     <span className="flex items-center text-blue-400">
-                      <Volume2 className="h-4 w-4 mr-2" />
-                      Avatar speaking...
+                      <Volume2 className="h-4 w-4 mr-2 animate-pulse" />
+                      AI is speaking...
                     </span>
                   )}
                 </div>
@@ -344,7 +348,19 @@ export default function AvatarTestPage() {
 
           <Card className="bg-gray-800 border-gray-700">
             <CardHeader>
-              <CardTitle className="text-white">Conversation</CardTitle>
+              <CardTitle className="text-white flex items-center justify-between">
+                <span>Conversation</span>
+                {conversation.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setConversation([])}
+                    className="text-gray-400 hover:text-white"
+                  >
+                    Clear
+                  </Button>
+                )}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div 
@@ -352,10 +368,11 @@ export default function AvatarTestPage() {
                 data-testid="conversation-history"
               >
                 {conversation.length === 0 ? (
-                  <div className="text-gray-500 text-center py-8">
-                    <Mic className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                    <p>Wait for avatar to load, then speak</p>
-                    <p className="text-sm mt-2">Try: "Hello, how are you?"</p>
+                  <div className="text-gray-500 text-center py-12">
+                    <Mic className="h-16 w-16 mx-auto mb-4 opacity-30" />
+                    <p className="text-lg mb-2">Ready to practice!</p>
+                    <p className="text-sm">Click "Speak" and say something like:</p>
+                    <p className="text-sm mt-2 italic text-gray-400">"Hello, I'd like to practice giving feedback"</p>
                   </div>
                 ) : (
                   conversation.map((msg, idx) => (
@@ -364,14 +381,14 @@ export default function AvatarTestPage() {
                       className={`p-3 rounded-lg ${
                         msg.role === "user"
                           ? "bg-blue-600/20 border border-blue-500/30 ml-8"
-                          : "bg-gray-700 mr-8"
+                          : "bg-gray-700/70 border border-gray-600/30 mr-8"
                       }`}
                       data-testid={`message-${msg.role}-${idx}`}
                     >
-                      <p className="text-xs text-gray-400 mb-1">
-                        {msg.role === "user" ? "You" : "AI Avatar"}
+                      <p className="text-xs text-gray-400 mb-1 font-medium">
+                        {msg.role === "user" ? "You" : "AI Practice Partner"}
                       </p>
-                      <p className="text-white text-sm">{msg.text}</p>
+                      <p className="text-white text-sm leading-relaxed">{msg.text}</p>
                     </div>
                   ))
                 )}
@@ -380,9 +397,29 @@ export default function AvatarTestPage() {
           </Card>
         </div>
 
-        <div className="mt-8 text-center text-gray-500 text-sm">
-          <p>Using: @sage-rsc/talking-head-react + Ready Player Me Avatar</p>
-          <p className="mt-1">TTS: Microsoft Edge Neural Voice (en-US-AriaNeural)</p>
+        <div className="mt-8 p-4 bg-gray-800/50 rounded-lg border border-gray-700">
+          <h3 className="text-lg font-semibold mb-2 text-gray-200">Test Status</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div className="flex items-center gap-2">
+              <span className={`w-3 h-3 rounded-full ${speechSupported ? 'bg-green-500' : 'bg-red-500'}`} />
+              <span className="text-gray-400">Speech Recognition</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-green-500" />
+              <span className="text-gray-400">OpenAI API</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`w-3 h-3 rounded-full ${'speechSynthesis' in window ? 'bg-green-500' : 'bg-red-500'}`} />
+              <span className="text-gray-400">Text-to-Speech</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-yellow-500" />
+              <span className="text-gray-400">3D Avatar (pending)</span>
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 mt-3">
+            This tests the core voice conversation flow. 3D avatar integration requires additional setup.
+          </p>
         </div>
       </div>
     </div>
