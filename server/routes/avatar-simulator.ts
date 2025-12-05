@@ -239,6 +239,18 @@ avatarSimulator.post("/keep-alive", async (req, res) => {
     const data = await response.json();
     console.log("Keep-alive response:", data);
 
+    // Update DB session tracking with lastSeenAt
+    try {
+      const dbSession = await storage.getHeygenSessionByHeygenId(session_id);
+      if (dbSession) {
+        await storage.updateHeygenSession(dbSession.id, { 
+          lastSeenAt: new Date() 
+        });
+      }
+    } catch (dbError) {
+      console.warn("Failed to update session lastSeenAt:", dbError);
+    }
+
     if (response.ok) {
       return res.json({ success: true, message: "Session kept alive", data });
     } else {
@@ -254,6 +266,469 @@ avatarSimulator.post("/keep-alive", async (req, res) => {
       success: false, 
       error: error.message || "Keep-alive request failed" 
     });
+  }
+});
+
+// ===================================================================
+// HeyGen Session Management Endpoints (with 6-minute limit enforcement)
+// ===================================================================
+
+const HEYGEN_SESSION_DURATION_SEC = 360; // 6 minutes
+const HEYGEN_MAX_CONCURRENT_SESSIONS = 100; // Paid account limit
+
+// Check if sessions are available (before requesting token)
+avatarSimulator.get("/session/availability", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    
+    // Check current active session count
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    const isAvailable = activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS;
+    
+    // Check if user already has an active session
+    let userActiveSession = null;
+    if (userId) {
+      userActiveSession = await storage.getUserActiveHeygenSession(userId);
+    }
+    
+    // Get queue info
+    const queueLength = await storage.getHeygenQueueLength();
+    
+    res.json({
+      success: true,
+      available: isAvailable && !userActiveSession,
+      activeSessionCount: activeCount,
+      maxConcurrentSessions: HEYGEN_MAX_CONCURRENT_SESSIONS,
+      queueLength,
+      userHasActiveSession: !!userActiveSession,
+      userActiveSessionId: userActiveSession?.id || null,
+      estimatedWaitMinutes: isAvailable ? 0 : Math.ceil(queueLength * 2), // ~2 min avg session
+    });
+  } catch (error: any) {
+    console.error("Error checking session availability:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Start a new tracked session (called after HeyGen SDK creates session)
+avatarSimulator.post("/session/start", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { heygenSessionId, scenarioId, avatarId, mode } = req.body;
+    
+    if (!heygenSessionId) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "heygenSessionId is required" 
+      });
+    }
+    
+    // Check if user already has an active session
+    if (userId) {
+      const existingSession = await storage.getUserActiveHeygenSession(userId);
+      if (existingSession) {
+        return res.status(409).json({
+          success: false,
+          error: "User already has an active session",
+          existingSessionId: existingSession.id,
+        });
+      }
+    }
+    
+    // Check concurrent session limit
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    if (activeCount >= HEYGEN_MAX_CONCURRENT_SESSIONS) {
+      return res.status(503).json({
+        success: false,
+        error: "Maximum concurrent sessions reached",
+        queueRequired: true,
+      });
+    }
+    
+    // Calculate expiry time (6 minutes from now)
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + HEYGEN_SESSION_DURATION_SEC * 1000);
+    
+    // Create the tracked session
+    const session = await storage.createHeygenSession({
+      userId: userId || null,
+      heygenSessionId,
+      scenarioId: scenarioId ? Number(scenarioId) : null,
+      avatarId: avatarId || null,
+      mode: mode || "voice",
+      status: "active",
+      maxDurationSec: HEYGEN_SESSION_DURATION_SEC,
+      startedAt: now,
+      expiresAt,
+      lastSeenAt: now,
+    });
+    
+    console.log(`[HeyGen Session] Started session ${session.id} for user ${userId}, expires at ${expiresAt.toISOString()}`);
+    
+    res.json({
+      success: true,
+      session: {
+        id: session.id,
+        heygenSessionId: session.heygenSessionId,
+        startedAt: session.startedAt,
+        expiresAt: session.expiresAt,
+        maxDurationSec: HEYGEN_SESSION_DURATION_SEC,
+        remainingSec: HEYGEN_SESSION_DURATION_SEC,
+      },
+    });
+  } catch (error: any) {
+    console.error("Error starting tracked session:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Get current session status (for timer and expiry checks)
+avatarSimulator.get("/session/status", async (req, res) => {
+  try {
+    const { sessionId, heygenSessionId } = req.query;
+    
+    let session;
+    if (sessionId) {
+      session = await storage.getHeygenSession(Number(sessionId));
+    } else if (heygenSessionId) {
+      session = await storage.getHeygenSessionByHeygenId(heygenSessionId as string);
+    } else {
+      const userId = req.user?.id;
+      if (userId) {
+        session = await storage.getUserActiveHeygenSession(userId);
+      }
+    }
+    
+    if (!session) {
+      return res.json({ success: true, session: null });
+    }
+    
+    // Calculate remaining time
+    const now = new Date();
+    const startedAt = session.startedAt ? new Date(session.startedAt) : now;
+    const expiresAt = session.expiresAt ? new Date(session.expiresAt) : new Date(startedAt.getTime() + HEYGEN_SESSION_DURATION_SEC * 1000);
+    const elapsedSec = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
+    const remainingSec = Math.max(0, Math.floor((expiresAt.getTime() - now.getTime()) / 1000));
+    const isExpired = remainingSec <= 0;
+    
+    res.json({
+      success: true,
+      session: {
+        id: session.id,
+        heygenSessionId: session.heygenSessionId,
+        status: session.status,
+        mode: session.mode,
+        startedAt: session.startedAt,
+        expiresAt,
+        elapsedSec,
+        remainingSec,
+        maxDurationSec: session.maxDurationSec || HEYGEN_SESSION_DURATION_SEC,
+        isExpired,
+        warningAt: session.maxDurationSec ? session.maxDurationSec - 60 : HEYGEN_SESSION_DURATION_SEC - 60, // 1 min warning
+      },
+    });
+  } catch (error: any) {
+    console.error("Error getting session status:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Heartbeat - update lastSeenAt and check for expiry
+avatarSimulator.post("/session/heartbeat", async (req, res) => {
+  try {
+    const { sessionId, heygenSessionId } = req.body;
+    
+    let session;
+    if (sessionId) {
+      session = await storage.getHeygenSession(Number(sessionId));
+    } else if (heygenSessionId) {
+      session = await storage.getHeygenSessionByHeygenId(heygenSessionId);
+    }
+    
+    if (!session) {
+      return res.status(404).json({ success: false, error: "Session not found" });
+    }
+    
+    if (session.status !== "active") {
+      return res.json({ 
+        success: false, 
+        error: "Session is not active",
+        status: session.status,
+        shouldEnd: true,
+      });
+    }
+    
+    // Check if session has expired
+    const now = new Date();
+    const expiresAt = session.expiresAt ? new Date(session.expiresAt) : null;
+    
+    if (expiresAt && now >= expiresAt) {
+      // Session has expired - mark it as ended
+      await storage.endHeygenSession(session.id, "expired");
+      
+      return res.json({
+        success: true,
+        expired: true,
+        shouldEnd: true,
+        message: "Session time limit reached",
+      });
+    }
+    
+    // Update lastSeenAt
+    await storage.updateHeygenSession(session.id, { lastSeenAt: now });
+    
+    // Calculate remaining time
+    const remainingSec = expiresAt 
+      ? Math.max(0, Math.floor((expiresAt.getTime() - now.getTime()) / 1000))
+      : HEYGEN_SESSION_DURATION_SEC;
+    
+    res.json({
+      success: true,
+      expired: false,
+      shouldEnd: false,
+      remainingSec,
+      warningActive: remainingSec <= 60, // Last minute warning
+    });
+  } catch (error: any) {
+    console.error("Error in session heartbeat:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// End session (graceful end or forced termination)
+avatarSimulator.post("/session/end", async (req, res) => {
+  const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY;
+  
+  try {
+    const { sessionId, heygenSessionId, reason } = req.body;
+    
+    let session;
+    if (sessionId) {
+      session = await storage.getHeygenSession(Number(sessionId));
+    } else if (heygenSessionId) {
+      session = await storage.getHeygenSessionByHeygenId(heygenSessionId);
+    }
+    
+    if (!session) {
+      return res.status(404).json({ success: false, error: "Session not found" });
+    }
+    
+    // End the session in HeyGen if we have their session ID
+    if (session.heygenSessionId && HEYGEN_API_KEY) {
+      try {
+        await fetch("https://api.heygen.com/v1/streaming.stop", {
+          method: "POST",
+          headers: {
+            "x-api-key": HEYGEN_API_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ session_id: session.heygenSessionId }),
+        });
+      } catch (heygenError) {
+        console.warn("Failed to stop HeyGen session:", heygenError);
+      }
+    }
+    
+    // Update our database
+    const endedSession = await storage.endHeygenSession(session.id, reason || "user_ended");
+    
+    console.log(`[HeyGen Session] Ended session ${session.id}, reason: ${reason || "user_ended"}`);
+    
+    // Check if anyone is waiting in queue and notify
+    const nextInQueue = await storage.getNextInHeygenQueue();
+    
+    res.json({
+      success: true,
+      session: {
+        id: endedSession.id,
+        status: endedSession.status,
+        endReason: endedSession.endReason,
+        actualDurationSec: endedSession.actualDurationSec,
+      },
+      queueNotified: !!nextInQueue,
+    });
+  } catch (error: any) {
+    console.error("Error ending session:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ===================================================================
+// Queue Management Endpoints
+// ===================================================================
+
+// Join the queue when sessions are at capacity
+avatarSimulator.post("/session/queue/join", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { scenarioId, avatarId, mode, priority } = req.body;
+    
+    if (!userId) {
+      return res.status(401).json({ success: false, error: "Authentication required" });
+    }
+    
+    // Check if user is already in queue
+    const existingEntry = await storage.getUserHeygenQueueEntry(userId);
+    if (existingEntry) {
+      const position = await storage.getHeygenQueuePosition(existingEntry.id);
+      return res.json({
+        success: true,
+        alreadyQueued: true,
+        queueEntry: {
+          id: existingEntry.id,
+          position,
+          queuedAt: existingEntry.queuedAt,
+        },
+      });
+    }
+    
+    // Check if sessions are actually at capacity
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    if (activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS) {
+      return res.json({
+        success: true,
+        queueNotRequired: true,
+        message: "Sessions are available, no queue needed",
+      });
+    }
+    
+    // Add to queue
+    const queueEntry = await storage.addToHeygenQueue({
+      userId,
+      scenarioId: scenarioId ? Number(scenarioId) : null,
+      avatarId: avatarId || null,
+      mode: mode || "voice",
+      status: "queued",
+      priority: priority || 0,
+      queuedAt: new Date(),
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000), // 30 min queue expiry
+    });
+    
+    const position = await storage.getHeygenQueuePosition(queueEntry.id);
+    const queueLength = await storage.getHeygenQueueLength();
+    
+    console.log(`[HeyGen Queue] User ${userId} joined queue at position ${position}`);
+    
+    res.json({
+      success: true,
+      queueEntry: {
+        id: queueEntry.id,
+        position,
+        queuedAt: queueEntry.queuedAt,
+        estimatedWaitMinutes: Math.ceil(position * 2),
+      },
+      totalInQueue: queueLength,
+    });
+  } catch (error: any) {
+    console.error("Error joining queue:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Check queue position
+avatarSimulator.get("/session/queue/position", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { queueId } = req.query;
+    
+    let entry;
+    if (queueId) {
+      entry = await storage.getHeygenQueueEntry(Number(queueId));
+    } else if (userId) {
+      entry = await storage.getUserHeygenQueueEntry(userId);
+    }
+    
+    if (!entry) {
+      return res.json({ success: true, inQueue: false });
+    }
+    
+    if (entry.status !== "queued") {
+      return res.json({
+        success: true,
+        inQueue: false,
+        status: entry.status,
+        assignedSessionId: entry.assignedSessionId,
+      });
+    }
+    
+    const position = await storage.getHeygenQueuePosition(entry.id);
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    const isReady = activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS && position === 1;
+    
+    res.json({
+      success: true,
+      inQueue: true,
+      queueEntry: {
+        id: entry.id,
+        position,
+        queuedAt: entry.queuedAt,
+        estimatedWaitMinutes: Math.ceil(position * 2),
+      },
+      isReady,
+      activeSessionCount: activeCount,
+    });
+  } catch (error: any) {
+    console.error("Error checking queue position:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Leave the queue
+avatarSimulator.post("/session/queue/leave", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { queueId } = req.body;
+    
+    let entry;
+    if (queueId) {
+      entry = await storage.getHeygenQueueEntry(Number(queueId));
+    } else if (userId) {
+      entry = await storage.getUserHeygenQueueEntry(userId);
+    }
+    
+    if (!entry) {
+      return res.json({ success: true, message: "Not in queue" });
+    }
+    
+    await storage.cancelHeygenQueueEntry(entry.id);
+    
+    console.log(`[HeyGen Queue] User ${userId || entry.userId} left queue`);
+    
+    res.json({ success: true, message: "Left queue successfully" });
+  } catch (error: any) {
+    console.error("Error leaving queue:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Admin: Cleanup stale sessions and expired queue entries
+avatarSimulator.post("/session/cleanup", async (req, res) => {
+  try {
+    // Cleanup stale sessions (no heartbeat for 5+ minutes)
+    const staleSessions = await storage.cleanupStaleHeygenSessions();
+    
+    // Cleanup expired queue entries
+    const expiredQueue = await storage.cleanupExpiredQueueEntries();
+    
+    // Also end any sessions past their expiry time
+    const expiredSessions = await storage.getExpiredHeygenSessions();
+    for (const session of expiredSessions) {
+      await storage.endHeygenSession(session.id, "expired");
+    }
+    
+    console.log(`[HeyGen Cleanup] Cleaned up ${staleSessions} stale sessions, ${expiredSessions.length} expired sessions, ${expiredQueue} expired queue entries`);
+    
+    res.json({
+      success: true,
+      cleanedUp: {
+        staleSessions,
+        expiredSessions: expiredSessions.length,
+        expiredQueueEntries: expiredQueue,
+      },
+    });
+  } catch (error: any) {
+    console.error("Error in session cleanup:", error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
