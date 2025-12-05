@@ -34,7 +34,7 @@ const withRouteParams = (Component: React.ComponentType<any>) => {
   };
 };
 import { ProtectedRoute } from "@/lib/protected-route";
-import { AdminProtectedRoute, SuperAdminProtectedRoute, CompanyAdminProtectedRoute } from "@/lib/admin-protected-route";
+import { AdminProtectedRoute, CompanyAdminProtectedRoute } from "@/lib/admin-protected-route";
 import { CoachingCompanyProtectedRoute } from "@/lib/coaching-company-protected-route";
 
 // Import all page components
@@ -138,7 +138,6 @@ import MulterTestPage from "@/pages/multer-test-page";
 import StandaloneUploadPage from "@/pages/standalone-upload-page";
 import TestCalendarPage from "@/pages/test-calendar-page";
 import AdminDashboard from "@/pages/admin/admin-dashboard";
-import SuperAdminDashboard from "@/pages/admin/super-admin-dashboard";
 import CompanyAdminDashboard from "@/pages/admin/company-admin-dashboard";
 import AdminEngagementManagement from "@/pages/admin/engagement-management";
 import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
@@ -950,16 +949,6 @@ function AppRoutes() {
             <AdminProtectedRoute>
               <AdminDashboard />
             </AdminProtectedRoute>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/super"
-        element={
-          <ProtectedRoute>
-            <SuperAdminProtectedRoute>
-              <SuperAdminDashboard />
-            </SuperAdminProtectedRoute>
           </ProtectedRoute>
         }
       />
