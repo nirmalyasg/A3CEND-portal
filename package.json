@@ -131,6 +131,7 @@
     "react-speech-recognition": "^4.0.0",
     "react-to-pdf": "^2.0.1",
     "recharts": "^2.15.1",
+    "simli-client": "^2.0.0",
     "stripe": "^18.3.0",
     "tailwind-merge": "^2.5.4",
     "tailwindcss-animate": "^1.0.7",
