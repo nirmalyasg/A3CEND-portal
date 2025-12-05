@@ -179,6 +179,13 @@ import {
   InsertAiAssistantSettings,
   featureFlags,
   featureFlagControls,
+  // HeyGen Session Management imports
+  heygenSessions,
+  HeygenSession,
+  InsertHeygenSession,
+  heygenQueue,
+  HeygenQueue,
+  InsertHeygenQueue,
 } from "@shared/schema";
 import { db } from "./db";
 import {
@@ -1401,6 +1408,28 @@ export interface IStorage {
     lastActivityDate: Date | null;
     progressPercentage: number;
   }>;
+
+  // HeyGen Session Management Methods
+  createHeygenSession(session: InsertHeygenSession): Promise<HeygenSession>;
+  getHeygenSession(id: number): Promise<HeygenSession | undefined>;
+  getHeygenSessionByHeygenId(heygenSessionId: string): Promise<HeygenSession | undefined>;
+  getUserActiveHeygenSession(userId: number): Promise<HeygenSession | undefined>;
+  getActiveHeygenSessionsCount(): Promise<number>;
+  updateHeygenSession(id: number, data: Partial<HeygenSession>): Promise<HeygenSession>;
+  endHeygenSession(id: number, reason: string): Promise<HeygenSession>;
+  getExpiredHeygenSessions(): Promise<HeygenSession[]>;
+  cleanupStaleHeygenSessions(): Promise<number>;
+  
+  // HeyGen Queue Methods
+  addToHeygenQueue(queueEntry: InsertHeygenQueue): Promise<HeygenQueue>;
+  getHeygenQueueEntry(id: number): Promise<HeygenQueue | undefined>;
+  getUserHeygenQueueEntry(userId: number): Promise<HeygenQueue | undefined>;
+  getHeygenQueuePosition(id: number): Promise<number>;
+  getNextInHeygenQueue(): Promise<HeygenQueue | undefined>;
+  assignHeygenQueueEntry(queueId: number, sessionId: number): Promise<HeygenQueue>;
+  cancelHeygenQueueEntry(id: number): Promise<HeygenQueue>;
+  getHeygenQueueLength(): Promise<number>;
+  cleanupExpiredQueueEntries(): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -17106,6 +17135,250 @@ Format your response as a structured JSON with the following fields:
           : 0,
       lastUpdated: new Date(),
     };
+  }
+
+  // ===============================
+  // HeyGen Session Management Methods
+  // ===============================
+
+  async createHeygenSession(sessionData: InsertHeygenSession): Promise<HeygenSession> {
+    console.log(`[Storage] Creating HeyGen session for user ${sessionData.userId}`);
+    const [created] = await db
+      .insert(heygenSessions)
+      .values({
+        ...sessionData,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return created;
+  }
+
+  async getHeygenSession(id: number): Promise<HeygenSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(heygenSessions)
+      .where(eq(heygenSessions.id, id));
+    return session;
+  }
+
+  async getHeygenSessionByHeygenId(heygenSessionId: string): Promise<HeygenSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(heygenSessions)
+      .where(eq(heygenSessions.heygenSessionId, heygenSessionId));
+    return session;
+  }
+
+  async getUserActiveHeygenSession(userId: number): Promise<HeygenSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(heygenSessions)
+      .where(
+        and(
+          eq(heygenSessions.userId, userId),
+          eq(heygenSessions.status, "active")
+        )
+      );
+    return session;
+  }
+
+  async getActiveHeygenSessionsCount(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(heygenSessions)
+      .where(eq(heygenSessions.status, "active"));
+    return Number(result[0]?.count || 0);
+  }
+
+  async updateHeygenSession(id: number, data: Partial<HeygenSession>): Promise<HeygenSession> {
+    const [updated] = await db
+      .update(heygenSessions)
+      .set({
+        ...data,
+        updatedAt: new Date(),
+      })
+      .where(eq(heygenSessions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async endHeygenSession(id: number, reason: string): Promise<HeygenSession> {
+    const session = await this.getHeygenSession(id);
+    const actualDuration = session?.startedAt 
+      ? Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000)
+      : 0;
+    
+    const [updated] = await db
+      .update(heygenSessions)
+      .set({
+        status: "ended",
+        endedAt: new Date(),
+        endReason: reason as any,
+        actualDurationSec: actualDuration,
+        updatedAt: new Date(),
+      })
+      .where(eq(heygenSessions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getExpiredHeygenSessions(): Promise<HeygenSession[]> {
+    return await db
+      .select()
+      .from(heygenSessions)
+      .where(
+        and(
+          eq(heygenSessions.status, "active"),
+          sql`${heygenSessions.expiresAt} < NOW()`
+        )
+      );
+  }
+
+  async cleanupStaleHeygenSessions(): Promise<number> {
+    const staleThreshold = new Date(Date.now() - 5 * 60 * 1000); // 5 minutes without activity
+    
+    const result = await db
+      .update(heygenSessions)
+      .set({
+        status: "stale",
+        endedAt: new Date(),
+        endReason: "stale",
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(heygenSessions.status, "active"),
+          sql`${heygenSessions.lastSeenAt} < ${staleThreshold}`
+        )
+      )
+      .returning();
+    
+    console.log(`[Storage] Cleaned up ${result.length} stale HeyGen sessions`);
+    return result.length;
+  }
+
+  // ===============================
+  // HeyGen Queue Methods
+  // ===============================
+
+  async addToHeygenQueue(queueEntry: InsertHeygenQueue): Promise<HeygenQueue> {
+    console.log(`[Storage] Adding user ${queueEntry.userId} to HeyGen queue`);
+    const [created] = await db
+      .insert(heygenQueue)
+      .values({
+        ...queueEntry,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return created;
+  }
+
+  async getHeygenQueueEntry(id: number): Promise<HeygenQueue | undefined> {
+    const [entry] = await db
+      .select()
+      .from(heygenQueue)
+      .where(eq(heygenQueue.id, id));
+    return entry;
+  }
+
+  async getUserHeygenQueueEntry(userId: number): Promise<HeygenQueue | undefined> {
+    const [entry] = await db
+      .select()
+      .from(heygenQueue)
+      .where(
+        and(
+          eq(heygenQueue.userId, userId),
+          eq(heygenQueue.status, "queued")
+        )
+      );
+    return entry;
+  }
+
+  async getHeygenQueuePosition(id: number): Promise<number> {
+    const entry = await this.getHeygenQueueEntry(id);
+    if (!entry || entry.status !== "queued") return -1;
+
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(heygenQueue)
+      .where(
+        and(
+          eq(heygenQueue.status, "queued"),
+          or(
+            sql`${heygenQueue.priority} > ${entry.priority}`,
+            and(
+              sql`${heygenQueue.priority} = ${entry.priority}`,
+              sql`${heygenQueue.queuedAt} < ${entry.queuedAt}`
+            )
+          )
+        )
+      );
+    return Number(result[0]?.count || 0) + 1;
+  }
+
+  async getNextInHeygenQueue(): Promise<HeygenQueue | undefined> {
+    const [entry] = await db
+      .select()
+      .from(heygenQueue)
+      .where(eq(heygenQueue.status, "queued"))
+      .orderBy(desc(heygenQueue.priority), heygenQueue.queuedAt)
+      .limit(1);
+    return entry;
+  }
+
+  async assignHeygenQueueEntry(queueId: number, sessionId: number): Promise<HeygenQueue> {
+    const [updated] = await db
+      .update(heygenQueue)
+      .set({
+        status: "assigned",
+        assignedAt: new Date(),
+        assignedSessionId: sessionId,
+        updatedAt: new Date(),
+      })
+      .where(eq(heygenQueue.id, queueId))
+      .returning();
+    return updated;
+  }
+
+  async cancelHeygenQueueEntry(id: number): Promise<HeygenQueue> {
+    const [updated] = await db
+      .update(heygenQueue)
+      .set({
+        status: "cancelled",
+        updatedAt: new Date(),
+      })
+      .where(eq(heygenQueue.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getHeygenQueueLength(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(heygenQueue)
+      .where(eq(heygenQueue.status, "queued"));
+    return Number(result[0]?.count || 0);
+  }
+
+  async cleanupExpiredQueueEntries(): Promise<number> {
+    const result = await db
+      .update(heygenQueue)
+      .set({
+        status: "expired",
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(heygenQueue.status, "queued"),
+          sql`${heygenQueue.expiresAt} IS NOT NULL AND ${heygenQueue.expiresAt} < NOW()`
+        )
+      )
+      .returning();
+    
+    console.log(`[Storage] Cleaned up ${result.length} expired queue entries`);
+    return result.length;
   }
 }
 
