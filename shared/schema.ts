@@ -6312,6 +6312,540 @@ export type MicroAssessmentAiOutputInsert = z.infer<
   typeof insertMicroAssessmentAiOutputSchema
 >;
 
+// =====================
+// RBAC (Role-Based Access Control) Tables
+// =====================
+
+// Permissions table - defines granular actions users can perform
+export const permissions = pgTable("permissions", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(), // e.g., 'users.create', 'courses.delete', 'analytics.view'
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").notNull(), // 'users', 'courses', 'analytics', 'settings', 'billing', etc.
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// System roles (extends existing roles concept for RBAC)
+export const systemRoles = pgTable("system_roles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  scope: text("scope").notNull().$type<"global" | "company">(), // global = super admin roles, company = company-level roles
+  isSystemRole: boolean("is_system_role").notNull().default(false), // Can't be deleted if true
+  priority: integer("priority").notNull().default(0), // Higher = more privileged for conflict resolution
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Role-Permission mapping
+export const rolePermissions = pgTable("role_permissions", {
+  id: serial("id").primaryKey(),
+  roleId: integer("role_id").notNull().references(() => systemRoles.id, { onDelete: "cascade" }),
+  permissionCode: text("permission_code").notNull().references(() => permissions.code, { onDelete: "cascade" }),
+  constraints: jsonb("constraints").$type<{
+    ownOnly?: boolean; // Can only act on own resources
+    companyOnly?: boolean; // Can only act within company scope
+    readOnly?: boolean; // Override to read-only
+    customRules?: Record<string, any>;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueRolePermission: uniqueIndex("unique_role_permission").on(table.roleId, table.permissionCode),
+}));
+
+// User-Role assignments
+export const userRoles = pgTable("user_roles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  roleId: integer("role_id").notNull().references(() => systemRoles.id, { onDelete: "cascade" }),
+  companyId: integer("company_id").references(() => coachingCompanies.id, { onDelete: "cascade" }), // null = global role
+  assignedBy: integer("assigned_by").references(() => users.id),
+  expiresAt: timestamp("expires_at"), // Optional expiration for temporary roles
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+}, (table) => ({
+  uniqueUserRoleCompany: uniqueIndex("unique_user_role_company").on(table.userId, table.roleId, table.companyId),
+}));
+
+// Company Admins - quick lookup for company administrators
+export const companyAdmins = pgTable("company_admins", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").notNull().references(() => coachingCompanies.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  isOwner: boolean("is_owner").notNull().default(false), // Primary admin/owner
+  adminLevel: text("admin_level").notNull().default("admin").$type<"owner" | "admin" | "manager">(),
+  permissions: jsonb("permissions").$type<string[]>(), // Override permissions for this admin
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+}, (table) => ({
+  uniqueCompanyAdmin: uniqueIndex("unique_company_admin").on(table.companyId, table.userId),
+}));
+
+// =====================
+// Enhanced Feature Flags
+// =====================
+
+// Feature flag categories for organization
+export const featureFlagCategories = pgTable("feature_flag_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  displayOrder: integer("display_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Feature flag audit trail
+export const featureFlagAudit = pgTable("feature_flag_audit", {
+  id: serial("id").primaryKey(),
+  featureFlagId: integer("feature_flag_id").notNull().references(() => featureFlags.id, { onDelete: "cascade" }),
+  actorUserId: integer("actor_user_id").notNull().references(() => users.id),
+  scopeType: text("scope_type").notNull().$type<"global" | "company" | "user" | "role">(),
+  targetId: integer("target_id"), // companyId, userId, or roleId depending on scopeType
+  changeType: text("change_type").notNull().$type<"enabled" | "disabled" | "created" | "deleted" | "modified">(),
+  previousValue: jsonb("previous_value"),
+  newValue: jsonb("new_value"),
+  reason: text("reason"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// =====================
+// Session Management Tables
+// =====================
+
+// User sessions - tracks active login sessions
+export const userSessions = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  sessionToken: text("session_token").notNull().unique(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  companyId: integer("company_id").references(() => coachingCompanies.id),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  deviceType: text("device_type").$type<"desktop" | "mobile" | "tablet" | "unknown">(),
+  browser: text("browser"),
+  os: text("os"),
+  location: jsonb("location").$type<{
+    city?: string;
+    region?: string;
+    country?: string;
+    timezone?: string;
+  }>(),
+  isActive: boolean("is_active").notNull().default(true),
+  lastSeenAt: timestamp("last_seen_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+  revokedAt: timestamp("revoked_at"),
+  revokedBy: integer("revoked_by").references(() => users.id),
+  revokeReason: text("revoke_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Session events - login, logout, force-logout tracking
+export const sessionEvents = pgTable("session_events", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").references(() => userSessions.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  eventType: text("event_type").notNull().$type<"login" | "logout" | "force_logout" | "session_expired" | "token_refresh" | "password_change">(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  metadata: jsonb("metadata").$type<{
+    reason?: string;
+    performedBy?: number;
+    previousSessionId?: number;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// =====================
+// Analytics & Usage Tracking Tables
+// =====================
+
+// API usage logs - tracks all API calls
+export const apiUsageLogs = pgTable("api_usage_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  companyId: integer("company_id").references(() => coachingCompanies.id),
+  sessionId: integer("session_id").references(() => userSessions.id),
+  route: text("route").notNull(),
+  method: text("method").notNull().$type<"GET" | "POST" | "PUT" | "PATCH" | "DELETE">(),
+  statusCode: integer("status_code"),
+  latencyMs: integer("latency_ms"),
+  requestSize: integer("request_size"),
+  responseSize: integer("response_size"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Feature usage tracking
+export const featureUsage = pgTable("feature_usage", {
+  id: serial("id").primaryKey(),
+  featureKey: text("feature_key").notNull(), // e.g., 'ai_assistant', 'assessments', 'coaching_sessions'
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
+  companyId: integer("company_id").references(() => coachingCompanies.id, { onDelete: "cascade" }),
+  usageCount: integer("usage_count").notNull().default(1),
+  lastUsedAt: timestamp("last_used_at").defaultNow(),
+  metadata: jsonb("metadata").$type<{
+    subFeature?: string;
+    context?: string;
+    duration?: number;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+}, (table) => ({
+  uniqueFeatureUserCompany: uniqueIndex("unique_feature_user_company").on(table.featureKey, table.userId, table.companyId),
+}));
+
+// Page views tracking
+export const pageViews = pgTable("page_views", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
+  companyId: integer("company_id").references(() => coachingCompanies.id, { onDelete: "cascade" }),
+  sessionId: integer("session_id").references(() => userSessions.id, { onDelete: "cascade" }),
+  path: text("path").notNull(),
+  referrer: text("referrer"),
+  durationMs: integer("duration_ms"),
+  scrollDepth: integer("scroll_depth"), // percentage
+  metadata: jsonb("metadata").$type<{
+    queryParams?: Record<string, string>;
+    screenWidth?: number;
+    screenHeight?: number;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Company usage rollup - aggregated metrics per company per period
+export const companyUsageRollup = pgTable("company_usage_rollup", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").notNull().references(() => coachingCompanies.id, { onDelete: "cascade" }),
+  period: text("period").notNull(), // 'daily', 'weekly', 'monthly'
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  metrics: jsonb("metrics").notNull().$type<{
+    activeUsers: number;
+    totalSessions: number;
+    totalApiCalls: number;
+    totalPageViews: number;
+    assessmentsCompleted: number;
+    coursesCompleted: number;
+    coachingSessionsHeld: number;
+    aiAssistantUsage: number;
+    storageUsedMb: number;
+    uploadsCount: number;
+    averageSessionDuration: number;
+    newUsers: number;
+    churned: number;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueCompanyPeriod: uniqueIndex("unique_company_period").on(table.companyId, table.period, table.periodStart),
+}));
+
+// Platform-wide analytics rollup
+export const platformAnalyticsRollup = pgTable("platform_analytics_rollup", {
+  id: serial("id").primaryKey(),
+  period: text("period").notNull(), // 'hourly', 'daily', 'weekly', 'monthly'
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  metrics: jsonb("metrics").notNull().$type<{
+    totalUsers: number;
+    activeUsers: number;
+    newUsers: number;
+    totalCompanies: number;
+    activeCompanies: number;
+    totalSessions: number;
+    totalApiCalls: number;
+    averageLatencyMs: number;
+    errorRate: number;
+    topFeatures: { feature: string; count: number }[];
+    topPages: { path: string; count: number }[];
+    usersByType: Record<string, number>;
+    sessionsByDevice: Record<string, number>;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniquePlatformPeriod: uniqueIndex("unique_platform_period").on(table.period, table.periodStart),
+}));
+
+// =====================
+// Company Admin Tables
+// =====================
+
+// Company settings - extended configuration for companies
+export const companySettings = pgTable("company_settings", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").notNull().references(() => coachingCompanies.id, { onDelete: "cascade" }).unique(),
+  timezone: text("timezone").default("UTC"),
+  locale: text("locale").default("en-US"),
+  dateFormat: text("date_format").default("MM/DD/YYYY"),
+  billingPlan: text("billing_plan").$type<"free" | "starter" | "professional" | "enterprise">().default("free"),
+  billingStatus: text("billing_status").$type<"active" | "past_due" | "canceled" | "trial">().default("trial"),
+  seatLimit: integer("seat_limit").default(5),
+  currentSeats: integer("current_seats").default(0),
+  storageLimit: integer("storage_limit").default(1000), // MB
+  storageUsed: integer("storage_used").default(0), // MB
+  featureOverrides: jsonb("feature_overrides").$type<Record<string, boolean>>(), // Company-specific feature toggles
+  branding: jsonb("branding").$type<{
+    logoUrl?: string;
+    primaryColor?: string;
+    secondaryColor?: string;
+    customDomain?: string;
+    emailFooter?: string;
+  }>(),
+  notifications: jsonb("notifications").$type<{
+    emailDigest: boolean;
+    usageAlerts: boolean;
+    securityAlerts: boolean;
+    billingAlerts: boolean;
+  }>(),
+  security: jsonb("security").$type<{
+    mfaRequired: boolean;
+    sessionTimeout: number; // minutes
+    passwordPolicy: {
+      minLength: number;
+      requireNumbers: boolean;
+      requireSymbols: boolean;
+      requireUppercase: boolean;
+    };
+    ipWhitelist: string[];
+  }>(),
+  trialEndsAt: timestamp("trial_ends_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Company invitations for new members
+export const companyInvitations = pgTable("company_invitations", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").notNull().references(() => coachingCompanies.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  roleId: integer("role_id").references(() => systemRoles.id),
+  invitedBy: integer("invited_by").notNull().references(() => users.id),
+  token: text("token").notNull().unique(),
+  status: text("status").notNull().$type<"pending" | "accepted" | "expired" | "revoked">().default("pending"),
+  expiresAt: timestamp("expires_at").notNull(),
+  acceptedAt: timestamp("accepted_at"),
+  acceptedByUserId: integer("accepted_by_user_id").references(() => users.id),
+  metadata: jsonb("metadata").$type<{
+    message?: string;
+    department?: string;
+    title?: string;
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueCompanyEmailPending: uniqueIndex("unique_company_email_pending")
+    .on(table.companyId, table.email)
+    .where(sql`status = 'pending'`),
+}));
+
+// Audit logs - tracks all admin actions
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  actorUserId: integer("actor_user_id").notNull().references(() => users.id),
+  companyId: integer("company_id").references(() => coachingCompanies.id), // null for super admin actions
+  action: text("action").notNull(), // e.g., 'user.created', 'settings.updated', 'role.assigned'
+  entityType: text("entity_type").notNull(), // 'user', 'company', 'course', 'session', etc.
+  entityId: integer("entity_id"),
+  previousState: jsonb("previous_state"),
+  newState: jsonb("new_state"),
+  diff: jsonb("diff").$type<{ field: string; from: any; to: any }[]>(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  severity: text("severity").$type<"info" | "warning" | "critical">().default("info"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// =====================
+// Relations for new tables
+// =====================
+
+export const permissionsRelations = relations(permissions, ({ many }) => ({
+  rolePermissions: many(rolePermissions),
+}));
+
+export const systemRolesRelations = relations(systemRoles, ({ many }) => ({
+  rolePermissions: many(rolePermissions),
+  userRoles: many(userRoles),
+}));
+
+export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => ({
+  role: one(systemRoles, {
+    fields: [rolePermissions.roleId],
+    references: [systemRoles.id],
+  }),
+  permission: one(permissions, {
+    fields: [rolePermissions.permissionCode],
+    references: [permissions.code],
+  }),
+}));
+
+export const userRolesRelations = relations(userRoles, ({ one }) => ({
+  user: one(users, {
+    fields: [userRoles.userId],
+    references: [users.id],
+  }),
+  role: one(systemRoles, {
+    fields: [userRoles.roleId],
+    references: [systemRoles.id],
+  }),
+  company: one(coachingCompanies, {
+    fields: [userRoles.companyId],
+    references: [coachingCompanies.id],
+  }),
+  assignedByUser: one(users, {
+    fields: [userRoles.assignedBy],
+    references: [users.id],
+  }),
+}));
+
+export const companyAdminsRelations = relations(companyAdmins, ({ one }) => ({
+  company: one(coachingCompanies, {
+    fields: [companyAdmins.companyId],
+    references: [coachingCompanies.id],
+  }),
+  user: one(users, {
+    fields: [companyAdmins.userId],
+    references: [users.id],
+  }),
+}));
+
+export const userSessionsRelations = relations(userSessions, ({ one, many }) => ({
+  user: one(users, {
+    fields: [userSessions.userId],
+    references: [users.id],
+  }),
+  company: one(coachingCompanies, {
+    fields: [userSessions.companyId],
+    references: [coachingCompanies.id],
+  }),
+  events: many(sessionEvents),
+  apiUsage: many(apiUsageLogs),
+  pageViews: many(pageViews),
+}));
+
+export const sessionEventsRelations = relations(sessionEvents, ({ one }) => ({
+  session: one(userSessions, {
+    fields: [sessionEvents.sessionId],
+    references: [userSessions.id],
+  }),
+  user: one(users, {
+    fields: [sessionEvents.userId],
+    references: [users.id],
+  }),
+}));
+
+export const companySettingsRelations = relations(companySettings, ({ one }) => ({
+  company: one(coachingCompanies, {
+    fields: [companySettings.companyId],
+    references: [coachingCompanies.id],
+  }),
+}));
+
+export const companyInvitationsRelations = relations(companyInvitations, ({ one }) => ({
+  company: one(coachingCompanies, {
+    fields: [companyInvitations.companyId],
+    references: [coachingCompanies.id],
+  }),
+  inviter: one(users, {
+    fields: [companyInvitations.invitedBy],
+    references: [users.id],
+  }),
+  role: one(systemRoles, {
+    fields: [companyInvitations.roleId],
+    references: [systemRoles.id],
+  }),
+}));
+
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  actor: one(users, {
+    fields: [auditLogs.actorUserId],
+    references: [users.id],
+  }),
+  company: one(coachingCompanies, {
+    fields: [auditLogs.companyId],
+    references: [coachingCompanies.id],
+  }),
+}));
+
+// =====================
+// Insert Schemas for new tables
+// =====================
+
+export const insertPermissionSchema = createInsertSchema(permissions).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSystemRoleSchema = createInsertSchema(systemRoles).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertRolePermissionSchema = createInsertSchema(rolePermissions).omit({ id: true, createdAt: true });
+export const insertUserRoleSchema = createInsertSchema(userRoles).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCompanyAdminSchema = createInsertSchema(companyAdmins).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertFeatureFlagAuditSchema = createInsertSchema(featureFlagAudit).omit({ id: true, createdAt: true });
+export const insertUserSessionSchema = createInsertSchema(userSessions).omit({ id: true, createdAt: true });
+export const insertSessionEventSchema = createInsertSchema(sessionEvents).omit({ id: true, createdAt: true });
+export const insertApiUsageLogSchema = createInsertSchema(apiUsageLogs).omit({ id: true, createdAt: true });
+export const insertFeatureUsageSchema = createInsertSchema(featureUsage).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPageViewSchema = createInsertSchema(pageViews).omit({ id: true, createdAt: true });
+export const insertCompanyUsageRollupSchema = createInsertSchema(companyUsageRollup).omit({ id: true, createdAt: true });
+export const insertPlatformAnalyticsRollupSchema = createInsertSchema(platformAnalyticsRollup).omit({ id: true, createdAt: true });
+export const insertCompanySettingsSchema = createInsertSchema(companySettings).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCompanyInvitationSchema = createInsertSchema(companyInvitations).omit({ id: true, createdAt: true });
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({ id: true, createdAt: true });
+
+// =====================
+// Type exports for new tables
+// =====================
+
+export type Permission = typeof permissions.$inferSelect;
+export type InsertPermission = z.infer<typeof insertPermissionSchema>;
+
+export type SystemRole = typeof systemRoles.$inferSelect;
+export type InsertSystemRole = z.infer<typeof insertSystemRoleSchema>;
+
+export type RolePermission = typeof rolePermissions.$inferSelect;
+export type InsertRolePermission = z.infer<typeof insertRolePermissionSchema>;
+
+export type UserRole = typeof userRoles.$inferSelect;
+export type InsertUserRole = z.infer<typeof insertUserRoleSchema>;
+
+export type CompanyAdmin = typeof companyAdmins.$inferSelect;
+export type InsertCompanyAdmin = z.infer<typeof insertCompanyAdminSchema>;
+
+export type FeatureFlagAudit = typeof featureFlagAudit.$inferSelect;
+export type InsertFeatureFlagAudit = z.infer<typeof insertFeatureFlagAuditSchema>;
+
+export type UserSession = typeof userSessions.$inferSelect;
+export type InsertUserSession = z.infer<typeof insertUserSessionSchema>;
+
+export type SessionEvent = typeof sessionEvents.$inferSelect;
+export type InsertSessionEvent = z.infer<typeof insertSessionEventSchema>;
+
+export type ApiUsageLog = typeof apiUsageLogs.$inferSelect;
+export type InsertApiUsageLog = z.infer<typeof insertApiUsageLogSchema>;
+
+export type FeatureUsageRecord = typeof featureUsage.$inferSelect;
+export type InsertFeatureUsage = z.infer<typeof insertFeatureUsageSchema>;
+
+export type PageView = typeof pageViews.$inferSelect;
+export type InsertPageView = z.infer<typeof insertPageViewSchema>;
+
+export type CompanyUsageRollup = typeof companyUsageRollup.$inferSelect;
+export type InsertCompanyUsageRollup = z.infer<typeof insertCompanyUsageRollupSchema>;
+
+export type PlatformAnalyticsRollup = typeof platformAnalyticsRollup.$inferSelect;
+export type InsertPlatformAnalyticsRollup = z.infer<typeof insertPlatformAnalyticsRollupSchema>;
+
+export type CompanySettings = typeof companySettings.$inferSelect;
+export type InsertCompanySettings = z.infer<typeof insertCompanySettingsSchema>;
+
+export type CompanyInvitation = typeof companyInvitations.$inferSelect;
+export type InsertCompanyInvitation = z.infer<typeof insertCompanyInvitationSchema>;
+
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
 //auto update updated_at column
 // CREATE TRIGGER set_"table_name"_updated_at
 // BEFORE UPDATE ON "table_name"
