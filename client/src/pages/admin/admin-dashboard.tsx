@@ -941,7 +941,7 @@ export default function AdminDashboard() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(featureFlagsData as any)?.flags?.map((flag: any) => (
+                        {(featureFlagsData as any)?.data?.map((flag: any) => (
                           <TableRow key={flag.id}>
                             <TableCell className="font-medium">{flag.name}</TableCell>
                             <TableCell className="text-muted-foreground">{flag.description}</TableCell>
@@ -1003,7 +1003,7 @@ export default function AdminDashboard() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(rolesData as any)?.roles?.map((role: any) => (
+                        {(rolesData as any)?.data?.map((role: any) => (
                           <TableRow key={role.id}>
                             <TableCell className="font-medium">{role.name}</TableCell>
                             <TableCell className="text-muted-foreground">{role.description}</TableCell>
@@ -1059,7 +1059,7 @@ export default function AdminDashboard() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(sessionsData as any)?.sessions?.map((session: any) => (
+                        {(sessionsData as any)?.data?.map((session: any) => (
                           <TableRow key={session.id}>
                             <TableCell className="font-medium">{session.username || `User ${session.userId}`}</TableCell>
                             <TableCell className="text-muted-foreground">{session.ipAddress || "Unknown"}</TableCell>
@@ -1128,7 +1128,7 @@ export default function AdminDashboard() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(companiesData as any)?.companies?.map((company: any) => (
+                        {(companiesData as any)?.data?.map((company: any) => (
                           <TableRow key={company.id}>
                             <TableCell className="font-medium">{company.name}</TableCell>
                             <TableCell>
@@ -1194,7 +1194,7 @@ export default function AdminDashboard() {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {(auditLogsData as any)?.logs?.map((log: any) => (
+                          {(auditLogsData as any)?.data?.map((log: any) => (
                             <TableRow key={log.id}>
                               <TableCell>
                                 <Badge variant="outline">{log.action}</Badge>
