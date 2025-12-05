@@ -1,14 +1,86 @@
-import { useRef, useState, useCallback, useEffect } from "react";
-import { SimpleTalkingAvatar } from "@sage-rsc/talking-head-react";
+import { useRef, useState, useCallback, useEffect, Suspense, lazy } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mic, MicOff, Volume2, Loader2 } from "lucide-react";
+import { Mic, MicOff, Volume2, Loader2, User } from "lucide-react";
+import { ErrorBoundary } from "react-error-boundary";
+
+const SimpleTalkingAvatar = lazy(() => 
+  import("@sage-rsc/talking-head-react").then(mod => ({ default: mod.SimpleTalkingAvatar }))
+);
 
 declare global {
   interface Window {
     webkitSpeechRecognition: any;
     SpeechRecognition: any;
   }
+}
+
+function AvatarFallback() {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-gray-700 to-gray-800">
+      <div className="w-24 h-24 rounded-full bg-gray-600 flex items-center justify-center mb-4">
+        <User className="w-12 h-12 text-gray-400" />
+      </div>
+      <p className="text-gray-400 text-sm">Loading avatar...</p>
+      <Loader2 className="h-6 w-6 animate-spin text-blue-500 mt-2" />
+    </div>
+  );
+}
+
+function AvatarErrorFallback({ error, resetErrorBoundary }: { error: Error; resetErrorBoundary: () => void }) {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-gray-700 to-gray-800 p-4">
+      <div className="w-24 h-24 rounded-full bg-red-900/30 flex items-center justify-center mb-4">
+        <User className="w-12 h-12 text-red-400" />
+      </div>
+      <p className="text-red-400 text-sm text-center mb-2">Avatar failed to load</p>
+      <p className="text-gray-500 text-xs text-center mb-4">{error.message}</p>
+      <Button size="sm" variant="outline" onClick={resetErrorBoundary}>
+        Try Again
+      </Button>
+    </div>
+  );
+}
+
+function AvatarWrapper({ 
+  avatarRef, 
+  onReady, 
+  onError, 
+  onSpeechEnd 
+}: { 
+  avatarRef: React.RefObject<any>;
+  onReady: () => void;
+  onError: (err: any) => void;
+  onSpeechEnd: () => void;
+}) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMounted(true), 100);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!mounted) {
+    return <AvatarFallback />;
+  }
+
+  return (
+    <SimpleTalkingAvatar
+      ref={avatarRef}
+      avatarBody="F"
+      mood="happy"
+      ttsService="edge"
+      ttsVoice="en-US-AriaNeural"
+      ttsLang="en"
+      showFullAvatar={false}
+      cameraView="upper"
+      bodyMovement="idle"
+      movementIntensity={0.3}
+      onReady={onReady}
+      onError={onError}
+      onSpeechEnd={onSpeechEnd}
+    />
+  );
 }
 
 export default function AvatarTestPage() {
@@ -19,6 +91,7 @@ export default function AvatarTestPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isAvatarReady, setIsAvatarReady] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [conversation, setConversation] = useState<Array<{role: string, text: string}>>([]);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +141,19 @@ export default function AvatarTestPage() {
     };
   }, []);
 
+  const speakWithBrowserTTS = (text: string) => {
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.speak(utterance);
+    } else {
+      setIsSpeaking(false);
+    }
+  };
+
   const handleUserInput = async (userText: string) => {
     if (!userText.trim()) return;
     
@@ -94,18 +180,26 @@ export default function AvatarTestPage() {
       const aiResponse = data.response;
 
       setConversation(prev => [...prev, { role: "assistant", text: aiResponse }]);
+      setIsSpeaking(true);
       
-      if (avatarRef.current && isAvatarReady) {
-        setIsSpeaking(true);
-        avatarRef.current.speakText(aiResponse, {
-          onSpeechEnd: () => {
-            setIsSpeaking(false);
-          }
-        });
+      if (avatarRef.current && isAvatarReady && !avatarError) {
+        try {
+          avatarRef.current.speakText(aiResponse, {
+            onSpeechEnd: () => {
+              setIsSpeaking(false);
+            }
+          });
+        } catch (speakErr) {
+          console.error("Avatar speak error:", speakErr);
+          speakWithBrowserTTS(aiResponse);
+        }
+      } else {
+        speakWithBrowserTTS(aiResponse);
       }
     } catch (err: any) {
       console.error("Error getting AI response:", err);
       setError(err.message || "Failed to get AI response");
+      setIsSpeaking(false);
     } finally {
       setIsProcessing(false);
     }
@@ -128,22 +222,22 @@ export default function AvatarTestPage() {
   const handleAvatarReady = () => {
     console.log("Avatar is ready!");
     setIsAvatarReady(true);
-    
-    setTimeout(() => {
-      if (avatarRef.current) {
-        avatarRef.current.speakText("Hello! I'm your AI assistant. Click the microphone button and speak to me.", {
-          onSpeechEnd: () => {
-            setIsSpeaking(false);
-          }
-        });
-        setIsSpeaking(true);
-      }
-    }, 500);
+    setAvatarError(false);
   };
 
   const handleAvatarError = (err: any) => {
     console.error("Avatar error:", err);
-    setError("Avatar failed to load. Please refresh the page.");
+    setAvatarError(true);
+  };
+
+  const handleAvatarBoundaryError = (error: Error) => {
+    console.error("Avatar boundary error:", error);
+    setAvatarError(true);
+  };
+
+  const resetAvatarError = () => {
+    setAvatarError(false);
+    setIsAvatarReady(false);
   };
 
   return (
@@ -153,7 +247,7 @@ export default function AvatarTestPage() {
           AI Avatar Test Page
         </h1>
         <p className="text-gray-400 text-center mb-8">
-          Test the Sage Talking Head React avatar with speech recognition
+          Test voice conversation with AI - speak and get responses
         </p>
 
         {error && (
@@ -167,7 +261,7 @@ export default function AvatarTestPage() {
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
                 <Volume2 className="h-5 w-5" />
-                Avatar
+                Avatar {avatarError && <span className="text-xs text-yellow-400">(fallback mode)</span>}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -175,28 +269,20 @@ export default function AvatarTestPage() {
                 className="relative w-full aspect-square bg-gradient-to-b from-gray-700 to-gray-800 rounded-lg overflow-hidden"
                 data-testid="avatar-container"
               >
-                {!isAvatarReady && (
-                  <div className="absolute inset-0 flex items-center justify-center z-10">
-                    <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                    <span className="ml-2 text-gray-400">Loading avatar...</span>
-                  </div>
-                )}
-                <SimpleTalkingAvatar
-                  ref={avatarRef}
-                  avatarUrl="https://models.readyplayer.me/64bfa15f0e72c63d7c3934a6.glb"
-                  avatarBody="F"
-                  mood="happy"
-                  ttsService="edge"
-                  ttsVoice="en-US-AriaNeural"
-                  ttsLang="en"
-                  showFullAvatar={false}
-                  cameraView="upper"
-                  bodyMovement="gesturing"
-                  movementIntensity={0.5}
-                  onReady={handleAvatarReady}
-                  onError={handleAvatarError}
-                  onSpeechEnd={() => setIsSpeaking(false)}
-                />
+                <ErrorBoundary
+                  FallbackComponent={AvatarErrorFallback}
+                  onError={handleAvatarBoundaryError}
+                  onReset={resetAvatarError}
+                >
+                  <Suspense fallback={<AvatarFallback />}>
+                    <AvatarWrapper
+                      avatarRef={avatarRef}
+                      onReady={handleAvatarReady}
+                      onError={handleAvatarError}
+                      onSpeechEnd={() => setIsSpeaking(false)}
+                    />
+                  </Suspense>
+                </ErrorBoundary>
               </div>
 
               <div className="mt-4 flex flex-col items-center gap-4">
@@ -204,7 +290,7 @@ export default function AvatarTestPage() {
                   size="lg"
                   variant={isListening ? "destructive" : "default"}
                   onClick={toggleListening}
-                  disabled={isProcessing || isSpeaking || !isAvatarReady}
+                  disabled={isProcessing || isSpeaking}
                   className="w-full max-w-xs"
                   data-testid="mic-button"
                 >
@@ -216,7 +302,7 @@ export default function AvatarTestPage() {
                   ) : (
                     <>
                       <Mic className="h-5 w-5 mr-2" />
-                      {isProcessing ? "Processing..." : isSpeaking ? "Avatar Speaking..." : "Start Speaking"}
+                      {isProcessing ? "Processing..." : isSpeaking ? "Speaking..." : "Start Speaking"}
                     </>
                   )}
                 </Button>
@@ -244,7 +330,7 @@ export default function AvatarTestPage() {
                   {isSpeaking && (
                     <span className="flex items-center text-blue-400">
                       <Volume2 className="h-4 w-4 mr-2" />
-                      Avatar speaking...
+                      Speaking...
                     </span>
                   )}
                 </div>
@@ -263,7 +349,7 @@ export default function AvatarTestPage() {
               >
                 {conversation.length === 0 ? (
                   <p className="text-gray-500 text-center py-8">
-                    Start speaking to begin the conversation
+                    Click the microphone and start speaking to begin
                   </p>
                 ) : (
                   conversation.map((msg, idx) => (
@@ -289,8 +375,8 @@ export default function AvatarTestPage() {
         </div>
 
         <div className="mt-8 text-center text-gray-500 text-sm">
-          <p>Using: @sage-rsc/talking-head-react with Edge TTS</p>
-          <p className="mt-1">Avatar: Ready Player Me GLB Model</p>
+          <p>Voice recognition + AI responses{isAvatarReady && !avatarError ? " + 3D Avatar" : ""}</p>
+          <p className="mt-1">Status: {isAvatarReady && !avatarError ? "Avatar Ready" : "Using browser TTS fallback"}</p>
         </div>
       </div>
     </div>
