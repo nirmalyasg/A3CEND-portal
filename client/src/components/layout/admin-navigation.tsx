@@ -79,7 +79,7 @@ export const getAdminNavigationSections = (): NavSection[] => {
       icon: BarChart,
       items: [
         { to: "/admin/dashboard", label: "Overview", icon: BarChart },
-        { to: "/admin/analytics", label: "Analytics", icon: BarChart },
+        // { to: "/admin/analytics", label: "Analytics", icon: BarChart }, // Route not yet implemented
         // { to: "/reports", label: "Reports", icon: BarChart },
       ],
       to: "/admin/dashboard",

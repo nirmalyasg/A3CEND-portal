@@ -159,6 +159,10 @@ const PrimaryNavigation = ({
         <div className="space-y-2">
           {navSections
             .filter((section) => {
+              // Admin users should see all sections regardless of feature flags
+              if (user?.isAdmin) {
+                return true;
+              }
               // skip "avatar" section if feature disabled
               if (section.id === "avatar" && !user?.features?.AI_PRACTICE) {
                 return false;
@@ -494,6 +498,10 @@ const MobileNavigation = ({
         <div className="space-y-6">
           {navSections
             .filter((section) => {
+              // Admin users should see all sections regardless of feature flags
+              if (user?.isAdmin) {
+                return true;
+              }
               // skip "avatar" section if feature disabled
               if (section.id === "avatar" && !user?.features?.AI_PRACTICE) {
                 return false;
