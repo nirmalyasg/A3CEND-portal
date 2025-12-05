@@ -1,0 +1,577 @@
+Full Product Specification + Technical Architecture
+
+Version 1.0 — Ready for Development
+
+1. PRODUCT OVERVIEW (FOR DEVELOPERS)
+
+The AI Practice Lab is a real-time, avatar-based simulation where users practice leadership, managerial, and sales conversations.
+
+The user speaks normally, and the avatar responds naturally with:
+
+real-time voice
+
+real-time facial animation (lip-sync + emotion)
+
+natural conversational flow
+
+contextual intelligence (scenario-based behavior)
+
+The objective is to simulate human-like conversation practice with zero lag, low cost, and unlimited concurrency.
+
+We use a hybrid architecture:
+
+🔹 Real-time conversational backbone = OpenAI Realtime (ASR + LLM + TTS)
+🔹 Avatar = lightweight animated avatar (LiteAvatar / WebGL avatar) driven by phoneme + emotion markers
+🔹 Optional HD video = pre-rendered avatar intros using HeyGen/Synthesia (NOT real-time)
+
+This ensures near-zero runtime cost and maximum scalability.
+
+2. HIGH-LEVEL WORKFLOW (END-TO-END)
+Step 1 — User selects scenario
+
+Frontend loads:
+
+scenario description
+
+avatar persona profile
+
+expected difficulty level
+
+Step 2 — Optional intro video (pre-rendered)
+
+A 10–25 sec HeyGen video plays:
+
+sets context
+
+introduces avatar
+
+establishes emotional tone
+
+No realtime cost.
+
+Step 3 — Real-time simulation begins
+
+Pipeline:
+
+User speaks → WebRTC microphone stream
+
+OpenAI Realtime API → ASR transcription
+
+LLM decides avatar response based on persona + scenario state
+
+TTS converts LLM output → audio + phoneme markers
+
+LiteAvatar (or WebGL avatar) animates mouth + face
+
+Audio + animation streamed back to the user
+
+Transcript appended for analytics
+
+Step 4 — Session ends
+
+Learner receives:
+
+Summary of interaction
+
+Highlighted strengths
+
+Opportunities for improvement
+
+Suggested retry instructions
+
+Step 5 — Analytics stored
+
+We capture:
+
+Conversation transcript
+
+Sentiment timeline
+
+Behavioral markers
+
+Skill indicators
+
+3. DETAILED TECHNICAL ARCHITECTURE
+
+(WHAT ENGINEERING MUST BUILD)
+
+MODULE A — FRONTEND (Web + Mobile Hybrid)
+Tech Stack
+
+React / Next.js
+
+WebRTC (audio capture + streaming)
+
+WebGL / Three.js (3D avatar) OR LiteAvatar for 2D lip-sync
+
+Socket.io or WebSockets for bidirectional data
+
+HLS/MP4 player for pre-rendered videos
+
+Frontend Responsibilities
+
+Capture mic input → stream to backend
+
+Render real-time avatar animation
+
+Render pre-rendered video intros
+
+Display subtitles (incoming + outgoing)
+
+Show scenario information
+
+Session timer + loading states
+
+Reconnection & fail-safe logic
+
+Final feedback UI
+
+MODULE B — BACKEND ORCHESTRATION LAYER (Node.js or Python)
+
+This is the heart of the product.
+
+Responsibilities
+
+Manage active user sessions
+
+Forward audio stream → ASR
+
+Route text → LLM persona engine
+
+Generate avatar response audio (TTS)
+
+Extract viseme markers for lip-sync
+
+Emit animation + audio packets to frontend
+
+Save transcript, metrics, timestamps
+
+End session, cleanup resources
+
+⭐ Why Node.js?
+
+Native WebSocket & streaming support
+
+Low latency
+
+Simpler concurrency management
+
+Ideal for Vibe Coding
+
+MODULE C — OPENAI REALTIME ENGINE
+
+This is the simplest and most scalable approach.
+
+What we use OpenAI for:
+
+ASR: Real-time Whisper
+
+LLM: GPT-4.1 or GPT-5.1 Realtime
+
+TTS: Real-time text-to-speech
+
+Emotion markers: Use LLM output to generate sentiment tags
+
+Conversation memory: Via session state
+
+Advantages:
+
+Zero hosting
+
+Unlimited concurrency via OpenAI scaling
+
+Super low latency
+
+Rich emotion handling
+
+Supports long prompt injection (persona + scenario)
+
+Inputs to LLM:
+
+User transcript
+
+Avatar persona
+
+Scenario rules
+
+Emotional difficulty
+
+Conversation history
+
+Enterprise constraints (if any)
+
+LLM Generates:
+
+Avatar reply
+
+Emotional tone
+
+Speaking style
+
+Difficulty adjustments
+
+Skill markers for later analytics
+
+MODULE D — AVATAR ANIMATION LAYER
+Option 1 (Recommended): LiteAvatar (2D talking avatar)
+
+Minimal load
+
+Runs on CPU
+
+No GPU cost
+
+Great lip-sync via visemes
+
+Option 2: Three.js 3D Avatar
+
+Attractive
+
+Runs entirely in browser
+
+No backend GPU needed
+
+Required Input:
+
+TTS audio
+
+Viseme sequence (phoneme-to-mouth mapping)
+
+Emotion tags
+
+Output:
+
+Real-time animated avatar
+
+Smooth lip-sync
+
+Head/nodding motion
+
+Blinking
+
+Emotion transitions
+
+MODULE E — PRE-RENDERED VIDEO MAKER
+
+This is NOT part of the runtime pipeline.
+
+Use tools:
+
+HeyGen
+
+Synthesia
+
+Where used:
+
+Scenario introduction
+
+Persona introduction
+
+Training insights
+
+Summary feedback (optional)
+
+Benefit:
+
+One-time cost
+
+High production quality
+
+Reusable 1000+ times
+
+MODULE F — ANALYTICS ENGINE
+Data collected:
+
+Raw transcript
+
+Sentiment timeline
+
+Interruptions
+
+Speaking ratio
+
+Keywords (assertiveness markers, empathy markers)
+
+Response quality
+
+Scenario completion metrics
+
+Tools:
+
+LLM post-processing (OpenAI)
+
+Simple ML (scikit, PyTorch optional)
+
+Timing metrics
+
+Audio markers
+
+Outputs:
+
+Skill scores
+
+Improvement recommendations
+
+Enterprise dashboards (future release)
+
+MODULE G — SESSION MANAGER & CONCURRENCY CONTROL
+Responsibilities:
+
+Ensure resource budget
+
+Cap maximum concurrently active sessions
+
+Auto-end idle sessions
+
+Auto-deallocate unused socket channels
+
+Queue users when load exceeds threshold
+
+Tools:
+
+Redis for tracking
+
+Node.js for orchestration
+
+Containers with autoscaling
+
+4. DETAILED DATA FLOW DIAGRAM (SYSTEM FLOW)
+1. User speaks → mic stream → WebRTC
+2. Backend receives audio → forwards to OpenAI Realtime API
+3. OpenAI returns:
+
+text transcript
+
+model response text
+
+model emotional tags
+
+TTS audio
+
+viseme timeline
+
+4. Backend packages data:
+
+audio packets
+
+viseme markers
+
+emotion state
+
+5. Frontend receives & animates avatar
+6. Session state saved to DB
+7. Analytics processed after session ends
+5. API CONTRACTS (WHAT YOUR DEVS NEED)
+
+Define these endpoints:
+
+POST /session/start
+
+Input:
+
+user_id
+
+scenario_id
+
+Output:
+
+session_id
+
+WebRTC token
+
+avatar config ( persona, voice )
+
+WS /session/stream/:session_id
+
+Bidirectional stream:
+
+Audio → backend
+
+Audio + visemes + text → frontend
+
+POST /session/end
+
+Saves:
+
+transcript
+
+session summary
+
+analytics
+
+GET /analytics/:session_id
+
+Returns:
+
+performance summary
+
+skill map
+
+recommendations
+
+6. SCENARIO DESIGN ENGINE (CRITICAL FOR LLM)
+
+Each scenario must have:
+
+1. Scenario Description
+
+Context, setting, backstory.
+
+2. Avatar Persona
+
+Name, age, ethnicity, communication style, emotional tendencies.
+
+3. Behavioral Model
+
+Rules like:
+
+If user apologizes → avatar becomes receptive
+
+If user avoids clarity → avatar becomes defensive
+
+If user is assertive → avatar cooperates
+
+4. Difficulty Progression
+
+LLM prompt defines:
+
+Easy
+
+Medium
+
+Hard
+
+Crisis Mode
+
+5. Success Conditions
+
+Example:
+
+Clear ask
+
+Empathy acknowledgment
+
+Role clarity
+
+Ownership
+
+7. SYSTEM REQUIREMENTS (INFRASTRUCTURE)
+Frontend
+
+React/Next.js
+
+WebRTC support
+
+GPU optional (browser-side only)
+
+Backend
+
+Node.js 20+
+
+Dockerized service
+
+Redis
+
+Postgres or MongoDB
+
+Autoscaling enabled
+
+LLM Layer
+
+OpenAI Realtime APIs
+
+Future optional self-hosted LLaMA 8B for cost control
+
+Avatar Layer
+
+LiteAvatar or Three.js
+
+GPU optional
+
+Runs client-side
+
+8. PERFORMANCE TARGETS
+Latency
+
+< 250 ms round trip speech→response
+
+< 50 ms animation lag
+
+Session Limits
+
+8 minutes per practice
+
+3 sessions per day per user
+
+Concurrency
+
+200 sessions per backend instance
+
+Unlimited via autoscaling
+
+Audio Quality
+
+16 kHz mono
+
+64–96 kbps
+
+9. DELIVERY PLAN (PHASED BUILD FOR VIBE CODING)
+Phase 1 (Week 1–2): Core Architecture
+
+Setup backend session manager
+
+Setup WebRTC audio pipeline
+
+Integrate OpenAI Realtime
+
+Build basic LLM persona engine
+
+Phase 2 (Week 3–4): Avatar Implementation
+
+Implement LiteAvatar or Three.js
+
+Implement viseme mapping
+
+Integrate TTS+visemes
+
+Phase 3 (Week 4–5): Full Conversation Loop
+
+Connect frontend ↔ backend streams
+
+Build scenario selection UI
+
+Build basic transcript logging
+
+Phase 4 (Week 6): Analytics Engine
+
+Behavior detection
+
+Sentiment analysis
+
+Skill scoring
+
+Phase 5 (Week 7): Pre-rendered video intros
+
+Integrate HeyGen video module
+
+Build UX transitions
+
+Phase 6 (Week 8): Enterprise Hardening
+
+Offline retry logic
+
+Autoscaling
+
+Session buffer
+
+Audit logs
+
+10. FINAL PRODUCT DESCRIPTION (FOR DOCUMENT / CLIENT)
+
+A3CEND LEAP AI Practice Lab is an enterprise-ready simulation platform that allows managers and leaders to practice real workplace conversations with AI avatars.
+
+Using a proven hybrid architecture combining real-time AI conversation, lightweight animated avatars, and optional HD video elements, the system delivers high immersion with low cost and unlimited scalability.
+
+The Practice Lab simulates realistic scenarios (feedback, conflict, negotiation, influence) through voice-based conversations while the avatar responds with natural speech, facial animation, and contextual emotional intelligence.
+
+Designed for enterprise learning environments, LEAP supports secure deployment, high concurrency, detailed analytics, and seamless LMS integration.
