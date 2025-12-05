@@ -9,6 +9,12 @@ export default function LearnerHomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  // Fetch user profile data - must be before any early returns to follow React hooks rules
+  const { data: profile, isLoading: isLoadingProfile } = useQuery({
+    queryKey: ["/api/profiles", user?.id],
+    enabled: !!user?.id,
+  });
+
   // Redirect admin users to the new admin dashboard
   useEffect(() => {
     if (user?.isAdmin) {
@@ -28,12 +34,6 @@ export default function LearnerHomePage() {
       </div>
     );
   }
-
-  // Fetch user profile data
-  const { data: profile, isLoading: isLoadingProfile } = useQuery({
-    queryKey: ["/api/profiles", user?.id],
-    enabled: !!user?.id,
-  });
 
   return (
     <ModernDashboardLayout>
