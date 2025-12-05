@@ -191,7 +191,7 @@ export default function PracticePage() {
                       : "Practice Scenarios"}
                   </h1>
                   <p className="text-gray-500 mt-1" data-testid="text-page-subtitle">
-                    Choose a scenario to practice with an AI-powered avatar
+                    Choose a scenario to practice with voice-first AI conversations
                   </p>
                 </div>
 
@@ -348,7 +348,7 @@ export default function PracticePage() {
 
                             <div className="flex items-center justify-between">
                               <span className="text-xs text-gray-400">
-                                Interactive AI Practice
+                                Voice-First AI Practice
                               </span>
                               <Link
                                 to={`/avatar/practice/avatar-select?scenarioId=${scenario.id}`}
@@ -358,7 +358,7 @@ export default function PracticePage() {
                                   size="sm" 
                                   className="bg-primary hover:bg-primary/90 text-white h-8 px-4 text-sm font-medium"
                                 >
-                                  Start Practice
+                                  Start Voice Practice
                                 </Button>
                               </Link>
                             </div>

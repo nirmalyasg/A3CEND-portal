@@ -191,8 +191,8 @@ export default function AvatarSimulatorDashboard() {
             </p>
           </div>
           <Link to="/avatar/practice">
-            <Button color="primary" className="px-6">
-              Start Practice
+            <Button color="primary" className="px-6" data-testid="button-start-voice-practice">
+              Start Voice Practice
             </Button>
           </Link>
         </div>

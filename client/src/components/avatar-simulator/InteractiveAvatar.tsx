@@ -28,6 +28,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
 import { useAvatarSession } from "@/contexts/AvatarSessionContext";
 import AvatarLoadingOverlay from "./AvatarLoadingOverlay";
+import SessionTimer from "./SessionTimer";
 
 // import {avatarData} from "../../pages/avatar-simulator/practice/avatar-select/page"
 // Enhanced function to generate a unique ID based on timestamp and random characters
@@ -78,10 +79,12 @@ export default function InteractiveAvatar({
   const [text, setText] = useState<string>("");
   const mediaStream = useRef<HTMLVideoElement>(null);
   const avatar = useRef<StreamingAvatar | null>(null);
-  const [chatMode, setChatMode] = useState("text_mode");
+  const [chatMode, setChatMode] = useState("voice_mode"); // Default to voice mode
   const [isUserTalking, setIsUserTalking] = useState(false);
   const [isAvatarTalking, setIsAvatarTalking] = useState(false);
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
+  const [trackedSessionId, setTrackedSessionId] = useState<number | null>(null);
+  const [sessionExpiryWarning, setSessionExpiryWarning] = useState(false);
 
   const { user } = useAuth();
   const avatarSession = useAvatarSession();
@@ -186,6 +189,70 @@ export default function InteractiveAvatar({
     };
   }, [sessionStatus, data?.session_id]);
 
+  // Track session with backend for 6-minute enforcement
+  const startTrackedSession = async (heygenSessionId: string) => {
+    try {
+      const scenarioId = searchParams.get("scenarioId");
+      const response = await fetch("/api/avatar/session/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          heygenSessionId,
+          scenarioId,
+          avatarId,
+          mode: chatMode,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.session) {
+          setTrackedSessionId(data.session.id);
+          console.log(`[Session Tracking] Started tracked session ${data.session.id}, expires at ${data.session.expiresAt}`);
+          return data.session;
+        }
+      } else {
+        console.warn("Failed to start tracked session:", await response.text());
+      }
+    } catch (error) {
+      console.error("Error starting tracked session:", error);
+    }
+    return null;
+  };
+
+  // End tracked session with backend
+  const endTrackedSession = async (reason: string = "user_ended") => {
+    if (!trackedSessionId) return;
+
+    try {
+      const heygenSessionId = sessionIdRef.current || data?.session_id;
+      await fetch("/api/avatar/session/end", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: trackedSessionId,
+          heygenSessionId,
+          reason,
+        }),
+      });
+      console.log(`[Session Tracking] Ended tracked session ${trackedSessionId}, reason: ${reason}`);
+    } catch (error) {
+      console.error("Error ending tracked session:", error);
+    }
+  };
+
+  // Handle session expiry from timer
+  const handleSessionExpired = async () => {
+    console.log("[Session Tracking] Session time limit reached, ending session...");
+    await endSession();
+  };
+
+  // Handle session warning from timer
+  const handleSessionWarning = (remainingSec: number) => {
+    setSessionExpiryWarning(true);
+    console.log(`[Session Tracking] Session ending in ${remainingSec} seconds`);
+  };
+
   useEffect(() => {
     let isMounted = true;
 
@@ -271,6 +338,9 @@ export default function InteractiveAvatar({
       setSessionStatus("ended");
       setIsSessionEnding(true);
       console.log("Starting endSession...");
+      
+      // End tracked session with backend
+      await endTrackedSession("user_ended");
 
       // Clean transcript first and get the cleaned version
       const cleanedTranscript = cleanExistingTranscript();
@@ -1531,6 +1601,11 @@ Please be conversational, helpful, and stay in character based on the provided c
           sessionIdRef.current = preWarmedSession.sessionData.session_id;
           setData(preWarmedSession.sessionData);
           setSessionStatus("started");
+          
+          // Start tracked session with backend for 6-minute enforcement
+          if (preWarmedSession.sessionData.session_id) {
+            startTrackedSession(preWarmedSession.sessionData.session_id);
+          }
         }
         
         // Add event listeners for the pre-warmed avatar
@@ -2177,6 +2252,11 @@ Please be conversational, helpful, and stay in character based on the provided c
           });
           setData(res);
           setSessionStatus("started");
+          
+          // Start tracked session with backend for 6-minute enforcement
+          if (res?.session_id) {
+            startTrackedSession(res.session_id);
+          }
         } catch (createError: any) {
           console.error("Error in createStartAvatar:", createError);
           console.log("createStartAvatar error details:", {
@@ -2612,21 +2692,40 @@ Please be conversational, helpful, and stay in character based on the provided c
                       </Button>
                     )}
                   </div>
-                  {/* Speaking indicators - overlay on video */}
-                  <div className="absolute top-3 left-3 flex gap-2">
-                    {isUserTalking && (
-                      <Badge className="bg-blue-600">
-                        <span className="animate-pulse mr-2">●</span> User
-                        speaking
-                      </Badge>
+                  {/* Session Timer and Speaking indicators - overlay on video */}
+                  <div className="absolute top-3 left-3 flex flex-col gap-2">
+                    {/* Session Timer with 6-minute limit */}
+                    {trackedSessionId && sessionStatus === "started" && (
+                      <SessionTimer
+                        sessionId={trackedSessionId}
+                        heygenSessionId={data?.session_id}
+                        maxDurationSec={360}
+                        onExpired={handleSessionExpired}
+                        onWarning={handleSessionWarning}
+                      />
                     )}
-                    {isAvatarTalking && (
-                      <Badge className="bg-purple-600">
-                        <span className="animate-pulse mr-2">●</span> Avatar
-                        speaking
-                      </Badge>
-                    )}
+                    <div className="flex gap-2">
+                      {isUserTalking && (
+                        <Badge className="bg-blue-600">
+                          <span className="animate-pulse mr-2">●</span> User
+                          speaking
+                        </Badge>
+                      )}
+                      {isAvatarTalking && (
+                        <Badge className="bg-purple-600">
+                          <span className="animate-pulse mr-2">●</span> Avatar
+                          speaking
+                        </Badge>
+                      )}
+                    </div>
                   </div>
+                  
+                  {/* Session expiry warning banner */}
+                  {sessionExpiryWarning && (
+                    <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-4 py-2 rounded-lg shadow-lg animate-pulse" data-testid="session-warning-banner">
+                      Session ending in less than 1 minute!
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="h-full justify-center items-center flex">
