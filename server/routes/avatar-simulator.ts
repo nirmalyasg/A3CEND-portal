@@ -3243,6 +3243,51 @@ const linkTranscriptToStreamingSession = async (
   }
 };
 
+avatarSimulator.post("/chat-response", async (req, res) => {
+  try {
+    const { message, conversationHistory = [] } = req.body;
+
+    if (!message) {
+      return res.status(400).json({ success: false, error: "Message is required" });
+    }
+
+    const messages: any[] = [
+      {
+        role: "system",
+        content: `You are a friendly and helpful AI assistant having a natural conversation. 
+Keep your responses concise (2-3 sentences) and conversational. 
+Be warm, engaging, and helpful. Avoid long explanations unless specifically asked.`
+      }
+    ];
+
+    for (const msg of conversationHistory) {
+      messages.push({
+        role: msg.role === "user" ? "user" : "assistant",
+        content: msg.text
+      });
+    }
+
+    messages.push({ role: "user", content: message });
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages,
+      max_tokens: 150,
+      temperature: 0.7,
+    });
+
+    const response = completion.choices[0]?.message?.content || "I'm sorry, I didn't understand that.";
+
+    return res.json({ success: true, response });
+  } catch (error: any) {
+    console.error("Error in chat-response:", error);
+    return res.status(500).json({ 
+      success: false, 
+      error: error.message || "Failed to generate response" 
+    });
+  }
+});
+
 const saveAnalysisResults = async (analysisData: {
   transcriptId: string;
   overallRating: number;

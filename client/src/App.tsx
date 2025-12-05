@@ -53,6 +53,7 @@ import AssessmentDetailsPage from "@/pages/assessment-details";
 import MicroAssessmentAssignmentPage from "@/pages/micro-assessment-assignment";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
 import AvatarRoleplayPracticePage from "@/pages/avatar-simulator/roleplay/roleplay-page";
+import AvatarTestPage from "@/pages/avatar-test-page";
 import RecommendedScenariosPage from "@/pages/avatar-simulator/assessment-session/recommended-scenarios-page";
 import AssessmentRoleplaySessionPage from "@/pages/avatar-simulator/assessment-session/assessment-roleplay-session-page";
 import MicroAssessmentSessionAnalysisPage from "@/pages/avatar-simulator/assessment-session/micro-assessment-session-analysis-page";
@@ -1428,6 +1429,7 @@ function AppRoutes() {
       {/* <Route path="/avatar/session-results/error" element={<SessionResultsError />} /> */}
 
       <Route path="/avatar/tables" element={<TablesPage />} />
+      <Route path="/avatar-test" element={<AvatarTestPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
