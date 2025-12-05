@@ -3852,6 +3852,161 @@ export const avatars = pgTable("avatars", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// =====================
+// HeyGen Session Management
+// =====================
+
+export const heygenSessions = pgTable("heygen_sessions", {
+  id: serial("id").primaryKey(),
+  
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  
+  scenarioId: integer("scenario_id")
+    .references(() => scenarios.id, { onDelete: "set null" }),
+  
+  avatarId: varchar("avatar_id")
+    .references(() => avatars.id),
+  
+  heygenSessionId: varchar("heygen_session_id"), // Session ID from HeyGen API
+  
+  status: text("status")
+    .$type<"active" | "ended" | "stale" | "error" | "expired">()
+    .notNull()
+    .default("active"),
+  
+  mode: text("mode")
+    .$type<"voice" | "video">()
+    .notNull()
+    .default("voice"), // Voice-first approach
+  
+  quality: text("quality")
+    .$type<"low" | "medium" | "high">()
+    .default("low"),
+  
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at").notNull(), // 5-6 minute limit
+  endedAt: timestamp("ended_at"),
+  lastSeenAt: timestamp("last_seen_at").defaultNow(),
+  
+  sessionDurationSec: integer("session_duration_sec").default(360), // 6 minutes default
+  actualDurationSec: integer("actual_duration_sec"),
+  
+  endReason: text("end_reason")
+    .$type<"user_ended" | "timeout" | "error" | "stale" | "admin">(),
+  
+  metadata: jsonb("metadata").$type<{
+    knowledgeId?: string;
+    knowledgeBase?: string;
+    language?: string;
+    userAgent?: string;
+    ipAddress?: string;
+  }>(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const heygenQueue = pgTable("heygen_queue", {
+  id: serial("id").primaryKey(),
+  
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  
+  scenarioId: integer("scenario_id")
+    .references(() => scenarios.id, { onDelete: "set null" }),
+  
+  avatarId: varchar("avatar_id")
+    .references(() => avatars.id),
+  
+  status: text("status")
+    .$type<"queued" | "assigned" | "cancelled" | "expired">()
+    .notNull()
+    .default("queued"),
+  
+  mode: text("mode")
+    .$type<"voice" | "video">()
+    .notNull()
+    .default("voice"),
+  
+  priority: smallint("priority").default(0), // Higher = more priority
+  
+  queuedAt: timestamp("queued_at").defaultNow().notNull(),
+  assignedAt: timestamp("assigned_at"),
+  expiresAt: timestamp("expires_at"), // Queue entry expires after X minutes
+  
+  assignedSessionId: integer("assigned_session_id")
+    .references(() => heygenSessions.id, { onDelete: "set null" }),
+  
+  estimatedWaitSec: integer("estimated_wait_sec"),
+  
+  metadata: jsonb("metadata").$type<{
+    knowledgeId?: string;
+    knowledgeBase?: string;
+    language?: string;
+  }>(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// HeyGen Session Relations
+export const heygenSessionsRelations = relations(heygenSessions, ({ one }) => ({
+  user: one(users, {
+    fields: [heygenSessions.userId],
+    references: [users.id],
+  }),
+  scenario: one(scenarios, {
+    fields: [heygenSessions.scenarioId],
+    references: [scenarios.id],
+  }),
+  avatar: one(avatars, {
+    fields: [heygenSessions.avatarId],
+    references: [avatars.id],
+  }),
+}));
+
+export const heygenQueueRelations = relations(heygenQueue, ({ one }) => ({
+  user: one(users, {
+    fields: [heygenQueue.userId],
+    references: [users.id],
+  }),
+  scenario: one(scenarios, {
+    fields: [heygenQueue.scenarioId],
+    references: [scenarios.id],
+  }),
+  avatar: one(avatars, {
+    fields: [heygenQueue.avatarId],
+    references: [avatars.id],
+  }),
+  assignedSession: one(heygenSessions, {
+    fields: [heygenQueue.assignedSessionId],
+    references: [heygenSessions.id],
+  }),
+}));
+
+// HeyGen Insert Schemas
+export const insertHeygenSessionSchema = createInsertSchema(heygenSessions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertHeygenQueueSchema = createInsertSchema(heygenQueue).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// HeyGen Types
+export type HeygenSession = typeof heygenSessions.$inferSelect;
+export type InsertHeygenSession = z.infer<typeof insertHeygenSessionSchema>;
+export type HeygenQueue = typeof heygenQueue.$inferSelect;
+export type InsertHeygenQueue = z.infer<typeof insertHeygenQueueSchema>;
+
 // =====================
 // Relations for Enhanced Learner Features
 // =====================
