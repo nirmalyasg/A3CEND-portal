@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
@@ -12,6 +12,17 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import {
   BarChart4,
@@ -35,10 +46,23 @@ import {
   ChevronRight,
   Target,
   Briefcase,
+  Crown,
+  Key,
+  Monitor,
+  Building2,
+  History,
+  ToggleLeft,
+  Shield,
+  LogOut,
+  CheckCircle2,
+  XCircle,
+  Loader2,
 } from "lucide-react";
-import { format } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import AvatarSimulatorDashboard from "../avatar-simulator/dashboard/page";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface QuickActionProps {
   icon: React.ElementType;
@@ -186,6 +210,66 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview"); // Default to overview tab
   const { user } = useAuth();
+  const { toast } = useToast();
+  
+  const isAdmin = user?.userType === "admin";
+
+  const { data: featureFlagsData, isLoading: flagsLoading } = useQuery({
+    queryKey: ["/api/super/feature-flags"],
+    enabled: isAdmin,
+  });
+
+  const { data: rolesData, isLoading: rolesLoading } = useQuery({
+    queryKey: ["/api/super/roles"],
+    enabled: isAdmin,
+  });
+
+  const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
+    queryKey: ["/api/super/sessions", { isActive: "true", limit: 50 }],
+    enabled: isAdmin,
+  });
+
+  const { data: companiesData, isLoading: companiesLoading } = useQuery({
+    queryKey: ["/api/super/companies"],
+    enabled: isAdmin,
+  });
+
+  const { data: auditLogsData, isLoading: auditLoading } = useQuery({
+    queryKey: ["/api/super/audit-logs", { limit: 50 }],
+    enabled: isAdmin,
+  });
+
+  const toggleFeatureFlagMutation = useMutation({
+    mutationFn: async ({ flagId, enabled }: { flagId: number; enabled: boolean }) => {
+      return apiRequest(`/api/super/feature-flags/${flagId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ enabled }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/feature-flags"] });
+      toast({ title: "Feature flag updated" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update feature flag", variant: "destructive" });
+    },
+  });
+
+  const revokeSessionMutation = useMutation({
+    mutationFn: async (sessionId: number) => {
+      return apiRequest(`/api/super/sessions/${sessionId}/revoke`, {
+        method: "POST",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/super/sessions", { isActive: "true", limit: 50 }] });
+      toast({ title: "Session revoked successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to revoke session", variant: "destructive" });
+    },
+  });
+
   // Fetch dashboard metrics from the API with enhanced debugging
   console.log(
     "About to fetch dashboard metrics from /api/admin/metrics/dashboard",
@@ -453,19 +537,43 @@ export default function AdminDashboard() {
           onValueChange={setActiveTab}
           className="space-y-4"
         >
-          <TabsList>
-            <TabsTrigger value="overview">
+          <TabsList className="flex-wrap h-auto gap-1">
+            <TabsTrigger value="overview" data-testid="tab-overview">
               <LayoutDashboard className="h-4 w-4 mr-2" />
               Overview
             </TabsTrigger>
-            <TabsTrigger value="analytics">
+            <TabsTrigger value="analytics" data-testid="tab-analytics">
               <BarChart4 className="h-4 w-4 mr-2" />
               Analytics
             </TabsTrigger>
-            <TabsTrigger value="engagement-management">
+            <TabsTrigger value="engagement-management" data-testid="tab-engagement">
               <Briefcase className="h-4 w-4 mr-2" />
               Engagement Management
             </TabsTrigger>
+            {isAdmin && (
+              <>
+                <TabsTrigger value="features" data-testid="tab-features">
+                  <ToggleLeft className="h-4 w-4 mr-2" />
+                  Features
+                </TabsTrigger>
+                <TabsTrigger value="roles" data-testid="tab-roles">
+                  <Key className="h-4 w-4 mr-2" />
+                  Roles
+                </TabsTrigger>
+                <TabsTrigger value="sessions" data-testid="tab-sessions">
+                  <Monitor className="h-4 w-4 mr-2" />
+                  Sessions
+                </TabsTrigger>
+                <TabsTrigger value="companies" data-testid="tab-companies">
+                  <Building2 className="h-4 w-4 mr-2" />
+                  Companies
+                </TabsTrigger>
+                <TabsTrigger value="audit" data-testid="tab-audit">
+                  <History className="h-4 w-4 mr-2" />
+                  Audit
+                </TabsTrigger>
+              </>
+            )}
           </TabsList>
 
           {/* Overview Tab */}
@@ -803,6 +911,317 @@ export default function AdminDashboard() {
               </CardFooter>
             </Card>
           </TabsContent>
+
+          {/* Super Admin Feature Flags Tab */}
+          {isAdmin && (
+            <TabsContent value="features" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ToggleLeft className="h-5 w-5" />
+                    Feature Flags
+                  </CardTitle>
+                  <CardDescription>
+                    Control feature availability across the platform
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {flagsLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Feature</TableHead>
+                          <TableHead>Description</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(featureFlagsData as any)?.flags?.map((flag: any) => (
+                          <TableRow key={flag.id}>
+                            <TableCell className="font-medium">{flag.name}</TableCell>
+                            <TableCell className="text-muted-foreground">{flag.description}</TableCell>
+                            <TableCell>
+                              <Badge variant={flag.enabled ? "default" : "secondary"}>
+                                {flag.enabled ? "Enabled" : "Disabled"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Switch
+                                checked={flag.enabled}
+                                onCheckedChange={(enabled) => 
+                                  toggleFeatureFlagMutation.mutate({ flagId: flag.id, enabled })
+                                }
+                              />
+                            </TableCell>
+                          </TableRow>
+                        )) ?? (
+                          <TableRow>
+                            <TableCell colSpan={4} className="text-center text-muted-foreground">
+                              No feature flags configured
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
+
+          {/* Super Admin Roles Tab */}
+          {isAdmin && (
+            <TabsContent value="roles" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Shield className="h-5 w-5" />
+                    Roles & Permissions
+                  </CardTitle>
+                  <CardDescription>
+                    Manage user roles and access permissions
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {rolesLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Role</TableHead>
+                          <TableHead>Description</TableHead>
+                          <TableHead>Level</TableHead>
+                          <TableHead>Permissions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(rolesData as any)?.roles?.map((role: any) => (
+                          <TableRow key={role.id}>
+                            <TableCell className="font-medium">{role.name}</TableCell>
+                            <TableCell className="text-muted-foreground">{role.description}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{role.level}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge>{role.permissions?.length || 0} permissions</Badge>
+                            </TableCell>
+                          </TableRow>
+                        )) ?? (
+                          <TableRow>
+                            <TableCell colSpan={4} className="text-center text-muted-foreground">
+                              No roles configured
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
+
+          {/* Super Admin Sessions Tab */}
+          {isAdmin && (
+            <TabsContent value="sessions" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Monitor className="h-5 w-5" />
+                    Active Sessions
+                  </CardTitle>
+                  <CardDescription>
+                    View and manage user login sessions
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {sessionsLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>User</TableHead>
+                          <TableHead>IP Address</TableHead>
+                          <TableHead>Last Active</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(sessionsData as any)?.sessions?.map((session: any) => (
+                          <TableRow key={session.id}>
+                            <TableCell className="font-medium">{session.username || `User ${session.userId}`}</TableCell>
+                            <TableCell className="text-muted-foreground">{session.ipAddress || "Unknown"}</TableCell>
+                            <TableCell>
+                              {session.lastActivity 
+                                ? formatDistanceToNow(new Date(session.lastActivity), { addSuffix: true })
+                                : "Unknown"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={session.isActive ? "default" : "secondary"}>
+                                {session.isActive ? "Active" : "Expired"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => revokeSessionMutation.mutate(session.id)}
+                                disabled={!session.isActive}
+                              >
+                                <LogOut className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        )) ?? (
+                          <TableRow>
+                            <TableCell colSpan={5} className="text-center text-muted-foreground">
+                              No active sessions
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
+
+          {/* Super Admin Companies Tab */}
+          {isAdmin && (
+            <TabsContent value="companies" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Building2 className="h-5 w-5" />
+                    Companies
+                  </CardTitle>
+                  <CardDescription>
+                    Manage registered companies and organizations
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {companiesLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Company</TableHead>
+                          <TableHead>Plan</TableHead>
+                          <TableHead>Users</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(companiesData as any)?.companies?.map((company: any) => (
+                          <TableRow key={company.id}>
+                            <TableCell className="font-medium">{company.name}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{company.plan || "Free"}</Badge>
+                            </TableCell>
+                            <TableCell>{company.userCount || 0}</TableCell>
+                            <TableCell>
+                              {company.isActive ? (
+                                <Badge variant="default" className="gap-1">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  Active
+                                </Badge>
+                              ) : (
+                                <Badge variant="secondary" className="gap-1">
+                                  <XCircle className="h-3 w-3" />
+                                  Inactive
+                                </Badge>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        )) ?? (
+                          <TableRow>
+                            <TableCell colSpan={4} className="text-center text-muted-foreground">
+                              No companies registered
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
+
+          {/* Super Admin Audit Tab */}
+          {isAdmin && (
+            <TabsContent value="audit" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <History className="h-5 w-5" />
+                    Audit Logs
+                  </CardTitle>
+                  <CardDescription>
+                    View system activity and changes
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {auditLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <ScrollArea className="h-[400px]">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Action</TableHead>
+                            <TableHead>User</TableHead>
+                            <TableHead>Resource</TableHead>
+                            <TableHead>Time</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {(auditLogsData as any)?.logs?.map((log: any) => (
+                            <TableRow key={log.id}>
+                              <TableCell>
+                                <Badge variant="outline">{log.action}</Badge>
+                              </TableCell>
+                              <TableCell className="font-medium">{log.username || `User ${log.userId}`}</TableCell>
+                              <TableCell className="text-muted-foreground">{log.resourceType}: {log.resourceId}</TableCell>
+                              <TableCell>
+                                {log.createdAt 
+                                  ? formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })
+                                  : "Unknown"}
+                              </TableCell>
+                            </TableRow>
+                          )) ?? (
+                            <TableRow>
+                              <TableCell colSpan={4} className="text-center text-muted-foreground">
+                                No audit logs available
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </TableBody>
+                      </Table>
+                    </ScrollArea>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
       </div>
 
