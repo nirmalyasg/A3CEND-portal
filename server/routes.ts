@@ -116,6 +116,8 @@ import {
   requireCurrentUser,requireCoachingCompany
 } from "./middleware/auth";
 import {featureFlagRouter} from './routes/feature-flag'
+import { superAdminRouter } from './routes/super-admin'; // Super admin management routes
+import { companyAdminRouter } from './routes/company-admin'; // Company admin management routes
 // Initialize OpenAI client for AI insights
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
@@ -240,6 +242,8 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes
   app.use('/api/feature-flag',featureFlagRouter)
+  app.use("/api/super", superAdminRouter); // Super admin management routes
+  app.use("/api/company", companyAdminRouter); // Company admin management routes
   app.use("/api/activity-tracking", activityTrackingRouter); // Activity tracking routes
   // Mount 360 assessment router - adding path parameter to avoid Express path collision
   app.use(
