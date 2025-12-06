@@ -896,4 +896,415 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
   }
 });
 
+// ===========================================
+// DIMENSION MANAGEMENT ROUTES (Admin)
+// ===========================================
+
+// GET /api/micro-assessment/dimensions - List all dimensions
+router.get("/dimensions", requireAuth, async (req, res) => {
+  try {
+    const dimensions = await db
+      .select()
+      .from(microAssessmentDimensions)
+      .where(eq(microAssessmentDimensions.isActive, true))
+      .orderBy(microAssessmentDimensions.displayOrder);
+
+    res.json({ success: true, data: dimensions });
+  } catch (error) {
+    console.error("Error fetching dimensions:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch dimensions"
+    });
+  }
+});
+
+// GET /api/micro-assessment/dimensions/:id - Get single dimension
+router.get("/dimensions/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [dimension] = await db
+      .select()
+      .from(microAssessmentDimensions)
+      .where(eq(microAssessmentDimensions.id, parseInt(id)));
+
+    if (!dimension) {
+      return res.status(404).json({
+        success: false,
+        error: "Dimension not found"
+      });
+    }
+
+    res.json({ success: true, data: dimension });
+  } catch (error) {
+    console.error("Error fetching dimension:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch dimension"
+    });
+  }
+});
+
+// POST /api/micro-assessment/dimensions - Create new dimension
+router.post("/dimensions", requireAuth, async (req, res) => {
+  try {
+    const dimensionSchema = z.object({
+      frameworkId: z.number().optional(),
+      name: z.string().min(1, "Name is required"),
+      description: z.string().optional(),
+      shortCode: z.string().optional(),
+      displayOrder: z.number().optional().default(0),
+      minScore: z.number().optional().default(1),
+      maxScore: z.number().optional().default(5),
+      interpretationGuidelines: z.object({
+        low: z.object({
+          range: z.tuple([z.number(), z.number()]),
+          description: z.string(),
+          recommendations: z.array(z.string())
+        }),
+        medium: z.object({
+          range: z.tuple([z.number(), z.number()]),
+          description: z.string(),
+          recommendations: z.array(z.string())
+        }),
+        high: z.object({
+          range: z.tuple([z.number(), z.number()]),
+          description: z.string(),
+          recommendations: z.array(z.string())
+        })
+      }).optional(),
+    });
+
+    const validatedData = dimensionSchema.parse(req.body);
+
+    const [newDimension] = await db
+      .insert(microAssessmentDimensions)
+      .values({
+        frameworkId: validatedData.frameworkId || null,
+        name: validatedData.name,
+        description: validatedData.description || null,
+        shortCode: validatedData.shortCode || null,
+        displayOrder: validatedData.displayOrder,
+        minScore: validatedData.minScore,
+        maxScore: validatedData.maxScore,
+        interpretationGuidelines: validatedData.interpretationGuidelines || null,
+        isActive: true,
+        createdAt: new Date(),
+      })
+      .returning();
+
+    res.status(201).json({ success: true, data: newDimension });
+  } catch (error) {
+    console.error("Error creating dimension:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input data",
+        details: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: "Failed to create dimension"
+    });
+  }
+});
+
+// PUT /api/micro-assessment/dimensions/:id - Update dimension
+router.put("/dimensions/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateSchema = z.object({
+      frameworkId: z.number().optional(),
+      name: z.string().min(1).optional(),
+      description: z.string().optional(),
+      shortCode: z.string().optional(),
+      displayOrder: z.number().optional(),
+      minScore: z.number().optional(),
+      maxScore: z.number().optional(),
+      interpretationGuidelines: z.object({
+        low: z.object({
+          range: z.tuple([z.number(), z.number()]),
+          description: z.string(),
+          recommendations: z.array(z.string())
+        }),
+        medium: z.object({
+          range: z.tuple([z.number(), z.number()]),
+          description: z.string(),
+          recommendations: z.array(z.string())
+        }),
+        high: z.object({
+          range: z.tuple([z.number(), z.number()]),
+          description: z.string(),
+          recommendations: z.array(z.string())
+        })
+      }).optional(),
+      isActive: z.boolean().optional(),
+    });
+
+    const validatedData = updateSchema.parse(req.body);
+
+    const [updatedDimension] = await db
+      .update(microAssessmentDimensions)
+      .set({
+        ...validatedData,
+        updatedAt: new Date(),
+      })
+      .where(eq(microAssessmentDimensions.id, parseInt(id)))
+      .returning();
+
+    if (!updatedDimension) {
+      return res.status(404).json({
+        success: false,
+        error: "Dimension not found"
+      });
+    }
+
+    res.json({ success: true, data: updatedDimension });
+  } catch (error) {
+    console.error("Error updating dimension:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input data",
+        details: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: "Failed to update dimension"
+    });
+  }
+});
+
+// DELETE /api/micro-assessment/dimensions/:id - Soft delete dimension
+router.delete("/dimensions/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const [updatedDimension] = await db
+      .update(microAssessmentDimensions)
+      .set({
+        isActive: false,
+        updatedAt: new Date(),
+      })
+      .where(eq(microAssessmentDimensions.id, parseInt(id)))
+      .returning();
+
+    if (!updatedDimension) {
+      return res.status(404).json({
+        success: false,
+        error: "Dimension not found"
+      });
+    }
+
+    res.json({ success: true, message: "Dimension deactivated successfully" });
+  } catch (error) {
+    console.error("Error deactivating dimension:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to deactivate dimension"
+    });
+  }
+});
+
+// ===========================================
+// QUESTION-DIMENSION MAPPING ROUTES (Admin)
+// ===========================================
+
+// GET /api/micro-assessment/configs/:id/questions - Get question mappings for a config
+router.get("/configs/:id/questions", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify config exists
+    const [config] = await db
+      .select()
+      .from(microAssessmentConfigs)
+      .where(eq(microAssessmentConfigs.id, parseInt(id)));
+
+    if (!config) {
+      return res.status(404).json({
+        success: false,
+        error: "Micro assessment config not found"
+      });
+    }
+
+    // Get all question mappings for this config
+    const questionMappings = await db
+      .select()
+      .from(microAssessmentQuestions)
+      .where(eq(microAssessmentQuestions.configId, parseInt(id)))
+      .orderBy(microAssessmentQuestions.questionIndex);
+
+    // Get associated dimensions
+    const dimensionIds = [...new Set(questionMappings.map(q => q.dimensionId).filter(Boolean))];
+    let dimensions: any[] = [];
+    if (dimensionIds.length > 0) {
+      dimensions = await db
+        .select()
+        .from(microAssessmentDimensions)
+        .where(inArray(microAssessmentDimensions.id, dimensionIds as number[]));
+    }
+
+    res.json({
+      success: true,
+      data: {
+        config,
+        questionMappings,
+        dimensions,
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching question mappings:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch question mappings"
+    });
+  }
+});
+
+// POST /api/micro-assessment/configs/:id/questions - Create/update question-dimension mappings
+router.post("/configs/:id/questions", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify config exists
+    const [config] = await db
+      .select()
+      .from(microAssessmentConfigs)
+      .where(eq(microAssessmentConfigs.id, parseInt(id)));
+
+    if (!config) {
+      return res.status(404).json({
+        success: false,
+        error: "Micro assessment config not found"
+      });
+    }
+
+    const mappingSchema = z.object({
+      mappings: z.array(z.object({
+        questionIndex: z.number(),
+        dimensionId: z.number().optional().nullable(),
+        weight: z.number().optional().default(1.0),
+        isReverseCoded: z.boolean().optional().default(false),
+        scenarioContext: z.string().optional(),
+        responseOptions: z.object({
+          type: z.enum(["likert", "multiple-choice", "ranking"]),
+          options: z.array(z.object({
+            value: z.number(),
+            label: z.string(),
+            description: z.string().optional()
+          }))
+        }).optional(),
+      })),
+      replaceExisting: z.boolean().optional().default(false),
+    });
+
+    const validatedData = mappingSchema.parse(req.body);
+
+    // If replaceExisting is true, delete existing mappings for this config
+    if (validatedData.replaceExisting) {
+      await db
+        .delete(microAssessmentQuestions)
+        .where(eq(microAssessmentQuestions.configId, parseInt(id)));
+    }
+
+    const results: any[] = [];
+
+    for (const mapping of validatedData.mappings) {
+      // Check if mapping already exists for this question index
+      const [existing] = await db
+        .select()
+        .from(microAssessmentQuestions)
+        .where(and(
+          eq(microAssessmentQuestions.configId, parseInt(id)),
+          eq(microAssessmentQuestions.questionIndex, mapping.questionIndex)
+        ));
+
+      if (existing && !validatedData.replaceExisting) {
+        // Update existing mapping
+        const [updated] = await db
+          .update(microAssessmentQuestions)
+          .set({
+            dimensionId: mapping.dimensionId ?? null,
+            weight: mapping.weight,
+            isReverseCoded: mapping.isReverseCoded,
+            scenarioContext: mapping.scenarioContext ?? null,
+            responseOptions: mapping.responseOptions ?? null,
+            updatedAt: new Date(),
+          })
+          .where(eq(microAssessmentQuestions.id, existing.id))
+          .returning();
+        results.push(updated);
+      } else if (!existing) {
+        // Create new mapping
+        const [created] = await db
+          .insert(microAssessmentQuestions)
+          .values({
+            configId: parseInt(id),
+            questionIndex: mapping.questionIndex,
+            dimensionId: mapping.dimensionId ?? null,
+            weight: mapping.weight,
+            isReverseCoded: mapping.isReverseCoded,
+            scenarioContext: mapping.scenarioContext ?? null,
+            responseOptions: mapping.responseOptions ?? null,
+            createdAt: new Date(),
+          })
+          .returning();
+        results.push(created);
+      }
+    }
+
+    res.status(201).json({
+      success: true,
+      data: results,
+      message: `${results.length} question mappings created/updated`
+    });
+  } catch (error) {
+    console.error("Error creating question mappings:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input data",
+        details: error.errors
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: "Failed to create question mappings"
+    });
+  }
+});
+
+// DELETE /api/micro-assessment/configs/:id/questions/:questionIndex - Delete a specific question mapping
+router.delete("/configs/:id/questions/:questionIndex", requireAuth, async (req, res) => {
+  try {
+    const { id, questionIndex } = req.params;
+
+    const [deleted] = await db
+      .delete(microAssessmentQuestions)
+      .where(and(
+        eq(microAssessmentQuestions.configId, parseInt(id)),
+        eq(microAssessmentQuestions.questionIndex, parseInt(questionIndex))
+      ))
+      .returning();
+
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        error: "Question mapping not found"
+      });
+    }
+
+    res.json({ success: true, message: "Question mapping deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting question mapping:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to delete question mapping"
+    });
+  }
+});
+
 export { router as microAssessmentRouter };
