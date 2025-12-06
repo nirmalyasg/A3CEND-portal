@@ -451,6 +451,74 @@ export const microAssessmentAiOutputs = pgTable("micro_assessment_ai_outputs", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Enhanced Micro Assessment Tables for Dimension-Based Scoring
+export const microAssessmentDimensions = pgTable("micro_assessment_dimensions", {
+  id: serial("id").primaryKey(),
+  frameworkId: integer("framework_id").references(() => psychologicalFrameworks.id),
+  name: text("name").notNull(), // e.g., "Hope", "Resilience", "Optimism"
+  description: text("description"),
+  shortCode: text("short_code"), // e.g., "HOP", "RES", "OPT" for display
+  displayOrder: integer("display_order").default(0),
+  minScore: real("min_score").default(1), // minimum possible score
+  maxScore: real("max_score").default(5), // maximum possible score
+  interpretationGuidelines: jsonb("interpretation_guidelines").$type<{
+    low: { range: [number, number]; description: string; recommendations: string[] };
+    medium: { range: [number, number]; description: string; recommendations: string[] };
+    high: { range: [number, number]; description: string; recommendations: string[] };
+  }>(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const microAssessmentQuestions = pgTable("micro_assessment_questions", {
+  id: serial("id").primaryKey(),
+  configId: integer("config_id").notNull().references(() => microAssessmentConfigs.id),
+  questionIndex: integer("question_index").notNull(), // maps to assessment.questions[index]
+  dimensionId: integer("dimension_id").references(() => microAssessmentDimensions.id),
+  weight: real("weight").default(1.0), // weight for this question in dimension scoring
+  isReverseCoded: boolean("is_reverse_coded").default(false), // for negatively worded questions
+  scenarioContext: text("scenario_context"), // optional scenario-specific context
+  responseOptions: jsonb("response_options").$type<{
+    type: "likert" | "multiple-choice" | "ranking";
+    options: {
+      value: number; // numeric score value
+      label: string; // display text
+      description?: string; // optional hover description
+    }[];
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const microAssessmentResults = pgTable("micro_assessment_results", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  configId: integer("config_id").notNull().references(() => microAssessmentConfigs.id),
+  assessmentAssignmentId: integer("assessment_assignment_id").references(() => assessmentAssignments.id),
+  aiOutputId: integer("ai_output_id").references(() => microAssessmentAiOutputs.id), // link to AI analysis if exists
+  dimensionScores: jsonb("dimension_scores").$type<{
+    dimensionId: number;
+    dimensionName: string;
+    rawScore: number;
+    normalizedScore: number; // 0-100 scale
+    percentile?: number;
+    interpretation: "low" | "medium" | "high";
+    questionsAnswered: number;
+  }[]>(),
+  overallScore: real("overall_score"), // weighted average of all dimensions
+  responseData: jsonb("response_data").$type<{
+    questionIndex: number;
+    response: string | number;
+    dimensionId?: number;
+    scoreValue?: number;
+  }[]>(),
+  completedAt: timestamp("completed_at").defaultNow(),
+  processingStatus: text("processing_status").default("completed"), // 'pending', 'processing', 'completed', 'failed'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Learning Paths and Progress
 export const learningPaths = pgTable("learning_paths", {
   id: serial("id").primaryKey(),
@@ -3403,6 +3471,9 @@ export type QuestionnaireTemplate = typeof questionnaireTemplates.$inferSelect;
 export type MicroAssessmentConfig = typeof microAssessmentConfigs.$inferSelect;
 export type MicroAssessmentAiOutput =
   typeof microAssessmentAiOutputs.$inferSelect;
+export type MicroAssessmentDimension = typeof microAssessmentDimensions.$inferSelect;
+export type MicroAssessmentQuestion = typeof microAssessmentQuestions.$inferSelect;
+export type MicroAssessmentResult = typeof microAssessmentResults.$inferSelect;
 export type LearningPath = typeof learningPaths.$inferSelect;
 export type Webinar = typeof webinars.$inferSelect;
 export type CoachingTopic = typeof coachingTopics.$inferSelect;
@@ -4498,6 +4569,85 @@ export const insertMicroAssessmentAiOutputSchema = createInsertSchema(
   processingTimeMs: z.number().optional(),
   errorMessage: z.string().optional(),
 });
+
+export const insertMicroAssessmentDimensionSchema = createInsertSchema(
+  microAssessmentDimensions,
+).extend({
+  frameworkId: z.number().optional(),
+  name: z.string().min(1, "Name is required"),
+  description: z.string().optional(),
+  shortCode: z.string().optional(),
+  displayOrder: z.number().default(0),
+  minScore: z.number().default(1),
+  maxScore: z.number().default(5),
+  interpretationGuidelines: z.object({
+    low: z.object({
+      range: z.tuple([z.number(), z.number()]),
+      description: z.string(),
+      recommendations: z.array(z.string()),
+    }),
+    medium: z.object({
+      range: z.tuple([z.number(), z.number()]),
+      description: z.string(),
+      recommendations: z.array(z.string()),
+    }),
+    high: z.object({
+      range: z.tuple([z.number(), z.number()]),
+      description: z.string(),
+      recommendations: z.array(z.string()),
+    }),
+  }).optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const insertMicroAssessmentQuestionSchema = createInsertSchema(
+  microAssessmentQuestions,
+).extend({
+  configId: z.number(),
+  questionIndex: z.number(),
+  dimensionId: z.number().optional(),
+  weight: z.number().default(1.0),
+  isReverseCoded: z.boolean().default(false),
+  scenarioContext: z.string().optional(),
+  responseOptions: z.object({
+    type: z.enum(["likert", "multiple-choice", "ranking"]),
+    options: z.array(z.object({
+      value: z.number(),
+      label: z.string(),
+      description: z.string().optional(),
+    })),
+  }).optional(),
+});
+
+export const insertMicroAssessmentResultSchema = createInsertSchema(
+  microAssessmentResults,
+).extend({
+  userId: z.number(),
+  configId: z.number(),
+  assessmentAssignmentId: z.number().optional(),
+  aiOutputId: z.number().optional(),
+  dimensionScores: z.array(z.object({
+    dimensionId: z.number(),
+    dimensionName: z.string(),
+    rawScore: z.number(),
+    normalizedScore: z.number(),
+    percentile: z.number().optional(),
+    interpretation: z.enum(["low", "medium", "high"]),
+    questionsAnswered: z.number(),
+  })).optional(),
+  overallScore: z.number().optional(),
+  responseData: z.array(z.object({
+    questionIndex: z.number(),
+    response: z.union([z.string(), z.number()]),
+    dimensionId: z.number().optional(),
+    scoreValue: z.number().optional(),
+  })).optional(),
+  processingStatus: z.enum(["pending", "processing", "completed", "failed"]).default("completed"),
+});
+
+export type InsertMicroAssessmentDimension = z.infer<typeof insertMicroAssessmentDimensionSchema>;
+export type InsertMicroAssessmentQuestion = z.infer<typeof insertMicroAssessmentQuestionSchema>;
+export type InsertMicroAssessmentResult = z.infer<typeof insertMicroAssessmentResultSchema>;
 
 export const insertLearningPathSchema = createInsertSchema(
   learningPaths,

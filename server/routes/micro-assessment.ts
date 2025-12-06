@@ -5,13 +5,22 @@ import {
   questionnaireTemplates, 
   microAssessmentConfigs,
   microAssessmentAiOutputs,
+  microAssessmentDimensions,
+  microAssessmentQuestions,
+  microAssessmentResults,
   assessments,
   users
 } from "@shared/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, inArray } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 import { z } from "zod";
 import { generateOpenAIAnalysis } from "../utils/openai";
+import {
+  calculateMicroAssessmentScores,
+  saveMicroAssessmentResult,
+  getConfigDimensions,
+  getQuestionMappings,
+} from "../services/micro-assessment-scoring";
 
 const router = Router();
 
@@ -575,12 +584,21 @@ router.get("/take/:id", requireAuth, async (req, res) => {
       .where(eq(microAssessmentConfigs.assessmentId, parseInt(id)));
 
     // Get associated frameworks if config exists
-    let frameworks = [];
+    let frameworks: any[] = [];
+    let dimensions: any[] = [];
+    let questionMappings: any[] = [];
+    
     if (config) {
       frameworks = await db
         .select()
         .from(psychologicalFrameworks)
         .where(eq(psychologicalFrameworks.isActive, true));
+
+      // Get dimension metadata for enhanced scoring
+      dimensions = await getConfigDimensions(config.id);
+      
+      // Get question-to-dimension mappings with response options
+      questionMappings = await getQuestionMappings(config.id);
     }
 
     res.json({ 
@@ -588,7 +606,12 @@ router.get("/take/:id", requireAuth, async (req, res) => {
       data: {
         assessment,
         config,
-        frameworks: frameworks.filter(f => config?.selectedFrameworks.includes(f.id))
+        frameworks: config?.selectedFrameworks 
+          ? frameworks.filter(f => config.selectedFrameworks.includes(f.id))
+          : [],
+        // Enhanced micro assessment data
+        dimensions,
+        questionMappings,
       }
     });
   } catch (error) {
@@ -634,6 +657,41 @@ router.post("/responses", requireAuth, async (req, res) => {
       .from(microAssessmentConfigs)
       .where(eq(microAssessmentConfigs.assessmentId, validatedData.assessmentId));
 
+    // Calculate dimension scores if config exists
+    let scoringResult = null;
+    let savedResult = null;
+    
+    if (config) {
+      try {
+        // Transform responses for scoring service (questionId maps to questionIndex)
+        const scoringResponses = validatedData.responses.map(r => ({
+          questionIndex: r.questionId,
+          response: r.response,
+          rating: r.rating,
+        }));
+        
+        scoringResult = await calculateMicroAssessmentScores(config.id, scoringResponses);
+        
+        // Save the structured result
+        savedResult = await saveMicroAssessmentResult(
+          userId,
+          config.id,
+          scoringResult,
+          undefined, // assessmentAssignmentId - could be added if tracking assignments
+          undefined  // aiOutputId - will be linked after AI analysis
+        );
+        
+        console.log(`[Micro Assessment] Calculated scores for user ${userId}:`, {
+          configId: config.id,
+          overallScore: scoringResult.overallScore,
+          dimensionCount: scoringResult.dimensionScores.length,
+        });
+      } catch (scoringError) {
+        console.error("Error calculating dimension scores:", scoringError);
+        // Continue with AI analysis even if scoring fails
+      }
+    }
+
     // If auto-analyze is enabled and config exists, trigger AI analysis
     if (config && config.autoAnalyze) {
       try {
@@ -666,7 +724,7 @@ router.post("/responses", requireAuth, async (req, res) => {
           };
         });
 
-        // Prepare analysis data
+        // Prepare analysis data - now includes dimension scores for better AI insights
         const analysisData = {
           assessmentTitle: assessment.title,
           skillAreas: skillAreas.join(', '),
@@ -677,7 +735,10 @@ router.post("/responses", requireAuth, async (req, res) => {
             keyDimensions: f.keyDimensions
           })),
           responses: responsesWithContext,
-          promptVariables: config.promptVariables || {}
+          promptVariables: config.promptVariables || {},
+          // Enhanced: Include computed dimension scores for AI context
+          dimensionScores: scoringResult?.dimensionScores || [],
+          overallScore: scoringResult?.overallScore || null,
         };
 
         // Generate AI analysis
@@ -693,46 +754,66 @@ router.post("/responses", requireAuth, async (req, res) => {
             configId: config.id,
             userId: userId,
             rawResponse: analysisResult,
-            structuredOutput: analysisResult, // For now, same as raw
+            structuredOutput: analysisResult,
             analysisMetadata: {
               timestamp: new Date().toISOString(),
-              model: "gpt-5",
-              tokensUsed: analysisResult.length, // Rough estimate
+              model: "gpt-4",
+              tokensUsed: analysisResult.length,
             },
-            confidence: 0.85, // Default confidence
+            confidence: 0.85,
             processingStatus: "completed",
           })
           .returning();
+
+        // Link AI output to saved result if exists
+        if (savedResult) {
+          await db
+            .update(microAssessmentResults)
+            .set({ aiOutputId: aiOutput.id, updatedAt: new Date() })
+            .where(eq(microAssessmentResults.id, savedResult.id));
+        }
 
         res.json({
           success: true,
           data: {
             message: "Assessment completed successfully",
             analysisId: aiOutput.id,
-            hasAnalysis: true
+            resultId: savedResult?.id,
+            hasAnalysis: true,
+            hasDimensionScores: (scoringResult?.dimensionScores?.length || 0) > 0,
+            dimensionScores: scoringResult?.dimensionScores || [],
+            overallScore: scoringResult?.overallScore,
           }
         });
 
       } catch (analysisError) {
         console.error("Error generating AI analysis:", analysisError);
         
-        // Still save that assessment was completed, but without analysis
+        // Still return dimension scores even if AI analysis fails
         res.json({
           success: true,
           data: {
             message: "Assessment completed successfully",
+            resultId: savedResult?.id,
             hasAnalysis: false,
-            error: "AI analysis failed but responses were saved"
+            hasDimensionScores: (scoringResult?.dimensionScores?.length || 0) > 0,
+            dimensionScores: scoringResult?.dimensionScores || [],
+            overallScore: scoringResult?.overallScore,
+            error: "AI analysis failed but responses and scores were saved"
           }
         });
       }
     } else {
-      // No auto-analysis, just confirm submission
+      // No auto-analysis, return dimension scores only
       res.json({
         success: true,
         data: {
           message: "Assessment completed successfully",
-          hasAnalysis: false
+          resultId: savedResult?.id,
+          hasAnalysis: false,
+          hasDimensionScores: (scoringResult?.dimensionScores?.length || 0) > 0,
+          dimensionScores: scoringResult?.dimensionScores || [],
+          overallScore: scoringResult?.overallScore,
         }
       });
     }
