@@ -791,31 +791,6 @@ const ProfileTab: React.FC<ProfileTabProps> = ({ coachProfile, user, showEditPro
     </div>
   );
 };
-        <CardContent className="pt-2">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-muted/30 p-4 rounded-lg">
-              <h3 className="text-sm font-medium text-muted-foreground">Total Sessions</h3>
-              <p className="text-2xl font-bold">{coachSessions?.length || 0}</p>
-            </div>
-            <div className="bg-muted/30 p-4 rounded-lg">
-              <h3 className="text-sm font-medium text-muted-foreground">Upcoming Sessions</h3>
-              <p className="text-2xl font-bold">
-                {coachSessions?.filter(s => new Date(s.scheduledAt) > new Date() && s.status !== 'cancelled').length || 0}
-              </p>
-            </div>
-            <div className="bg-muted/30 p-4 rounded-lg">
-              <h3 className="text-sm font-medium text-muted-foreground">Average Rating</h3>
-              <div className="flex items-center">
-                <span className="text-2xl font-bold mr-1">4.8</span>
-                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-};
 
 export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
