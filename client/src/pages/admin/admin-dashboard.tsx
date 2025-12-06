@@ -320,53 +320,6 @@ export default function AdminDashboard() {
     console.error("Complete metrics error details:", metricsError);
   }
 
-  // Add a loading indicator while metrics are loading
-  if (isLoadingMetrics) {
-    return (
-      <ModernDashboardLayout navSections={[]}>
-        <div className="space-y-6 p-6">
-          <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold tracking-tight">
-              Admin Dashboard
-            </h1>
-            <div className="flex space-x-2">
-              <Button variant="outline" disabled>
-                <Settings className="h-4 w-4 mr-2" />
-                Settings
-              </Button>
-              <Button disabled>
-                <LineChart className="h-4 w-4 mr-2" />
-                Reports
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Card key={i} className="w-full opacity-70">
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase h-4 w-32 bg-primary/10 animate-pulse rounded"></p>
-                      <h3 className="text-2xl font-bold mt-1 h-8 w-16 bg-muted animate-pulse rounded mt-2"></h3>
-                    </div>
-                    <div className="bg-primary/10 p-2 rounded">
-                      <div className="h-5 w-5 bg-primary/20 animate-pulse rounded"></div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          <p className="text-center text-muted-foreground">
-            Loading dashboard metrics...
-          </p>
-        </div>
-      </ModernDashboardLayout>
-    );
-  }
-
   // Define admin dashboard navigation sections
   const adminNavSections = [
     {
