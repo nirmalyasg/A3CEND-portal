@@ -647,16 +647,36 @@ router.post("/responses", requireAuth, async (req, res) => {
           config.selectedFrameworks.includes(f.id)
         );
 
+        // Extract skill areas from assessment questions
+        const questions = assessment.questions as any[] || [];
+        const skillAreas = [...new Set(
+          questions
+            .map(q => q.skillArea || q.category || q.competency)
+            .filter(Boolean)
+        )];
+
+        // Map responses with question context
+        const responsesWithContext = validatedData.responses.map((r, index) => {
+          const question = questions.find(q => q.id === r.questionId) || questions[index];
+          return {
+            ...r,
+            questionText: question?.question || `Question ${r.questionId}`,
+            skillArea: question?.skillArea || question?.category || 'General',
+            selectedOption: r.response
+          };
+        });
+
         // Prepare analysis data
         const analysisData = {
           assessmentTitle: assessment.title,
+          skillAreas: skillAreas.join(', '),
           frameworks: selectedFrameworks.map(f => ({
             name: f.name,
             description: f.description,
             category: f.category,
             keyDimensions: f.keyDimensions
           })),
-          responses: validatedData.responses,
+          responses: responsesWithContext,
           promptVariables: config.promptVariables || {}
         };
 

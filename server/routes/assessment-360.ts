@@ -1690,16 +1690,31 @@ assessment360Router.post(
       console.log(`Creating ${isMicro ? "micro (SkillPulse)" : "360"} assessment:`, req.body);
 
       // Normalize questions to standard format (convert 'text' field to 'question')
+      // For micro assessments, preserve unique options per question
       let normalizedQuestions = [];
       if (req.body.questions && Array.isArray(req.body.questions)) {
-        normalizedQuestions = req.body.questions.map((q: any, index: number) => ({
-          id: q.id !== undefined ? q.id : index,
-          question: q.question || q.text || "",
-          type: q.type || "likert-scale",
-          options: q.options || ["1", "2", "3", "4", "5"],
-          points: q.points || 1,
-          category: q.category || q.competency || "General",
-        }));
+        normalizedQuestions = req.body.questions.map((q: any, index: number) => {
+          // Determine question type
+          const questionType = q.type || (isMicro ? "multiple-choice" : "likert-scale");
+          
+          // For micro assessments, require options to be provided or use open-ended
+          let options = q.options;
+          if (!options || !Array.isArray(options) || options.length === 0) {
+            // Only default to Likert for 360 assessments
+            options = isMicro ? undefined : ["1", "2", "3", "4", "5"];
+          }
+          
+          return {
+            id: q.id !== undefined ? q.id : index,
+            question: q.question || q.text || "",
+            type: questionType,
+            options: options,
+            correctAnswer: q.correctAnswer,
+            points: q.points || 1,
+            category: q.category || q.competency || "General",
+            skillArea: q.skillArea || q.category || q.competency,
+          };
+        });
       }
 
       // Create unified assessment data - same structure for both variants
@@ -1732,6 +1747,53 @@ assessment360Router.post(
 
       // Create the assessment using the same storage method
       const assessment = await storage.create360Assessment(assessmentData);
+
+      // For micro assessments, auto-create a config with AI analysis enabled
+      if (isMicro && assessment) {
+        try {
+          const { microAssessmentConfigs } = await import("@shared/schema");
+          await db.insert(microAssessmentConfigs).values({
+            assessmentId: assessment.id,
+            title: assessment.title,
+            selectedFrameworks: [], // Will use skill-based evaluation
+            promptVariables: {
+              analysis_depth: "comprehensive",
+              include_recommendations: true,
+            },
+            analysisPromptTemplate: `Analyze the following micro assessment responses and provide a comprehensive evaluation.
+
+Assessment Title: {{assessmentTitle}}
+Skill Areas: {{skillAreas}}
+
+Response Data:
+{{responses}}
+
+Please provide:
+1. **Overall Score & Summary** - A brief overview of performance
+2. **Skill-by-Skill Analysis** - Evaluate each skill area tested
+3. **Strengths Identified** - What the respondent did well
+4. **Development Areas** - Where improvement is needed
+5. **Actionable Recommendations** - Specific next steps for development
+
+Format the response as structured JSON with these sections.`,
+            expectedOutputSchema: {
+              summary: "string",
+              overallScore: "number",
+              skillScores: "object",
+              strengths: ["string"],
+              developmentAreas: ["string"],
+              recommendations: ["string"],
+            },
+            autoAnalyze: true,
+            status: "active",
+            createdAt: new Date(),
+          });
+          console.log(`Auto-created micro assessment config for assessment ${assessment.id}`);
+        } catch (configError) {
+          console.error("Failed to auto-create micro assessment config:", configError);
+          // Continue - assessment is created, config can be added manually
+        }
+      }
 
       res.status(201).json({ success: true, data: assessment });
     } catch (error) {

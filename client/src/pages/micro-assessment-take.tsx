@@ -412,14 +412,14 @@ export default function MicroAssessmentTake() {
                                 {fullIndex + 1}. {question.question}
                               </FormLabel>
                               
-                              {question.type === "likert" && question.options ? (
+                              {(question.type === "multiple-choice" || question.type === "likert" || question.type === "likert-scale") && question.options && question.options.length > 0 ? (
                                 <FormControl>
                                   <RadioGroup
                                     onValueChange={field.onChange}
                                     value={field.value}
                                     className="mt-4"
                                   >
-                                    <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                                    <div className={`grid gap-3 ${question.options.length <= 5 ? 'grid-cols-1 md:grid-cols-' + question.options.length : 'grid-cols-1 md:grid-cols-2'}`}>
                                       {question.options.map((option, optionIndex) => (
                                         <div key={optionIndex} className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-white transition-colors">
                                           <RadioGroupItem value={option} id={`${question.id}-${optionIndex}`} />
@@ -434,7 +434,7 @@ export default function MicroAssessmentTake() {
                                     </div>
                                   </RadioGroup>
                                 </FormControl>
-                              ) : question.type === "scale" ? (
+                              ) : question.type === "scale" || question.type === "true-false" ? (
                                 <FormControl>
                                   <div className="mt-4">
                                     <div className="flex justify-between items-center mb-2">

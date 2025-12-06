@@ -142,7 +142,8 @@ import CompanyAdminDashboard from "@/pages/admin/company-admin-dashboard";
 import AdminEngagementManagement from "@/pages/admin/engagement-management";
 import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
 import AdminMicroAssessmentFrameworks from "@/pages/admin-micro-assessment-frameworks";
-import AdminMicroAssessmentTemplates from "@/pages/admin-micro-assessment-templates";
+// Removed unused templates page - not connected to assessment flow
+// import AdminMicroAssessmentTemplates from "@/pages/admin-micro-assessment-templates";
 import AdminMicroAssessmentConfigs from "@/pages/admin-micro-assessment-configs";
 import MicroAssessmentTake from "@/pages/micro-assessment-take";
 import MicroAssessmentResults from "@/pages/micro-assessment-results";
@@ -1030,6 +1031,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      {/* Removed unused templates route - not connected to assessment flow
       <Route
         path="/admin/micro-assessment/templates"
         element={
@@ -1040,6 +1042,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      */}
       <Route
         path="/admin/micro-assessment/configs"
         element={

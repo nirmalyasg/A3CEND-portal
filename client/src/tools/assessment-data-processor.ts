@@ -36,9 +36,10 @@ export function parseCSVText(csvText: string) {
 /**
  * Generate 360 assessment questions from parsed CSV data
  * @param parsedData Parsed CSV data
+ * @param isMicroAssessment Whether this is a micro assessment (supports custom options)
  * @returns Assessment questions structured for API request
  */
-export function generateAssessmentQuestions(parsedData: Record<string, string>[]) {
+export function generateAssessmentQuestions(parsedData: Record<string, string>[], isMicroAssessment: boolean = false) {
   if (!parsedData.length) {
     console.error('No questions found in CSV data');
     return [];
@@ -47,15 +48,56 @@ export function generateAssessmentQuestions(parsedData: Record<string, string>[]
   console.log(`Processing ${parsedData.length} questions from CSV data`);
   
   // Transform to assessment question format
-  return parsedData.map((row, index) => ({
-    id: index + 1,
-    competency: row.Competency,
-    category: row.Competency, // Add category for compatibility with both interfaces
-    question: row.Question,
-    type: "likert-scale",
-    options: ["1", "2", "3", "4", "5"],
-    points: 5
-  }));
+  return parsedData.map((row, index) => {
+    // For micro assessments, parse options from CSV if provided
+    // Expected format: "Option A|Option B|Option C|Option D" or comma-separated
+    let options: string[] | undefined;
+    let questionType = "likert-scale";
+    
+    if (isMicroAssessment) {
+      if (row.Options || row.options) {
+        const optionsStr = row.Options || row.options;
+        // Support both pipe and semicolon separators
+        options = optionsStr.includes('|') 
+          ? optionsStr.split('|').map(o => o.trim())
+          : optionsStr.includes(';')
+            ? optionsStr.split(';').map(o => o.trim())
+            : [optionsStr.trim()];
+        questionType = "multiple-choice";
+      } else if (row.Type === "open-ended" || row.type === "open-ended") {
+        questionType = "open-ended";
+        options = undefined;
+      } else {
+        // Default to open-ended for micro assessments without options
+        questionType = "open-ended";
+        options = undefined;
+      }
+    } else {
+      // 360 assessments default to Likert scale
+      options = ["1", "2", "3", "4", "5"];
+    }
+    
+    return {
+      id: index + 1,
+      competency: row.Competency || row.competency || row.SkillArea || row.skillArea,
+      category: row.Competency || row.competency || row.SkillArea || row.skillArea || "General",
+      skillArea: row.SkillArea || row.skillArea || row.Competency || row.competency,
+      question: row.Question || row.question || row.Text || row.text,
+      type: row.Type || row.type || questionType,
+      options: options,
+      correctAnswer: row.CorrectAnswer || row.correctAnswer,
+      points: parseInt(row.Points || row.points) || 5
+    };
+  });
+}
+
+/**
+ * Generate micro assessment questions from parsed CSV data
+ * @param parsedData Parsed CSV data
+ * @returns Assessment questions structured for micro assessment API request
+ */
+export function generateMicroAssessmentQuestions(parsedData: Record<string, string>[]) {
+  return generateAssessmentQuestions(parsedData, true);
 }
 
 /**

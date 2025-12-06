@@ -94,6 +94,7 @@ type AssessmentAssignment = {
     maxRespondents: number;
     responseDeadline: Date | null;
     externalLink?: string; // Added externalLink for external assessments
+    assessmentVariant?: "360" | "micro" | "standard";
   };
   assignedToUser?: {
     id: number;
@@ -653,8 +654,10 @@ export default function AssessmentAssignmentPage() {
               </CardContent>
             </Card>
 
-            {/* Only display the Respondents card for non-external assessments */}
-            {assignment.assessment?.type !== "external" && (
+            {/* Only display the Respondents card for 360 assessments (not external or micro) */}
+            {assignment.assessment?.type !== "external" && 
+             assignment.assessment?.type !== "micro-assessment" &&
+             assignment.assessment?.assessmentVariant !== "micro" && (
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium">
@@ -684,12 +687,16 @@ export default function AssessmentAssignmentPage() {
           >
             <TabsList>
               <TabsTrigger value="self-assessment">Self Assessment</TabsTrigger>
-              <TabsTrigger
-                value="respondents"
-                disabled={assignment.assessment?.type === "external"}
-              >
-                Respondents
-              </TabsTrigger>
+              {/* Hide respondents tab for micro assessments - they are self-only */}
+              {assignment.assessment?.type !== "micro-assessment" && 
+               assignment.assessment?.assessmentVariant !== "micro" && (
+                <TabsTrigger
+                  value="respondents"
+                  disabled={assignment.assessment?.type === "external"}
+                >
+                  Respondents
+                </TabsTrigger>
+              )}
               <TabsTrigger
                 value="report"
               >
@@ -785,58 +792,62 @@ export default function AssessmentAssignmentPage() {
                 </CardContent>
               </Card>
             </TabsContent>
-            <TabsContent value="respondents" className="space-y-4">
-              {!selfAssessmentCompleted ? (
-                <Alert className="bg-yellow-50 border-yellow-200 mb-4">
-                  <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                  <AlertTitle>Self Assessment Required</AlertTitle>
-                  <AlertDescription>
-                    You need to complete your self assessment before adding
-                    respondents.
-                    <Button
-                      onClick={() => setActiveTab("self-assessment")}
-                      variant="outline"
-                      size="sm"
-                      className="ml-2"
-                    >
-                      Go to Self Assessment
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <RespondentForm
-                  assessmentAssignmentId={assignment.id}
-                  onSuccess={() => refetch()}
-                />
-              )}
-
-              <RespondentList assessmentAssignmentId={assignment.id} />
-
-              {assignment.respondents && assignment.respondents.length > 0 && (
-                <Card>
-                  <CardFooter className="flex justify-between py-4">
-                    <div className="text-sm text-muted-foreground">
-                      {completedRespondents.length} of{" "}
-                      {assignment.respondents.length} responded (
-                      {completionPercentage}%)
-                    </div>
-                    {(completedRespondents.length > 0 || selfAssessmentCompleted) && (
+            {/* Hide respondents content for micro assessments */}
+            {assignment.assessment?.type !== "micro-assessment" && 
+             assignment.assessment?.assessmentVariant !== "micro" && (
+              <TabsContent value="respondents" className="space-y-4">
+                {!selfAssessmentCompleted ? (
+                  <Alert className="bg-yellow-50 border-yellow-200 mb-4">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                    <AlertTitle>Self Assessment Required</AlertTitle>
+                    <AlertDescription>
+                      You need to complete your self assessment before adding
+                      respondents.
                       <Button
+                        onClick={() => setActiveTab("self-assessment")}
                         variant="outline"
-                        onClick={handleGenerateReport}
-                        disabled={generateReportMutation.isPending}
+                        size="sm"
+                        className="ml-2"
                       >
-                        {generateReportMutation.isPending && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        <BarChart className="mr-2 h-4 w-4" />
-                        Generate Preliminary Report
+                        Go to Self Assessment
                       </Button>
-                    )}
-                  </CardFooter>
-                </Card>
-              )}
-            </TabsContent>
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <RespondentForm
+                    assessmentAssignmentId={assignment.id}
+                    onSuccess={() => refetch()}
+                  />
+                )}
+
+                <RespondentList assessmentAssignmentId={assignment.id} />
+
+                {assignment.respondents && assignment.respondents.length > 0 && (
+                  <Card>
+                    <CardFooter className="flex justify-between py-4">
+                      <div className="text-sm text-muted-foreground">
+                        {completedRespondents.length} of{" "}
+                        {assignment.respondents.length} responded (
+                        {completionPercentage}%)
+                      </div>
+                      {(completedRespondents.length > 0 || selfAssessmentCompleted) && (
+                        <Button
+                          variant="outline"
+                          onClick={handleGenerateReport}
+                          disabled={generateReportMutation.isPending}
+                        >
+                          {generateReportMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          <BarChart className="mr-2 h-4 w-4" />
+                          Generate Preliminary Report
+                        </Button>
+                      )}
+                    </CardFooter>
+                  </Card>
+                )}
+              </TabsContent>
+            )}
             <TabsContent value="report" className="space-y-4">
               <>
               {reportResponse?.success && reportResponse?.data ? (

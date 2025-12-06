@@ -1381,6 +1381,11 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
     if (analysisData.assessmentTitle) {
       finalPrompt = finalPrompt.replace(/\{\{assessmentTitle\}\}/g, analysisData.assessmentTitle);
     }
+
+    // Replace skill areas
+    if (analysisData.skillAreas) {
+      finalPrompt = finalPrompt.replace(/\{\{skillAreas\}\}/g, analysisData.skillAreas);
+    }
     
     if (analysisData.frameworks) {
       const frameworksText = analysisData.frameworks.map((f: any) => 
@@ -1390,9 +1395,14 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
     }
     
     if (analysisData.responses) {
-      const responsesText = analysisData.responses.map((r: any, index: number) => 
-        `Question ${index + 1}: ${r.response}${r.rating ? ` (Rating: ${r.rating})` : ''}`
-      ).join('\n');
+      // Enhanced response formatting with question context
+      const responsesText = analysisData.responses.map((r: any, index: number) => {
+        const questionText = r.questionText || `Question ${index + 1}`;
+        const skillArea = r.skillArea ? `[${r.skillArea}]` : '';
+        const response = r.selectedOption || r.response;
+        const rating = r.rating ? ` (Rating: ${r.rating})` : '';
+        return `${skillArea} ${questionText}\nAnswer: ${response}${rating}`;
+      }).join('\n\n');
       finalPrompt = finalPrompt.replace(/\{\{responses\}\}/g, responsesText);
     }
     
