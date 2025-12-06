@@ -225,6 +225,8 @@ export default function AdminMicroAssessmentFrameworks() {
   const [selectedFramework, setSelectedFramework] = useState<PsychologicalFramework | undefined>();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+  console.log("AdminMicroAssessmentFrameworks render, user:", user);
+
   // Fetch frameworks
   const { data: frameworksResponse, isLoading, error } = useQuery<{
     success: boolean;
@@ -233,6 +235,8 @@ export default function AdminMicroAssessmentFrameworks() {
     queryKey: ["/api/micro-assessment/frameworks"],
     enabled: !!user,
   });
+
+  console.log("Query state:", { isLoading, error, data: frameworksResponse });
 
   const frameworks = frameworksResponse?.data || [];
 
@@ -277,11 +281,28 @@ export default function AdminMicroAssessmentFrameworks() {
     }
   };
 
+  // Debug: Show loading state
   if (isLoading) {
+    console.log("Showing loading state");
     return (
       <ModernDashboardLayout>
-        <div className="flex justify-center items-center min-h-screen">
-          <LoadingSpinner size="lg" />
+        <div className="flex justify-center items-center min-h-[50vh]">
+          <div className="text-center">
+            <LoadingSpinner size="lg" />
+            <p className="mt-4 text-gray-600">Loading frameworks...</p>
+          </div>
+        </div>
+      </ModernDashboardLayout>
+    );
+  }
+
+  // Debug: Show error state
+  if (error) {
+    console.log("Error state:", error);
+    return (
+      <ModernDashboardLayout>
+        <div className="p-8">
+          <div className="text-red-600">Error loading frameworks: {String(error)}</div>
         </div>
       </ModernDashboardLayout>
     );
