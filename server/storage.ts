@@ -186,7 +186,6 @@ import {
   heygenQueue,
   HeygenQueue,
   InsertHeygenQueue,
-  companyAdmins,
 } from "@shared/schema";
 import { db } from "./db";
 import {
@@ -3975,31 +3974,11 @@ GROUP BY u.id
   async getCoachingCompanyByUserId(
     userId: number,
   ): Promise<CoachingCompany | undefined> {
-    // First, check if user is the primary owner of a coaching company
     const [company] = await db
       .select()
       .from(coachingCompanies)
       .where(eq(coachingCompanies.userId, userId));
-    
-    if (company) {
-      return company;
-    }
-    
-    // If not an owner, check if user is an admin in company_admins table
-    const [adminRecord] = await db
-      .select({ companyId: companyAdmins.companyId })
-      .from(companyAdmins)
-      .where(eq(companyAdmins.userId, userId));
-    
-    if (adminRecord) {
-      const [adminCompany] = await db
-        .select()
-        .from(coachingCompanies)
-        .where(eq(coachingCompanies.id, adminRecord.companyId));
-      return adminCompany;
-    }
-    
-    return undefined;
+    return company;
   }
 
   async getAllCoachingCompanies(): Promise<CoachingCompany[]> {
