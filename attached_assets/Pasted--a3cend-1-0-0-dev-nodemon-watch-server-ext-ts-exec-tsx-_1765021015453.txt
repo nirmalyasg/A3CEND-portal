@@ -1,0 +1,75 @@
+
+> a3cend@1.0.0 dev
+> nodemon --watch server --ext ts --exec tsx server/index.ts
+
+[nodemon] 3.1.10
+[nodemon] to restart at any time, enter `rs`
+[nodemon] watching path(s): server/**/*
+[nodemon] watching extensions: ts
+SendGrid mail service initialized.ex.ts`
+[Replit] Running in Replit environment. Available domains: [ 'workspace.iitkgpnirmalyas.repl.co', 'replit.app' ]
+S3 Configuration Details:  {
+  region: 'eu-north-1',
+  accessKeyIdExists: true,
+  secretKeyExists: true,
+  usingBucketName: 'a3cendkb',
+  bucketPrefix: 'Courses/Assessment Reports'
+}
+S3 Configuration: {
+  region: 'eu-north-1',
+  hasAccessKey: true,
+  hasSecretKey: true,
+  bucketName: 'a3cendkb',
+  bucketPrefix: 'Courses/Assessment Reports'
+}
+✅ OpenAI API key is properly formatted and available
+⚡ OpenAI API Configuration Status: VALID
+🔄 Initializing OpenAI client...
+✅ OpenAI client initialized successfully
+🧪 Testing OpenAI client with a simple completion request...
+Deferring pdf-parse loading until needed
+11:32:14 AM [express] User password preservation enabled - skipping password reset
+Created direct endpoints for minimal development plans API
+11:32:14 AM [express] Starting server on port 5000...
+11:32:14 AM [express] Server is running on port 5000
+✅ OpenAI test successful! Response: Hello! How can I help you today?
+Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+[Auth] Checking authentication for path: /companies
+[Auth] User authenticated successfully: 1 (admin)
+[Auth] Checking authentication for path: /feature-flags
+[Auth] User authenticated successfully: 1 (admin)
+[Auth] Checking authentication for path: /sessions
+[Auth] User authenticated successfully: 1 (admin)
+[Auth] Checking authentication for path: /roles
+[Auth] User authenticated successfully: 1 (admin)
+[Auth] Checking authentication for path: /audit-logs
+[Auth] User authenticated successfully: 1 (admin)
+11:33:21 AM [express] GET /api/super/sessions 304 in 83ms :: {"success":true,"data":[],"total":0}
+11:33:21 AM [express] GET /api/super/roles 304 in 64ms :: {"success":true,"data":[]}
+11:33:21 AM [express] GET /api/super/companies 304 in 138ms :: {"success":true,"data":[{"id":8,"compa…
+11:33:21 AM [express] GET /api/super/feature-flags 304 in 142ms :: {"success":true,"data":[{"id":1,"n…
+11:33:21 AM [express] GET /api/super/audit-logs 304 in 87ms :: {"success":true,"data":[],"total":0}
+[Auth] Checking authentication for path: /metrics/dashboard
+[Auth] User authenticated successfully: 1 (admin)
+[Admin Dashboard] Fetching dashboard metrics - UPDATED VERSION
+[Admin Dashboard] Coaches count: 15
+[Admin Dashboard] Learners count: 35
+[Admin Dashboard] Unique users who have taken assessments: 13
+[Admin Dashboard] Previous month unique users who took assessments: 13
+[Admin Dashboard] Assessment change calculated: 0
+[Admin Dashboard] New Metrics Structure: {
+  coaches: 15,
+  learners: 35,
+  activeCourses: 32,
+  assessmentsTaken: 13,
+  changes: {
+    coachChange: 36,
+    learnerChange: 8,
+    courseChange: 3,
+    assessmentChange: 12
+  }
+}
+11:33:21 AM [express] GET /api/admin/metrics/dashboard 304 in 205ms :: {"success":true,"data":{"coach…
+✅ Found 7 transcripts
