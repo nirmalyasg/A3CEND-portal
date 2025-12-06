@@ -56,14 +56,86 @@ export async function calculateMicroAssessmentScores(
     .from(microAssessmentQuestions)
     .where(eq(microAssessmentQuestions.configId, configId));
 
-  const dimensionIds = [...new Set(questionMappings.map(q => q.dimensionId).filter(Boolean))];
+  // Get dimension IDs from question mappings
+  const mappedDimensionIds = [...new Set(questionMappings.map(q => q.dimensionId).filter(Boolean))] as number[];
   
+  // First, fetch dimensions that are directly mapped to questions
   let dimensions: MicroAssessmentDimension[] = [];
-  if (dimensionIds.length > 0) {
+  if (mappedDimensionIds.length > 0) {
     dimensions = await db
       .select()
       .from(microAssessmentDimensions)
-      .where(inArray(microAssessmentDimensions.id, dimensionIds as number[]));
+      .where(inArray(microAssessmentDimensions.id, mappedDimensionIds));
+  }
+  
+  // Determine the framework ID from the mapped dimensions
+  const frameworkId = dimensions.length > 0 ? dimensions[0].frameworkId : null;
+
+  // Check for style preference pattern using explicit config flag or description matching
+  // This ensures only intentionally designed style assessments use style-preference scoring
+  let isStylePreferenceAssessment = false;
+  
+  // Method 1: Explicit config flag in evaluation_model
+  const evaluationModel = config.evaluationModel as { scoringMode?: string; frameworkId?: number } | null;
+  if (evaluationModel?.scoringMode === 'style_preference') {
+    isStylePreferenceAssessment = true;
+    
+    // Fetch all framework dimensions if explicitly flagged
+    const explicitFrameworkId = evaluationModel.frameworkId ?? frameworkId ?? 
+      (config.selectedFrameworks && config.selectedFrameworks.length > 0 ? config.selectedFrameworks[0] : null);
+    
+    if (explicitFrameworkId !== null) {
+      const frameworkDimensions = await db
+        .select()
+        .from(microAssessmentDimensions)
+        .where(eq(microAssessmentDimensions.frameworkId, explicitFrameworkId));
+      
+      if (frameworkDimensions.length > 0) {
+        dimensions = frameworkDimensions;
+      }
+    }
+  }
+  
+  // Method 2: Detect via response option descriptions that explicitly reference dimension names
+  // This is a fallback for configs that haven't been explicitly flagged
+  if (!isStylePreferenceAssessment && frameworkId !== null && questionMappings.length > 0) {
+    // Get all dimensions from this framework
+    const frameworkDimensions = await db
+      .select()
+      .from(microAssessmentDimensions)
+      .where(eq(microAssessmentDimensions.frameworkId, frameworkId));
+    
+    if (frameworkDimensions.length >= 3) {
+      const dimensionNames = frameworkDimensions.map(d => d.name.toLowerCase());
+      
+      // Check if response option descriptions reference multiple dimension names
+      let matchedDimensionCount = 0;
+      const matchedDimensionIds = new Set<number>();
+      
+      for (const q of questionMappings) {
+        if (q.responseOptions) {
+          const options = q.responseOptions as { options: { value: number; description?: string }[] };
+          for (const opt of options.options || []) {
+            const desc = (opt.description || '').toLowerCase();
+            for (const dim of frameworkDimensions) {
+              // Check if description explicitly references the dimension
+              const dimNameLower = dim.name.toLowerCase();
+              const shortName = dimNameLower.replace(' style', '');
+              if (desc.includes(shortName) && !matchedDimensionIds.has(dim.id)) {
+                matchedDimensionIds.add(dim.id);
+                matchedDimensionCount++;
+              }
+            }
+          }
+        }
+      }
+      
+      // Style preference mode: descriptions reference at least 3 different dimensions
+      if (matchedDimensionCount >= 3) {
+        isStylePreferenceAssessment = true;
+        dimensions = frameworkDimensions;
+      }
+    }
   }
 
   const dimensionMap = new Map(dimensions.map(d => [d.id, d]));
@@ -73,10 +145,14 @@ export async function calculateMicroAssessmentScores(
 
   const processedResponses: ScoringResult["responseData"] = [];
 
+  // For style preference assessments, count selections per dimension
+  const stylePreferenceCounts: Map<number, number> = new Map();
+
   for (const response of responses) {
     const questionMapping = questionMap.get(response.questionIndex);
     
     let scoreValue: number | undefined;
+    let selectedDimensionId: number | undefined;
     
     if (questionMapping) {
       if (questionMapping.responseOptions) {
@@ -86,6 +162,10 @@ export async function calculateMicroAssessmentScores(
         );
         if (selectedOption) {
           scoreValue = selectedOption.value;
+          // For style preference assessments, the value IS the dimension ID
+          if (isStylePreferenceAssessment && dimensionMap.has(scoreValue)) {
+            selectedDimensionId = scoreValue;
+          }
         }
       } else if (response.rating !== undefined) {
         scoreValue = response.rating;
@@ -105,7 +185,14 @@ export async function calculateMicroAssessmentScores(
         scoreValue = maxScore + minScore - scoreValue;
       }
 
-      if (scoreValue !== undefined && questionMapping.dimensionId) {
+      // Handle style preference assessment: count how many times each style was selected
+      if (isStylePreferenceAssessment && selectedDimensionId !== undefined) {
+        const weight = questionMapping.weight ?? 1.0;
+        const currentCount = stylePreferenceCounts.get(selectedDimensionId) ?? 0;
+        stylePreferenceCounts.set(selectedDimensionId, currentCount + weight);
+      } 
+      // Handle traditional scoring: aggregate scores to the question's dimension
+      else if (scoreValue !== undefined && questionMapping.dimensionId && !isStylePreferenceAssessment) {
         const dimension = dimensionMap.get(questionMapping.dimensionId);
         if (dimension) {
           const weight = questionMapping.weight ?? 1.0;
@@ -132,9 +219,26 @@ export async function calculateMicroAssessmentScores(
     processedResponses.push({
       questionIndex: response.questionIndex,
       response: response.response,
-      dimensionId: questionMapping?.dimensionId ?? undefined,
+      dimensionId: selectedDimensionId ?? questionMapping?.dimensionId ?? undefined,
       scoreValue,
     });
+  }
+
+  // For style preference assessments, convert counts to normalized scores
+  if (isStylePreferenceAssessment) {
+    const totalResponses = responses.length;
+    for (const dimension of dimensions) {
+      const count = stylePreferenceCounts.get(dimension.id) ?? 0;
+      // Set up so rawScore = count and normalization gives percentage of total
+      dimensionAggregates.set(dimension.id, {
+        totalWeightedScore: count,
+        totalWeight: 1,  // So rawScore = count directly
+        count: count,
+        name: dimension.name,
+        minScore: 0,
+        maxScore: totalResponses,
+      });
+    }
   }
 
   const dimensionScores: DimensionScore[] = [];
