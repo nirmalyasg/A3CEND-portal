@@ -11,7 +11,7 @@ import {
 import { eq, desc, and } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 import { z } from "zod";
-import { generateOpenAIAnalysis, generateStructuredSelfAssessmentAnalysis } from "../utils/openai";
+import { generateOpenAIAnalysis } from "../utils/openai";
 
 const router = Router();
 
@@ -647,60 +647,24 @@ router.post("/responses", requireAuth, async (req, res) => {
           config.selectedFrameworks.includes(f.id)
         );
 
-        // Check if any framework has structured dimensions and scoring logic
-        const primaryFramework = selectedFrameworks[0];
-        const hasStructuredData = primaryFramework?.dimensions && 
-          primaryFramework.dimensions.length > 0 &&
-          primaryFramework.scoringLogic && 
-          (primaryFramework.scoringLogic as any[]).length > 0;
+        // Prepare analysis data
+        const analysisData = {
+          assessmentTitle: assessment.title,
+          frameworks: selectedFrameworks.map(f => ({
+            name: f.name,
+            description: f.description,
+            category: f.category,
+            keyDimensions: f.keyDimensions
+          })),
+          responses: validatedData.responses,
+          promptVariables: config.promptVariables || {}
+        };
 
-        let analysisResult: any;
-        let structuredOutput: any = null;
-
-        if (hasStructuredData) {
-          // Use new structured self-assessment analysis
-          console.log("🎯 Using structured self-assessment analysis...");
-          
-          const structuredAnalysisData = {
-            assessmentTitle: assessment.title,
-            frameworkName: primaryFramework.name,
-            dimensions: primaryFramework.dimensions as any[],
-            scoringLogic: primaryFramework.scoringLogic as any[],
-            profileArchetypes: (primaryFramework.profileArchetypes as any[]) || [],
-            questions: (assessment.questions || []).map((q: any) => ({
-              id: q.id,
-              question: q.question,
-              type: q.type,
-              dimensionId: q.category || 'unknown',
-              reverseScored: false,
-            })),
-            responses: validatedData.responses,
-            aiPromptTemplate: primaryFramework.aiPromptTemplate || undefined,
-          };
-
-          const structuredResult = await generateStructuredSelfAssessmentAnalysis(structuredAnalysisData);
-          analysisResult = structuredResult.rawAnalysis || JSON.stringify(structuredResult);
-          structuredOutput = structuredResult;
-        } else {
-          // Use legacy analysis method
-          console.log("📝 Using legacy analysis method...");
-          const analysisData = {
-            assessmentTitle: assessment.title,
-            frameworks: selectedFrameworks.map(f => ({
-              name: f.name,
-              description: f.description,
-              category: f.category,
-              keyDimensions: f.keyDimensions
-            })),
-            responses: validatedData.responses,
-            promptVariables: config.promptVariables || {}
-          };
-
-          analysisResult = await generateOpenAIAnalysis(
-            config.analysisPromptTemplate,
-            analysisData
-          );
-        }
+        // Generate AI analysis
+        const analysisResult = await generateOpenAIAnalysis(
+          config.analysisPromptTemplate,
+          analysisData
+        );
 
         // Store AI output
         const [aiOutput] = await db
@@ -709,14 +673,13 @@ router.post("/responses", requireAuth, async (req, res) => {
             configId: config.id,
             userId: userId,
             rawResponse: analysisResult,
-            structuredOutput: structuredOutput || analysisResult,
+            structuredOutput: analysisResult, // For now, same as raw
             analysisMetadata: {
               timestamp: new Date().toISOString(),
               model: "gpt-5",
-              tokensUsed: typeof analysisResult === 'string' ? analysisResult.length : 0,
-              isStructured: !!structuredOutput,
+              tokensUsed: analysisResult.length, // Rough estimate
             },
-            confidence: structuredOutput?.profileArchetype?.matchConfidence ? structuredOutput.profileArchetype.matchConfidence / 100 : 0.85,
+            confidence: 0.85, // Default confidence
             processingStatus: "completed",
           })
           .returning();
