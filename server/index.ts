@@ -73,20 +73,20 @@ export const largeFileUploadMiddleware = fileUpload({
 });
 
 // Set up session first
+const isReplit = !!process.env.REPL_ID;
+app.set("trust proxy", 1);
+
 const sessionSettings: session.SessionOptions = {
-  secret: process.env.REPL_ID!,
+  secret: process.env.REPL_ID || "fallback-secret-key",
   resave: false,
   saveUninitialized: false,
   store: storage.sessionStore,
   cookie: {
-    secure: app.get("env") === "production",
+    secure: isReplit,
+    sameSite: isReplit ? "none" : "lax",
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
   },
 };
-
-if (app.get("env") === "production") {
-  app.set("trust proxy", 1);
-}
 
 app.use(session(sessionSettings));
 
