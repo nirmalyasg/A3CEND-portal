@@ -144,6 +144,7 @@ import AdminAssessmentsAssignments from "@/pages/admin-assessment-assignments";
 import AdminMicroAssessmentFrameworks from "@/pages/admin-micro-assessment-frameworks";
 import AdminMicroAssessmentTemplates from "@/pages/admin-micro-assessment-templates";
 import AdminMicroAssessmentConfigs from "@/pages/admin-micro-assessment-configs";
+import AdminMicroAssessmentTemplateUpload from "@/pages/admin-micro-assessment-template-upload";
 import MicroAssessmentTake from "@/pages/micro-assessment-take";
 import MicroAssessmentResults from "@/pages/micro-assessment-results";
 import EngagementSetupFlow from "@/pages/EngagementSetupFlow";
@@ -1046,6 +1047,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <AdminProtectedRoute>
               <AdminMicroAssessmentConfigs />
+            </AdminProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/micro-assessment/template-upload"
+        element={
+          <ProtectedRoute>
+            <AdminProtectedRoute>
+              <AdminMicroAssessmentTemplateUpload />
             </AdminProtectedRoute>
           </ProtectedRoute>
         }

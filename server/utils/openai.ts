@@ -1370,6 +1370,31 @@ export async function analyzeCourseContentRelevance(
 }
 
 /**
+ * Interface for structured self-assessment analysis result
+ */
+export interface SelfAssessmentAnalysisResult {
+  dimensionScores: {
+    [dimensionId: string]: {
+      score: number;
+      level: string;
+      interpretation: string;
+      rawScore?: number;
+    };
+  };
+  profileArchetype: {
+    name: string;
+    description: string;
+    matchConfidence: number;
+  };
+  overallScore: number;
+  insights: string[];
+  strengths: string[];
+  growthAreas: string[];
+  recommendations: string[];
+  rawAnalysis?: string;
+}
+
+/**
  * Generate OpenAI analysis for micro assessments using custom prompt templates
  */
 export async function generateOpenAIAnalysis(promptTemplate: string, analysisData: any): Promise<any> {
@@ -1437,5 +1462,164 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
   } catch (error) {
     console.error("❌ Error generating OpenAI analysis:", error);
     throw new Error(`Failed to generate AI analysis: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Generate structured self-assessment analysis with scoring logic and profile matching
+ */
+export async function generateStructuredSelfAssessmentAnalysis(
+  analysisData: {
+    assessmentTitle: string;
+    frameworkName: string;
+    dimensions: { id: string; name: string; description: string; weight: number }[];
+    scoringLogic: { dimensionId: string; scoreRange: { min: number; max: number }; level: string; interpretation: string }[];
+    profileArchetypes: { name: string; condition: string; description: string }[];
+    questions: { id: number; question: string; type: string; dimensionId: string; reverseScored?: boolean }[];
+    responses: { questionId: number; response: string; rating?: number }[];
+    aiPromptTemplate?: string;
+  }
+): Promise<SelfAssessmentAnalysisResult> {
+  try {
+    console.log("🎯 Generating structured self-assessment analysis...");
+
+    // Build the comprehensive prompt
+    const dimensionsText = analysisData.dimensions.map(d => 
+      `- ${d.id} (${d.name}): ${d.description} [Weight: ${(d.weight * 100).toFixed(0)}%]`
+    ).join('\n');
+
+    const scoringLogicText = analysisData.scoringLogic.map(s => 
+      `- ${s.dimensionId}: Score ${s.scoreRange.min}-${s.scoreRange.max} = ${s.level} (${s.interpretation})`
+    ).join('\n');
+
+    const profilesText = analysisData.profileArchetypes.map(p => 
+      `- ${p.name}: Condition [${p.condition}] - ${p.description}`
+    ).join('\n');
+
+    const responsesWithQuestions = analysisData.responses.map(r => {
+      const question = analysisData.questions.find(q => q.id === r.questionId);
+      return {
+        ...r,
+        question: question?.question || `Question ${r.questionId}`,
+        dimensionId: question?.dimensionId || 'unknown',
+        reverseScored: question?.reverseScored || false,
+      };
+    });
+
+    const responsesText = responsesWithQuestions.map(r => 
+      `Q: ${r.question}\nDimension: ${r.dimensionId}\nResponse: ${r.response}${r.rating !== undefined ? ` (Rating: ${r.rating}/5)` : ''}${r.reverseScored ? ' [Reverse Scored]' : ''}`
+    ).join('\n\n');
+
+    const systemPrompt = `You are an expert psychological assessment analyst specializing in self-assessment profiling.
+Your task is to analyze self-assessment responses and provide structured analysis following the scoring logic and profile archetypes provided.
+
+IMPORTANT: You MUST respond with ONLY a valid JSON object. Do not include any text before or after the JSON.
+
+The JSON must follow this exact structure:
+{
+  "dimensionScores": {
+    "[dimensionId]": {
+      "score": <number 1-5>,
+      "level": "<Low|Moderate|High>",
+      "interpretation": "<interpretation text>",
+      "rawScore": <average of responses for this dimension>
+    }
+  },
+  "profileArchetype": {
+    "name": "<matched profile name>",
+    "description": "<profile description>",
+    "matchConfidence": <number 0-100>
+  },
+  "overallScore": <weighted average 1-5>,
+  "insights": ["<insight 1>", "<insight 2>", ...],
+  "strengths": ["<strength 1>", "<strength 2>", ...],
+  "growthAreas": ["<area 1>", "<area 2>", ...],
+  "recommendations": ["<recommendation 1>", "<recommendation 2>", ...]
+}`;
+
+    const userPrompt = `Analyze this self-assessment for "${analysisData.assessmentTitle}" using the ${analysisData.frameworkName} framework.
+
+## DIMENSIONS
+${dimensionsText}
+
+## SCORING LOGIC
+${scoringLogicText}
+
+## PROFILE ARCHETYPES
+${profilesText}
+
+## RESPONSES
+${responsesText}
+
+Calculate dimension scores by averaging the ratings for each dimension (accounting for reverse-scored items).
+Match the profile archetype based on the conditions provided.
+Provide actionable insights, strengths, growth areas, and recommendations.
+
+${analysisData.aiPromptTemplate ? `\n## ADDITIONAL INSTRUCTIONS\n${analysisData.aiPromptTemplate}` : ''}
+
+Respond ONLY with the JSON object, no other text.`;
+
+    console.log("📝 Sending structured analysis request to OpenAI...");
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature: 0.5,
+      max_tokens: 3000,
+      response_format: { type: "json_object" }
+    });
+
+    const rawResponse = completion.choices[0]?.message?.content;
+    
+    if (!rawResponse) {
+      throw new Error("No analysis content received from OpenAI");
+    }
+
+    console.log("✅ Structured self-assessment analysis received");
+    
+    // Parse the JSON response
+    let analysisResult: SelfAssessmentAnalysisResult;
+    try {
+      analysisResult = JSON.parse(rawResponse);
+      analysisResult.rawAnalysis = rawResponse;
+    } catch (parseError) {
+      console.error("❌ Failed to parse JSON response, attempting to extract JSON...");
+      // Try to extract JSON from the response
+      const jsonMatch = rawResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        analysisResult = JSON.parse(jsonMatch[0]);
+        analysisResult.rawAnalysis = rawResponse;
+      } else {
+        throw new Error("Failed to parse OpenAI response as JSON");
+      }
+    }
+
+    // Validate required fields
+    if (!analysisResult.dimensionScores) {
+      analysisResult.dimensionScores = {};
+    }
+    if (!analysisResult.profileArchetype) {
+      analysisResult.profileArchetype = {
+        name: "Balanced",
+        description: "Profile could not be determined",
+        matchConfidence: 50
+      };
+    }
+    if (!analysisResult.insights) analysisResult.insights = [];
+    if (!analysisResult.strengths) analysisResult.strengths = [];
+    if (!analysisResult.growthAreas) analysisResult.growthAreas = [];
+    if (!analysisResult.recommendations) analysisResult.recommendations = [];
+
+    console.log("📊 Analysis complete - Profile:", analysisResult.profileArchetype.name);
+    console.log("📈 Dimension scores:", Object.keys(analysisResult.dimensionScores).length);
+
+    return analysisResult;
+
+  } catch (error) {
+    console.error("❌ Error generating structured self-assessment analysis:", error);
+    throw new Error(`Failed to generate structured AI analysis: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

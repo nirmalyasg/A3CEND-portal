@@ -87,6 +87,7 @@ import coachRecommendationsRouter from "./routes/coach-recommendations"; // Coac
 // Enhanced learner functionality integrated into existing routes
 import { personalizedLearningRouter } from "./routes/personalized-learning"; // AI-powered personalized learning recommendations
 import { microAssessmentRouter } from "./routes/micro-assessment"; // Micro assessment management routes
+import microAssessmentTemplateRouter from "./routes/micro-assessment-template"; // Micro assessment template upload/parse routes
 import userPreferencesRouter from "./routes/user-preferences"; // User preferences management
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 import adminDashboardMetricsRouter from "./routes/admin-dashboard-metrics"; // Admin dashboard metrics API
@@ -565,6 +566,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register micro assessment management routes
   app.use("/api/micro-assessment", microAssessmentRouter);
+  
+  // Register micro assessment template routes (Excel upload/parse)
+  app.use("/api/micro-assessment-template", microAssessmentTemplateRouter);
 
   // Add missing API endpoints for frontend compatibility
   

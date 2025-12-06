@@ -348,11 +348,36 @@ export const psychologicalFrameworks = pgTable("psychological_frameworks", {
   description: text("description").notNull(),
   category: text("category").notNull(), // "resilience", "motivation", "stress", etc.
   keyDimensions: text("key_dimensions").array().notNull().default([]), // ["hope", "efficacy", "resilience", "optimism"]
+  dimensions: jsonb("dimensions").$type<{
+    id: string;
+    name: string;
+    description: string;
+    weight: number;
+  }[]>(),
   scoringGuidelines: jsonb("scoring_guidelines").$type<{
     method: string;
     criteria: string[];
     weightings?: Record<string, number>;
   }>(),
+  scoringLogic: jsonb("scoring_logic").$type<{
+    dimensionId: string;
+    scoreRange: { min: number; max: number };
+    level: string;
+    interpretation: string;
+  }[]>(),
+  profileArchetypes: jsonb("profile_archetypes").$type<{
+    name: string;
+    condition: string;
+    description: string;
+    icon?: string;
+  }[]>(),
+  evaluationCriteria: jsonb("evaluation_criteria").$type<{
+    questionType: string;
+    scaleMin: number;
+    scaleMax: number;
+    reverseScored?: boolean;
+  }>(),
+  aiPromptTemplate: text("ai_prompt_template"),
   referenceSource: text("reference_source"), // academic source/citation
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -380,6 +405,8 @@ export const questionnaireTemplates = pgTable("questionnaire_templates", {
       type: string;
       options?: string[];
       category?: string;
+      dimensionId?: string;
+      reverseScored?: boolean;
     }[]
   >(),
   isSystemTemplate: boolean("is_system_template").notNull().default(false),
