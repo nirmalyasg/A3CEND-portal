@@ -220,12 +220,32 @@ function FrameworkForm({
 }
 
 export default function AdminMicroAssessmentFrameworks() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const [selectedFramework, setSelectedFramework] = useState<PsychologicalFramework | undefined>();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  console.log("AdminMicroAssessmentFrameworks render, user:", user);
+  console.log("AdminMicroAssessmentFrameworks render, user:", user, "authLoading:", authLoading);
+
+  // Debug: If auth is still loading, show a simple message
+  if (authLoading) {
+    return (
+      <div className="p-8 bg-yellow-100">
+        <h1 className="text-2xl font-bold">Auth Loading...</h1>
+        <p>Waiting for authentication to complete</p>
+      </div>
+    );
+  }
+
+  // Debug: If no user, show message
+  if (!user) {
+    return (
+      <div className="p-8 bg-red-100">
+        <h1 className="text-2xl font-bold">No User</h1>
+        <p>User is not authenticated</p>
+      </div>
+    );
+  }
 
   // Fetch frameworks
   const { data: frameworksResponse, isLoading, error } = useQuery<{
