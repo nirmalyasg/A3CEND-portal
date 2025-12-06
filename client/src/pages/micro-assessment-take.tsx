@@ -41,6 +41,36 @@ import {
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 // Types
+interface Dimension {
+  id: number;
+  frameworkId: number | null;
+  name: string;
+  description: string | null;
+  shortCode: string | null;
+  displayOrder: number | null;
+  minScore: number | null;
+  maxScore: number | null;
+  interpretationGuidelines: any | null;
+  isActive: boolean;
+}
+
+interface ResponseOption {
+  label: string;
+  value: number;
+}
+
+interface QuestionMapping {
+  id: number;
+  configId: number;
+  questionIndex: number;
+  dimensionId: number | null;
+  weight: number | null;
+  isReverseCoded: boolean | null;
+  scenarioContext: string | null;
+  responseOptions: { options: ResponseOption[] } | null;
+  dimension?: Dimension | null;
+}
+
 interface MicroAssessment {
   assessment: {
     id: number;
@@ -65,6 +95,8 @@ interface MicroAssessment {
     description: string;
     category: string;
   }[];
+  dimensions?: Dimension[];
+  questionMappings?: QuestionMapping[];
 }
 
 // Form validation schema
@@ -317,6 +349,21 @@ export default function MicroAssessmentTake() {
   const progressPercentage = ((currentPage + 1) / totalPages) * 100;
   const isLastPage = currentPage === totalPages - 1;
 
+  // Helper to get question mapping by question index
+  const getQuestionMapping = (questionIndex: number): QuestionMapping | undefined => {
+    return assessmentData.questionMappings?.find(m => m.questionIndex === questionIndex);
+  };
+
+  // Helper to get dimension for a question
+  const getQuestionDimension = (questionIndex: number): Dimension | undefined => {
+    const mapping = getQuestionMapping(questionIndex);
+    if (mapping?.dimension) return mapping.dimension;
+    if (mapping?.dimensionId) {
+      return assessmentData.dimensions?.find(d => d.id === mapping.dimensionId);
+    }
+    return undefined;
+  };
+
   return (
     <ModernDashboardLayout>
       <div className="p-8">
@@ -401,6 +448,11 @@ export default function MicroAssessmentTake() {
                 <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
                   {currentQuestions.map((question, pageIndex) => {
                     const fullIndex = startIdx + pageIndex;
+                    const questionMapping = getQuestionMapping(fullIndex);
+                    const dimension = getQuestionDimension(fullIndex);
+                    const scenarioContext = questionMapping?.scenarioContext;
+                    const customResponseOptions = questionMapping?.responseOptions?.options;
+                    
                     return (
                       <div key={question.id} className="border rounded-lg p-6 bg-gray-50">
                         <FormField
@@ -408,11 +460,59 @@ export default function MicroAssessmentTake() {
                           name={`responses.${fullIndex}.response`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="text-lg font-semibold text-gray-900">
-                                {fullIndex + 1}. {question.question}
-                              </FormLabel>
+                              <div className="flex items-start justify-between gap-4 mb-2">
+                                <FormLabel className="text-lg font-semibold text-gray-900 flex-1">
+                                  {fullIndex + 1}. {question.question}
+                                </FormLabel>
+                                {dimension && (
+                                  <Badge 
+                                    variant="outline" 
+                                    className="shrink-0 bg-purple-50 text-purple-700 border-purple-200"
+                                    data-testid={`dimension-badge-${fullIndex}`}
+                                  >
+                                    {dimension.shortCode || dimension.name}
+                                  </Badge>
+                                )}
+                              </div>
                               
-                              {(question.type === "multiple-choice" || question.type === "likert" || question.type === "likert-scale") && question.options && question.options.length > 0 ? (
+                              {scenarioContext && (
+                                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                  <p className="text-sm text-blue-800 italic">
+                                    <span className="font-medium">Scenario:</span> {scenarioContext}
+                                  </p>
+                                </div>
+                              )}
+                              
+                              {customResponseOptions && customResponseOptions.length > 0 ? (
+                                <FormControl>
+                                  <RadioGroup
+                                    onValueChange={field.onChange}
+                                    value={field.value}
+                                    className="mt-4"
+                                  >
+                                    <div className="grid gap-3 grid-cols-1">
+                                      {customResponseOptions.map((option, optionIndex) => (
+                                        <div 
+                                          key={optionIndex} 
+                                          className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-white transition-colors cursor-pointer"
+                                          data-testid={`response-option-${fullIndex}-${optionIndex}`}
+                                        >
+                                          <RadioGroupItem 
+                                            value={option.value.toString()} 
+                                            id={`${question.id}-custom-${optionIndex}`} 
+                                          />
+                                          <label 
+                                            htmlFor={`${question.id}-custom-${optionIndex}`}
+                                            className="text-sm font-medium cursor-pointer flex-1"
+                                          >
+                                            {option.label}
+                                          </label>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </RadioGroup>
+                                </FormControl>
+                              ) : (question.type === "multiple-choice" || question.type === "likert" || question.type === "likert-scale") && question.options && question.options.length > 0 ? (
                                 <FormControl>
                                   <RadioGroup
                                     onValueChange={field.onChange}
