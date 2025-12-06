@@ -9356,10 +9356,7 @@ Format your response as a structured JSON with the following fields:
 
       // Get all assigned learning paths
       const assignedPaths = await this.getAssignedLearningPaths(userId);
-      console.log(
-        `Found ${assignedPaths.length} assigned learning paths:`,
-        assignedPaths.map((p) => ({ id: p.id, title: p.title })),
-      );
+      console.log(`Found ${assignedPaths.length} assigned learning paths`);
 
       // Initialize arrays for components
       const courseIds = new Set<number>();
@@ -9369,68 +9366,29 @@ Format your response as a structured JSON with the following fields:
 
       // Extract component IDs from all paths
       for (const path of assignedPaths) {
-        console.log(
-          `Processing learning path ${path.id} (${path.title}) components:`,
-          path.components
-            ? JSON.stringify(path.components).substring(0, 100) + "..."
-            : "No components",
-        );
-
         if (path.components?.sequence) {
-          console.log(
-            `Path ${path.id} has ${path.components.sequence.length} components`,
-          );
           for (const component of path.components.sequence) {
-            console.log("Processing component:", JSON.stringify(component));
-
             const componentId = parseInt(component.componentId);
-            if (isNaN(componentId)) {
-              console.warn(
-                `Invalid componentId found: ${component.componentId}`,
-              );
-              continue;
-            }
+            if (isNaN(componentId)) continue;
 
             switch (component.type) {
               case "course":
                 courseIds.add(componentId);
-                console.log(`Added course ID ${componentId} to collection`);
                 break;
               case "assessment":
                 assessmentIds.add(componentId);
-                console.log(`Added assessment ID ${componentId} to collection`);
                 break;
               case "webinar":
                 webinarIds.add(componentId);
-                console.log(`Added webinar ID ${componentId} to collection`);
                 break;
               case "coaching_topic":
               case "coaching_cohort":
                 topicIds.add(componentId);
-                console.log(
-                  `Added coaching topic ID ${componentId} to collection`,
-                );
                 break;
-              default:
-                console.warn(
-                  `Unknown component type: ${component.type} for component ID ${componentId}`,
-                );
             }
           }
-        } else {
-          console.warn(
-            `Learning path ${path.id} has no sequence in components:`,
-            path.components,
-          );
         }
       }
-
-      console.log("Collected component IDs:", {
-        courses: Array.from(courseIds),
-        assessments: Array.from(assessmentIds),
-        webinars: Array.from(webinarIds),
-        coachingTopics: Array.from(topicIds),
-      });
 
       // Fetch all components in parallel
       const [coursesList, assessmentsList, webinarsList, topicsList] =
@@ -9461,12 +9419,7 @@ Format your response as a structured JSON with the following fields:
             : Promise.resolve([]),
         ]);
 
-      console.log("Retrieved components:", {
-        courses: coursesList.map((c) => ({ id: c.id, title: c.title })),
-        assessments: assessmentsList.map((a) => ({ id: a.id, title: a.title })),
-        webinars: webinarsList.map((w) => ({ id: w.id, title: w.title })),
-        coachingTopics: topicsList.map((t) => ({ id: t.id, name: t.name })),
-      });
+      console.log(`Retrieved ${coursesList.length} courses, ${assessmentsList.length} assessments, ${webinarsList.length} webinars, ${topicsList.length} coaching topics`);
 
       return {
         courses: coursesList,
