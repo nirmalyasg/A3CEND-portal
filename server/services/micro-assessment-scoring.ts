@@ -84,16 +84,26 @@ export async function calculateMicroAssessmentScores(
     const explicitFrameworkId = evaluationModel.frameworkId ?? frameworkId ?? 
       (config.selectedFrameworks && config.selectedFrameworks.length > 0 ? config.selectedFrameworks[0] : null);
     
-    if (explicitFrameworkId !== null) {
-      const frameworkDimensions = await db
-        .select()
-        .from(microAssessmentDimensions)
-        .where(eq(microAssessmentDimensions.frameworkId, explicitFrameworkId));
-      
-      if (frameworkDimensions.length > 0) {
-        dimensions = frameworkDimensions;
-      }
+    if (explicitFrameworkId === null) {
+      throw new Error(
+        `Style preference assessment config ${configId} requires a valid frameworkId. ` +
+        `Set evaluationModel.frameworkId, selectedFrameworks, or ensure questions have dimensionId mappings.`
+      );
     }
+    
+    const frameworkDimensions = await db
+      .select()
+      .from(microAssessmentDimensions)
+      .where(eq(microAssessmentDimensions.frameworkId, explicitFrameworkId));
+    
+    if (frameworkDimensions.length === 0) {
+      throw new Error(
+        `Style preference assessment config ${configId} has frameworkId ${explicitFrameworkId} ` +
+        `but no dimensions were found for this framework. Ensure dimensions are seeded.`
+      );
+    }
+    
+    dimensions = frameworkDimensions;
   }
   
   // Method 2: Detect via response option descriptions that explicitly reference dimension names
@@ -147,6 +157,8 @@ export async function calculateMicroAssessmentScores(
 
   // For style preference assessments, count selections per dimension
   const stylePreferenceCounts: Map<number, number> = new Map();
+  // Track total applied weight for proper normalization
+  let totalAppliedWeight = 0;
 
   for (const response of responses) {
     const questionMapping = questionMap.get(response.questionIndex);
@@ -190,6 +202,7 @@ export async function calculateMicroAssessmentScores(
         const weight = questionMapping.weight ?? 1.0;
         const currentCount = stylePreferenceCounts.get(selectedDimensionId) ?? 0;
         stylePreferenceCounts.set(selectedDimensionId, currentCount + weight);
+        totalAppliedWeight += weight;
       } 
       // Handle traditional scoring: aggregate scores to the question's dimension
       else if (scoreValue !== undefined && questionMapping.dimensionId && !isStylePreferenceAssessment) {
@@ -226,17 +239,19 @@ export async function calculateMicroAssessmentScores(
 
   // For style preference assessments, convert counts to normalized scores
   if (isStylePreferenceAssessment) {
-    const totalResponses = responses.length;
+    // Use total applied weight for proper normalization with weighted questions
+    // Falls back to responses.length if no weights were tracked (shouldn't happen)
+    const maxPossibleWeight = totalAppliedWeight > 0 ? totalAppliedWeight : responses.length;
     for (const dimension of dimensions) {
       const count = stylePreferenceCounts.get(dimension.id) ?? 0;
-      // Set up so rawScore = count and normalization gives percentage of total
+      // Set up so rawScore = count and normalization gives percentage of total weight
       dimensionAggregates.set(dimension.id, {
         totalWeightedScore: count,
         totalWeight: 1,  // So rawScore = count directly
         count: count,
         name: dimension.name,
         minScore: 0,
-        maxScore: totalResponses,
+        maxScore: maxPossibleWeight,
       });
     }
   }
