@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Progress } from "@/components/ui/progress";
 import {
   Brain,
   Target,
@@ -21,10 +22,26 @@ import {
   FileText,
   Calendar,
   CheckCircle,
+  BarChart3,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 // Types
+interface DimensionScore {
+  dimensionId: number;
+  dimensionName: string;
+  rawScore: number;
+  normalizedScore: number;
+  interpretation: "low" | "medium" | "high";
+  questionsAnswered: number;
+}
+
+interface DimensionResult {
+  dimensionScores: DimensionScore[];
+  overallScore: number;
+  completedAt: string;
+}
+
 interface MicroAssessmentResults {
   assessment: {
     id: number;
@@ -50,6 +67,7 @@ interface MicroAssessmentResults {
     processingStatus: string;
     createdAt: string;
   };
+  dimensionResult: DimensionResult | null;
   generatedAt: string;
 }
 
@@ -166,6 +184,17 @@ export default function MicroAssessmentResults() {
 
   const analysisContent = parseAnalysisContent(resultsData.analysis.rawResponse);
 
+  const getInterpretationStyle = (interpretation: "low" | "medium" | "high") => {
+    switch (interpretation) {
+      case "high":
+        return { bg: "bg-green-100", text: "text-green-700", bar: "bg-green-500" };
+      case "medium":
+        return { bg: "bg-yellow-100", text: "text-yellow-700", bar: "bg-yellow-500" };
+      case "low":
+        return { bg: "bg-red-100", text: "text-red-700", bar: "bg-red-500" };
+    }
+  };
+
   return (
     <ModernDashboardLayout>
       <div className="p-8">
@@ -204,6 +233,99 @@ export default function MicroAssessmentResults() {
               </div>
             </div>
           </div>
+
+          {/* Dimension Scores Section */}
+          {resultsData.dimensionResult && resultsData.dimensionResult.dimensionScores.length > 0 && (
+            <Card className="mb-6" data-testid="card-dimension-scores">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5 text-purple-600" />
+                  Dimension Scores
+                </CardTitle>
+                <CardDescription>
+                  Your performance across key psychological dimensions
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-teal-50 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Overall Score</p>
+                      <p className="text-3xl font-bold text-purple-700" data-testid="text-overall-score">
+                        {(resultsData.dimensionResult.overallScore ?? 0).toFixed(1)}%
+                      </p>
+                    </div>
+                    <div className="w-24 h-24 relative" data-testid="chart-overall-progress">
+                      <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 100 100">
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="40"
+                          stroke="#e5e7eb"
+                          strokeWidth="8"
+                          fill="none"
+                        />
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="40"
+                          stroke="#7c3aed"
+                          strokeWidth="8"
+                          fill="none"
+                          strokeLinecap="round"
+                          strokeDasharray={`${(resultsData.dimensionResult.overallScore ?? 0) * 2.51} 251`}
+                        />
+                      </svg>
+                      <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold text-purple-700">
+                        {Math.round(resultsData.dimensionResult.overallScore ?? 0)}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {resultsData.dimensionResult.dimensionScores.map((dimension) => {
+                    const style = getInterpretationStyle(dimension.interpretation);
+                    const normalizedScore = dimension.normalizedScore ?? 0;
+                    const rawScore = dimension.rawScore ?? 0;
+                    return (
+                      <div
+                        key={dimension.dimensionId}
+                        className={`p-4 rounded-lg border ${style.bg}`}
+                        data-testid={`card-dimension-${dimension.dimensionId}`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-medium text-gray-900" data-testid={`text-dimension-name-${dimension.dimensionId}`}>
+                            {dimension.dimensionName}
+                          </h4>
+                          <Badge className={`${style.bg} ${style.text} capitalize`} data-testid={`badge-interpretation-${dimension.dimensionId}`}>
+                            {dimension.interpretation}
+                          </Badge>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full ${style.bar} transition-all duration-500`}
+                                style={{ width: `${normalizedScore}%` }}
+                              />
+                            </div>
+                            <span className="text-sm font-semibold text-gray-700 min-w-[3rem] text-right" data-testid={`text-normalized-score-${dimension.dimensionId}`}>
+                              {normalizedScore.toFixed(1)}%
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-xs text-gray-500">
+                            <span data-testid={`text-raw-score-${dimension.dimensionId}`}>Raw: {rawScore.toFixed(2)}</span>
+                            <span data-testid={`text-questions-count-${dimension.dimensionId}`}>{dimension.questionsAnswered ?? 0} questions</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Main Analysis Content */}

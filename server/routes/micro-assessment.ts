@@ -877,12 +877,38 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
       .from(assessments)
       .where(eq(assessments.id, parseInt(assessmentId)));
 
+    // Get the dimension scores from micro_assessment_results
+    // First try to find result linked to this specific AI output
+    let [dimensionResult] = await db
+      .select()
+      .from(microAssessmentResults)
+      .where(eq(microAssessmentResults.aiOutputId, aiOutput.id))
+      .limit(1);
+    
+    // Fallback: if no result linked to AI output, get the most recent for this config/user
+    if (!dimensionResult) {
+      [dimensionResult] = await db
+        .select()
+        .from(microAssessmentResults)
+        .where(and(
+          eq(microAssessmentResults.configId, config.id),
+          eq(microAssessmentResults.userId, userId)
+        ))
+        .orderBy(desc(microAssessmentResults.createdAt))
+        .limit(1);
+    }
+
     res.json({
       success: true,
       data: {
         assessment,
         config,
         analysis: aiOutput,
+        dimensionResult: dimensionResult ? {
+          dimensionScores: dimensionResult.dimensionScores,
+          overallScore: dimensionResult.overallScore,
+          completedAt: dimensionResult.completedAt,
+        } : null,
         generatedAt: aiOutput.createdAt
       }
     });
