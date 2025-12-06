@@ -119,12 +119,17 @@ router.get("/download", requireAuth, async (req, res) => {
 // POST /api/micro-assessment-template/parse - Parse uploaded template (preview only)
 router.post("/parse", requireAuth, async (req, res) => {
   try {
+    console.log("[Template Parse] Starting template parse...");
     if (!req.body || !req.body.fileData) {
+      console.log("[Template Parse] No file data provided");
       return res.status(400).json({ success: false, error: "No file data provided" });
     }
 
+    console.log("[Template Parse] File data length:", req.body.fileData.length);
     const buffer = Buffer.from(req.body.fileData, "base64");
+    console.log("[Template Parse] Buffer size:", buffer.length);
     const workbook = XLSX.read(buffer, { type: "buffer" });
+    console.log("[Template Parse] Sheet names:", workbook.SheetNames);
 
     // Parse Assessment Info
     const infoSheet = workbook.Sheets[TEMPLATE_SHEETS.ASSESSMENT_INFO];
