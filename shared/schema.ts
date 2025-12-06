@@ -341,59 +341,13 @@ export const assessments = pgTable("assessments", {
   assessmentVariant: text("assessment_variant").$type<"360" | "micro" | "standard">().default("standard"),
 });
 
-// Micro Assessment Tables - Enhanced for Self-Assessment
-
-// Dimension definition type for structured scoring
-export type DimensionDefinition = {
-  id: string;
-  name: string;
-  description: string;
-  weight: number; // 0-1, should sum to 1 across all dimensions
-};
-
-// Scoring level definition
-export type ScoringLevel = {
-  dimensionId: string;
-  minScore: number;
-  maxScore: number;
-  level: string; // "Low", "Moderate", "High"
-  interpretation: string;
-};
-
-// Profile archetype definition
-export type ProfileArchetype = {
-  name: string;
-  condition: string; // e.g., "D1 >= 4 AND D2 >= 4"
-  description: string;
-  recommendations: string[];
-};
-
+// Micro Assessment Tables
 export const psychologicalFrameworks = pgTable("psychological_frameworks", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull(),
   category: text("category").notNull(), // "resilience", "motivation", "stress", etc.
   keyDimensions: text("key_dimensions").array().notNull().default([]), // ["hope", "efficacy", "resilience", "optimism"]
-  
-  // Enhanced structured dimensions with weights
-  dimensions: jsonb("dimensions").$type<DimensionDefinition[]>().default([]),
-  
-  // Scoring logic per dimension
-  scoringLevels: jsonb("scoring_levels").$type<ScoringLevel[]>().default([]),
-  
-  // Profile archetypes for matching user results
-  profileArchetypes: jsonb("profile_archetypes").$type<ProfileArchetype[]>().default([]),
-  
-  // Evaluation model description
-  evaluationModel: jsonb("evaluation_model").$type<{
-    name: string;
-    description: string;
-    scaleType: "likert_5" | "likert_7" | "numeric_10" | "scenario" | "custom";
-    scaleLabels?: string[];
-    aggregationMethod: "average" | "weighted_sum" | "custom";
-    customFormula?: string;
-  }>(),
-  
   scoringGuidelines: jsonb("scoring_guidelines").$type<{
     method: string;
     criteria: string[];
@@ -435,18 +389,6 @@ export const questionnaireTemplates = pgTable("questionnaire_templates", {
   updatedAt: timestamp("updated_at"),
 });
 
-// Question with dimension mapping for self-assessment
-export type SelfAssessmentQuestion = {
-  id: number;
-  question: string;
-  type: "likert_5" | "likert_7" | "numeric_10" | "scenario" | "multiple-choice" | "open-ended";
-  dimensionId: string; // Maps to which dimension this question measures
-  options?: string[];
-  scenarioOptions?: { value: string; label: string; score: number }[];
-  weight?: number; // Optional weight for this specific question
-  reverseScored?: boolean; // If true, scores are reversed (e.g., 5 becomes 1)
-};
-
 export const microAssessmentConfigs = pgTable("micro_assessment_configs", {
   id: serial("id").primaryKey(),
   assessmentId: integer("assessment_id")
@@ -457,29 +399,6 @@ export const microAssessmentConfigs = pgTable("micro_assessment_configs", {
     .array()
     .notNull()
     .default([]), // references to psychological_frameworks
-    
-  // Enhanced structured questions with dimension mapping
-  structuredQuestions: jsonb("structured_questions").$type<SelfAssessmentQuestion[]>().default([]),
-  
-  // Inline dimensions (copied from framework or custom)
-  dimensions: jsonb("dimensions").$type<DimensionDefinition[]>().default([]),
-  
-  // Inline scoring levels
-  scoringLevels: jsonb("scoring_levels").$type<ScoringLevel[]>().default([]),
-  
-  // Inline profile archetypes
-  profileArchetypes: jsonb("profile_archetypes").$type<ProfileArchetype[]>().default([]),
-  
-  // Evaluation model for this specific assessment
-  evaluationModel: jsonb("evaluation_model").$type<{
-    name: string;
-    description: string;
-    scaleType: "likert_5" | "likert_7" | "numeric_10" | "scenario" | "custom";
-    scaleLabels?: string[];
-    aggregationMethod: "average" | "weighted_sum" | "custom";
-    customFormula?: string;
-  }>(),
-  
   promptVariables: jsonb("prompt_variables").$type<{
     focusArea?: string;
     context?: string;
@@ -497,17 +416,6 @@ export const microAssessmentConfigs = pgTable("micro_assessment_configs", {
   updatedAt: timestamp("updated_at"),
 });
 
-// Dimension score result for visualization
-export type DimensionScoreResult = {
-  dimensionId: string;
-  dimensionName: string;
-  rawScore: number;
-  normalizedScore: number; // 0-100 scale for visualization
-  level: string; // "Low", "Moderate", "High"
-  interpretation: string;
-  percentile?: number;
-};
-
 export const microAssessmentAiOutputs = pgTable("micro_assessment_ai_outputs", {
   id: serial("id").primaryKey(),
   assessmentAssignmentId: integer("assessment_assignment_id")
@@ -522,21 +430,6 @@ export const microAssessmentAiOutputs = pgTable("micro_assessment_ai_outputs", {
   >(),
   llmModel: text("llm_model").notNull().default("gpt-4"),
   processingStatus: text("processing_status").notNull().default("pending"), // 'pending', 'processing', 'completed', 'failed'
-  
-  // Enhanced structured dimension scores for visualization
-  dimensionScores: jsonb("dimension_scores").$type<DimensionScoreResult[]>().default([]),
-  
-  // Matched profile archetype
-  matchedProfile: jsonb("matched_profile").$type<{
-    name: string;
-    description: string;
-    matchConfidence: number; // 0-1
-    recommendations: string[];
-  }>(),
-  
-  // Overall assessment score
-  overallScore: real("overall_score"), // 0-100 normalized score
-  
   analysisResult: jsonb("analysis_result").$type<{
     overallProfile: string;
     frameworkAnalysis: Record<string, any>;
