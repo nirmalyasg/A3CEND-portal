@@ -899,19 +899,14 @@ export default function ModernDashboardLayout({
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   // Get navigation configuration
-  // Priority: 1) Custom nav sections (passed from specific dashboards like coaching company)
-  //           2) Admin navigation (for platform super admins with userType="admin")
-  //           3) Enhanced navigation for regular users
-  const navSections = customNavSections
-    ? customNavSections
-    : user?.isAdmin && user?.userType === "admin"
-      ? getAdminNavigationSections().map((section) => ({
-          ...section,
-          description: getEnhancedNavigationConfig(user).find(
-            (s) => s.id === section.id,
-          )?.description,
-        }))
-      : getEnhancedNavigationConfig(user);
+  const navSections = user?.isAdmin
+    ? getAdminNavigationSections().map((section) => ({
+        ...section,
+        description: getEnhancedNavigationConfig(user).find(
+          (s) => s.id === section.id,
+        )?.description,
+      }))
+    : customNavSections || getEnhancedNavigationConfig(user);
 
   // Determine active section
   const getActiveSectionFromPath = (pathname: string): string => {
