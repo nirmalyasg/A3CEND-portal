@@ -499,7 +499,7 @@ export default function MicroAssessmentTake() {
                                           data-testid={`response-option-${fullIndex}-${optionIndex}`}
                                         >
                                           <RadioGroupItem 
-                                            value={option.value.toString()} 
+                                            value={`${option.label}-${option.value}`} 
                                             id={`${question.id}-custom-${optionIndex}`}
                                             className="mt-1"
                                           />
