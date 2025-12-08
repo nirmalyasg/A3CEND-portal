@@ -487,7 +487,13 @@ export default function MicroAssessmentTake() {
                               {customResponseOptions && customResponseOptions.length > 0 ? (
                                 <FormControl>
                                   <RadioGroup
-                                    onValueChange={field.onChange}
+                                    onValueChange={(val) => {
+                                      const selectedOption = customResponseOptions.find((o: any) => o.label === val);
+                                      field.onChange(val);
+                                      if (selectedOption) {
+                                        form.setValue(`responses.${fullIndex}.rating`, selectedOption.value);
+                                      }
+                                    }}
                                     value={field.value}
                                     className="mt-4"
                                   >
@@ -499,7 +505,7 @@ export default function MicroAssessmentTake() {
                                           data-testid={`response-option-${fullIndex}-${optionIndex}`}
                                         >
                                           <RadioGroupItem 
-                                            value={`${option.label}-${option.value}`} 
+                                            value={option.label} 
                                             id={`${question.id}-custom-${optionIndex}`}
                                             className="mt-1"
                                           />
