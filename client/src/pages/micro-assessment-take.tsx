@@ -457,17 +457,6 @@ export default function MicroAssessmentTake() {
                     const scenarioContext = questionMapping?.scenarioContext;
                     const customResponseOptions = questionMapping?.responseOptions?.options;
                     
-                    // Debug logging
-                    if (pageIndex === 0) {
-                      console.log('[MicroAssessment] Question mapping debug:', {
-                        fullIndex,
-                        hasMapping: !!questionMapping,
-                        hasCustomOptions: !!customResponseOptions,
-                        optionsCount: customResponseOptions?.length,
-                        currentFormValue: form.getValues(`responses.${fullIndex}`)
-                      });
-                    }
-                    
                     return (
                       <div key={question.id} className="border rounded-lg p-6 bg-gray-50">
                         <FormField
@@ -502,14 +491,11 @@ export default function MicroAssessmentTake() {
                                 <FormControl>
                                   <RadioGroup
                                     onValueChange={(selectedLabel) => {
-                                      console.log('[MicroAssessment] RadioGroup changed:', { fullIndex, selectedLabel });
                                       const selectedOption = customResponseOptions.find((o: any) => o.label === selectedLabel);
-                                      console.log('[MicroAssessment] Found option:', selectedOption);
                                       field.onChange(selectedLabel);
                                       if (selectedOption) {
                                         form.setValue(`responses.${fullIndex}.rating`, selectedOption.value);
                                       }
-                                      console.log('[MicroAssessment] Form state after:', form.getValues(`responses.${fullIndex}`));
                                     }}
                                     value={field.value || ""}
                                     className="mt-4"
