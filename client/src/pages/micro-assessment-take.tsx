@@ -130,7 +130,7 @@ export default function MicroAssessmentTake() {
     success: boolean;
     data: MicroAssessment;
   }>({
-    queryKey: ["/api/micro-assessment/take", id],
+    queryKey: [`/api/micro-assessment/take/${id}`],
     enabled: !!id && !!user,
   });
 
