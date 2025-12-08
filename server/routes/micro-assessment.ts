@@ -9,6 +9,7 @@ import {
   microAssessmentQuestions,
   microAssessmentResults,
   assessments,
+  assessmentAssignments,
   users
 } from "@shared/schema";
 import { eq, desc, and, inArray } from "drizzle-orm";
