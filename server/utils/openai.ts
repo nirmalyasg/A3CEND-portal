@@ -1418,7 +1418,7 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
     console.log("📝 Final prompt preview:", finalPrompt.substring(0, 200) + "...");
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+      model: "gpt-4o",
       messages: [
         {
           role: "system",
@@ -1429,7 +1429,8 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
           content: finalPrompt
         }
       ],
-      max_completion_tokens: 2000,
+      max_tokens: 2000,
+      temperature: 0.7,
     });
 
     const analysis = completion.choices[0]?.message?.content;
