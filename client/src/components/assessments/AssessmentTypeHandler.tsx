@@ -188,6 +188,17 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
   const assessment = assessmentResponse.data;
   const isCompleted = status === "completed";
 
+  // Handle micro-assessment type - redirect to dedicated page with custom response options support
+  if (assessment.type === "micro-assessment") {
+    navigate(`/micro-assessment/take/${assessmentId}`);
+    return (
+      <div className="flex items-center justify-center py-10">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <span className="ml-2">Redirecting to assessment...</span>
+      </div>
+    );
+  }
+
   // Handle external assessment type
   if (assessment.type === "external" && assessment.externalLink) {
     return (

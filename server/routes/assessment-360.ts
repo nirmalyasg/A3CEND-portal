@@ -668,9 +668,42 @@ assessment360Router.get(
         })}`,
       );
 
+      // For micro-assessments, include question mappings with custom response options
+      let questionMappings: any[] = [];
+      let config: any = null;
+      let dimensions: any[] = [];
+      
+      if (assignment.assessment.type === 'micro-assessment') {
+        try {
+          // Get micro assessment config for this assessment
+          const { getConfigDimensions, getQuestionMappings } = await import("../services/micro-assessment-scoring");
+          const { microAssessmentConfigs } = await import("@shared/schema");
+          const { eq } = await import("drizzle-orm");
+          
+          const [microConfig] = await db
+            .select()
+            .from(microAssessmentConfigs)
+            .where(eq(microAssessmentConfigs.assessmentId, assignment.assessment.id));
+          
+          if (microConfig) {
+            config = microConfig;
+            questionMappings = await getQuestionMappings(microConfig.id);
+            dimensions = await getConfigDimensions(microConfig.id);
+            console.log(`[360 Router] Found ${questionMappings.length} question mappings for micro-assessment`);
+          }
+        } catch (err) {
+          console.error("[360 Router] Error fetching micro-assessment data:", err);
+        }
+      }
+
       res.json({
         success: true,
-        data: assignment.assessment,
+        data: {
+          ...assignment.assessment,
+          config,
+          questionMappings,
+          dimensions,
+        },
       });
     } catch (error) {
       console.error("Error getting assessment details for assignment:", error);
