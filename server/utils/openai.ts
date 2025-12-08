@@ -1430,7 +1430,7 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
         }
       ],
       temperature: 0.7,
-      max_tokens: 2000,
+      max_completion_tokens: 2000,
     });
 
     const analysis = completion.choices[0]?.message?.content;
