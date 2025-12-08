@@ -459,24 +459,28 @@ export default function MicroAssessmentResults() {
                     <p className="text-sm text-gray-900">{resultsData.config.title}</p>
                   </div>
                   <Separator />
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">AI Model</p>
-                    <p className="text-sm text-gray-900">{resultsData.analysis.analysisMetadata.model}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Confidence Score</p>
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-teal-600 h-2 rounded-full" 
-                          style={{ width: `${resultsData.analysis.confidence * 100}%` }}
-                        />
-                      </div>
-                      <span className="text-sm text-gray-900">
-                        {Math.round(resultsData.analysis.confidence * 100)}%
-                      </span>
+                  {resultsData.analysis.analysisMetadata?.model && (
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">AI Model</p>
+                      <p className="text-sm text-gray-900">{resultsData.analysis.analysisMetadata.model}</p>
                     </div>
-                  </div>
+                  )}
+                  {resultsData.analysis.confidence != null && (
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Confidence Score</p>
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="bg-teal-600 h-2 rounded-full" 
+                            style={{ width: `${(resultsData.analysis.confidence ?? 0) * 100}%` }}
+                          />
+                        </div>
+                        <span className="text-sm text-gray-900">
+                          {Math.round((resultsData.analysis.confidence ?? 0) * 100)}%
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
