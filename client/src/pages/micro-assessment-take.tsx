@@ -1,12 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,14 +13,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -100,18 +89,11 @@ interface MicroAssessment {
   questionMappings?: QuestionMapping[];
 }
 
-// Form validation schema
-const responseSchema = z.object({
-  responses: z.array(
-    z.object({
-      questionId: z.number(),
-      response: z.string().min(1, "Response is required"),
-      rating: z.number().optional(),
-    })
-  ),
-});
-
-type ResponseFormData = z.infer<typeof responseSchema>;
+interface ResponseData {
+  questionId: number;
+  response: string;
+  rating?: number;
+}
 
 // Questions per page for pagination
 const QUESTIONS_PER_PAGE = 5;
@@ -125,6 +107,9 @@ export default function MicroAssessmentTake() {
   const [currentPage, setCurrentPage] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
   const [completedPages, setCompletedPages] = useState<boolean[]>([]);
+  
+  // Use local state for responses - this persists across page changes
+  const [responses, setResponses] = useState<ResponseData[]>([]);
 
   // Fetch SkillPulse assessment data
   const { data: assessmentResponse, isLoading, error } = useQuery<{
@@ -137,19 +122,9 @@ export default function MicroAssessmentTake() {
 
   const assessmentData = assessmentResponse?.data;
 
-  // Form setup - shouldUnregister: false is critical for pagination
-  // Without it, form values are cleared when questions unmount on page change
-  const form = useForm<ResponseFormData>({
-    resolver: zodResolver(responseSchema),
-    defaultValues: {
-      responses: [],
-    },
-    shouldUnregister: false,
-  });
-
-  // Initialize form when data loads
+  // Initialize responses when data loads
   useEffect(() => {
-    if (assessmentData?.assessment?.questions) {
+    if (assessmentData?.assessment?.questions && responses.length === 0) {
       const questions = assessmentData.assessment.questions;
       const initialResponses = questions.map((question) => ({
         questionId: question.id,
@@ -157,18 +132,45 @@ export default function MicroAssessmentTake() {
         rating: undefined,
       }));
       
-      form.reset({ responses: initialResponses });
+      setResponses(initialResponses);
       
       // Initialize pagination
       const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
       setCompletedPages(Array(totalPages).fill(false));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assessmentData]);
+  }, [assessmentData, responses.length]);
+
+  // Update a single response - defensive to handle uninitialized state
+  const updateResponse = useCallback((index: number, response: string, rating?: number, questionId?: number) => {
+    setResponses(prev => {
+      // If responses array is not initialized yet, don't update
+      if (prev.length === 0 || index >= prev.length) {
+        // If we have a questionId, create the entry
+        if (questionId !== undefined) {
+          const newResponses = [...prev];
+          while (newResponses.length <= index) {
+            newResponses.push({ questionId: 0, response: "", rating: undefined });
+          }
+          newResponses[index] = { questionId, response, rating };
+          return newResponses;
+        }
+        return prev;
+      }
+      
+      const newResponses = [...prev];
+      const existingEntry = newResponses[index] || { questionId: 0, response: "", rating: undefined };
+      newResponses[index] = {
+        questionId: questionId !== undefined ? questionId : existingEntry.questionId,
+        response,
+        rating: rating !== undefined ? rating : existingEntry.rating,
+      };
+      return newResponses;
+    });
+  }, []);
 
   // Submit mutation
   const submitMutation = useMutation({
-    mutationFn: (data: { assessmentId: number; responses: any[] }) => 
+    mutationFn: (data: { assessmentId: number; responses: ResponseData[] }) => 
       apiRequest("/api/micro-assessment/responses", {
         method: "POST",
         body: JSON.stringify(data),
@@ -206,12 +208,10 @@ export default function MicroAssessmentTake() {
     const startIdx = currentPage * QUESTIONS_PER_PAGE;
     const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, questions.length);
     
-    const values = form.getValues();
-    
     // Check if all questions on current page have responses
     for (let i = startIdx; i < endIdx; i++) {
-      const response = values.responses[i];
-      if (!response?.response.trim()) {
+      const response = responses[i];
+      if (!response?.response?.trim()) {
         toast({
           title: "Incomplete responses",
           description: "Please answer all questions before proceeding.",
@@ -247,12 +247,12 @@ export default function MicroAssessmentTake() {
     }
   };
 
-  const handleSubmit = (values: ResponseFormData) => {
+  const handleSubmit = () => {
     if (!validateCurrentPage() || !assessmentData?.assessment) return;
     
     submitMutation.mutate({
       assessmentId: assessmentData.assessment.id,
-      responses: values.responses.filter(r => r.response.trim()),
+      responses: responses.filter(r => r.response?.trim()),
     });
   };
 
@@ -349,9 +349,11 @@ export default function MicroAssessmentTake() {
   const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
   const startIdx = currentPage * QUESTIONS_PER_PAGE;
   const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, questions.length);
-  const currentQuestions = questions.slice(startIdx, endIdx);
   const progressPercentage = ((currentPage + 1) / totalPages) * 100;
   const isLastPage = currentPage === totalPages - 1;
+  
+  // Gate: Don't allow interaction until responses are fully initialized
+  const isResponsesReady = responses.length === questions.length;
 
   // Helper to get question mapping by question index
   const getQuestionMapping = (questionIndex: number): QuestionMapping | undefined => {
@@ -366,6 +368,142 @@ export default function MicroAssessmentTake() {
       return assessmentData.dimensions?.find(d => d.id === mapping.dimensionId);
     }
     return undefined;
+  };
+
+  // Render a single question
+  const renderQuestion = (question: any, fullIndex: number) => {
+    const questionMapping = getQuestionMapping(fullIndex);
+    const dimension = getQuestionDimension(fullIndex);
+    const scenarioContext = questionMapping?.scenarioContext;
+    const customResponseOptions = questionMapping?.responseOptions?.options;
+    const currentValue = responses[fullIndex]?.response || "";
+
+    return (
+      <div key={question.id} className="border rounded-lg p-6 bg-gray-50">
+        <div className="flex items-start justify-between gap-4 mb-2">
+          <label className="text-lg font-semibold text-gray-900 flex-1">
+            {fullIndex + 1}. {question.question}
+          </label>
+          {dimension && (
+            <Badge 
+              variant="outline" 
+              className="shrink-0 bg-purple-50 text-purple-700 border-purple-200"
+              data-testid={`dimension-badge-${fullIndex}`}
+            >
+              {dimension.shortCode || dimension.name}
+            </Badge>
+          )}
+        </div>
+        
+        {scenarioContext && (
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-sm text-blue-800 italic">
+              <span className="font-medium">Scenario:</span> {scenarioContext}
+            </p>
+          </div>
+        )}
+        
+        {customResponseOptions && customResponseOptions.length > 0 ? (
+          <RadioGroup
+            onValueChange={(selectedLabel) => {
+              if (!isResponsesReady) return;
+              const selectedOption = customResponseOptions.find((o: any) => o.label === selectedLabel);
+              updateResponse(fullIndex, selectedLabel, selectedOption?.value, question.id);
+            }}
+            value={currentValue}
+            className="mt-4"
+          >
+            <div className="grid gap-3 grid-cols-1">
+              {customResponseOptions.map((option: any, optionIndex: number) => (
+                <label 
+                  key={`${question.id}-${optionIndex}`} 
+                  htmlFor={`q${question.id}-opt${optionIndex}`}
+                  className={`flex items-start space-x-3 p-4 border rounded-lg hover:bg-white transition-colors cursor-pointer ${
+                    currentValue === option.label ? 'border-teal-500 bg-teal-50' : ''
+                  }`}
+                  data-testid={`response-option-${fullIndex}-${optionIndex}`}
+                >
+                  <RadioGroupItem 
+                    value={option.label} 
+                    id={`q${question.id}-opt${optionIndex}`}
+                    className="mt-1"
+                  />
+                  <span className="text-sm font-medium flex-1">
+                    <span className="font-bold">{option.label}:</span> {option.description || option.label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </RadioGroup>
+        ) : (question.type === "multiple-choice" || question.type === "likert" || question.type === "likert-scale") && question.options && question.options.length > 0 ? (
+          <RadioGroup
+            onValueChange={(value) => {
+              if (!isResponsesReady) return;
+              updateResponse(fullIndex, value, undefined, question.id);
+            }}
+            value={currentValue}
+            className="mt-4"
+          >
+            <div className={`grid gap-3 ${question.options.length <= 5 ? 'grid-cols-1 md:grid-cols-' + question.options.length : 'grid-cols-1 md:grid-cols-2'}`}>
+              {question.options.map((option: string, optionIndex: number) => (
+                <div 
+                  key={optionIndex} 
+                  className={`flex items-center space-x-2 p-3 border rounded-lg hover:bg-white transition-colors ${
+                    currentValue === option ? 'border-teal-500 bg-teal-50' : ''
+                  }`}
+                >
+                  <RadioGroupItem value={option} id={`${question.id}-${optionIndex}`} />
+                  <label 
+                    htmlFor={`${question.id}-${optionIndex}`}
+                    className="text-sm font-medium cursor-pointer flex-1"
+                  >
+                    {option}
+                  </label>
+                </div>
+              ))}
+            </div>
+          </RadioGroup>
+        ) : question.type === "scale" || question.type === "true-false" ? (
+          <div className="mt-4">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-sm text-gray-600">Strongly Disagree</span>
+              <span className="text-sm text-gray-600">Strongly Agree</span>
+            </div>
+            <RadioGroup
+              onValueChange={(value) => {
+                if (!isResponsesReady) return;
+                updateResponse(fullIndex, value, undefined, question.id);
+              }}
+              value={currentValue}
+              className="flex justify-between"
+            >
+              {[1, 2, 3, 4, 5].map((rating) => (
+                <div key={rating} className="flex flex-col items-center">
+                  <RadioGroupItem value={rating.toString()} id={`${question.id}-${rating}`} />
+                  <label 
+                    htmlFor={`${question.id}-${rating}`}
+                    className="text-sm mt-1 cursor-pointer"
+                  >
+                    {rating}
+                  </label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+        ) : (
+          <Textarea
+            value={currentValue}
+            onChange={(e) => {
+              if (!isResponsesReady) return;
+              updateResponse(fullIndex, e.target.value, undefined, question.id);
+            }}
+            placeholder="Please provide your response..."
+            rows={4}
+            className="mt-4"
+          />
+        )}
+      </div>
+    );
   };
 
   return (
@@ -448,203 +586,87 @@ export default function MicroAssessmentTake() {
             </CardHeader>
 
             <CardContent className="pt-6">
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-                  {currentQuestions.map((question, pageIndex) => {
-                    const fullIndex = startIdx + pageIndex;
-                    const questionMapping = getQuestionMapping(fullIndex);
-                    const dimension = getQuestionDimension(fullIndex);
-                    const scenarioContext = questionMapping?.scenarioContext;
-                    const customResponseOptions = questionMapping?.responseOptions?.options;
-                    
-                    return (
-                      <div key={question.id} className="border rounded-lg p-6 bg-gray-50">
-                        <FormField
-                          control={form.control}
-                          name={`responses.${fullIndex}.response`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <div className="flex items-start justify-between gap-4 mb-2">
-                                <FormLabel className="text-lg font-semibold text-gray-900 flex-1">
-                                  {fullIndex + 1}. {question.question}
-                                </FormLabel>
-                                {dimension && (
-                                  <Badge 
-                                    variant="outline" 
-                                    className="shrink-0 bg-purple-50 text-purple-700 border-purple-200"
-                                    data-testid={`dimension-badge-${fullIndex}`}
-                                  >
-                                    {dimension.shortCode || dimension.name}
-                                  </Badge>
-                                )}
-                              </div>
-                              
-                              {scenarioContext && (
-                                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                  <p className="text-sm text-blue-800 italic">
-                                    <span className="font-medium">Scenario:</span> {scenarioContext}
-                                  </p>
-                                </div>
-                              )}
-                              
-                              {customResponseOptions && customResponseOptions.length > 0 ? (
-                                <FormControl>
-                                  <RadioGroup
-                                    onValueChange={(selectedLabel) => {
-                                      const selectedOption = customResponseOptions.find((o: any) => o.label === selectedLabel);
-                                      field.onChange(selectedLabel);
-                                      if (selectedOption) {
-                                        form.setValue(`responses.${fullIndex}.rating`, selectedOption.value);
-                                      }
-                                    }}
-                                    value={field.value || ""}
-                                    className="mt-4"
-                                  >
-                                    <div className="grid gap-3 grid-cols-1">
-                                      {customResponseOptions.map((option: any, optionIndex: number) => (
-                                        <label 
-                                          key={`${question.id}-${optionIndex}`} 
-                                          htmlFor={`q${question.id}-opt${optionIndex}`}
-                                          className="flex items-start space-x-3 p-4 border rounded-lg hover:bg-white transition-colors cursor-pointer"
-                                          data-testid={`response-option-${fullIndex}-${optionIndex}`}
-                                        >
-                                          <RadioGroupItem 
-                                            value={option.label} 
-                                            id={`q${question.id}-opt${optionIndex}`}
-                                            className="mt-1"
-                                          />
-                                          <span className="text-sm font-medium flex-1">
-                                            <span className="font-bold">{option.label}:</span> {option.description || option.label}
-                                          </span>
-                                        </label>
-                                      ))}
-                                    </div>
-                                  </RadioGroup>
-                                </FormControl>
-                              ) : (question.type === "multiple-choice" || question.type === "likert" || question.type === "likert-scale") && question.options && question.options.length > 0 ? (
-                                <FormControl>
-                                  <RadioGroup
-                                    onValueChange={field.onChange}
-                                    value={field.value}
-                                    className="mt-4"
-                                  >
-                                    <div className={`grid gap-3 ${question.options.length <= 5 ? 'grid-cols-1 md:grid-cols-' + question.options.length : 'grid-cols-1 md:grid-cols-2'}`}>
-                                      {question.options.map((option, optionIndex) => (
-                                        <div key={optionIndex} className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-white transition-colors">
-                                          <RadioGroupItem value={option} id={`${question.id}-${optionIndex}`} />
-                                          <label 
-                                            htmlFor={`${question.id}-${optionIndex}`}
-                                            className="text-sm font-medium cursor-pointer flex-1"
-                                          >
-                                            {option}
-                                          </label>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </RadioGroup>
-                                </FormControl>
-                              ) : question.type === "scale" || question.type === "true-false" ? (
-                                <FormControl>
-                                  <div className="mt-4">
-                                    <div className="flex justify-between items-center mb-2">
-                                      <span className="text-sm text-gray-600">Strongly Disagree</span>
-                                      <span className="text-sm text-gray-600">Strongly Agree</span>
-                                    </div>
-                                    <RadioGroup
-                                      onValueChange={field.onChange}
-                                      value={field.value}
-                                      className="flex justify-between"
-                                    >
-                                      {[1, 2, 3, 4, 5].map((rating) => (
-                                        <div key={rating} className="flex flex-col items-center">
-                                          <RadioGroupItem value={rating.toString()} id={`${question.id}-${rating}`} />
-                                          <label 
-                                            htmlFor={`${question.id}-${rating}`}
-                                            className="text-sm mt-1 cursor-pointer"
-                                          >
-                                            {rating}
-                                          </label>
-                                        </div>
-                                      ))}
-                                    </RadioGroup>
-                                  </div>
-                                </FormControl>
-                              ) : (
-                                <FormControl>
-                                  <Textarea
-                                    {...field}
-                                    placeholder="Please provide your response..."
-                                    rows={4}
-                                    className="mt-4"
-                                  />
-                                </FormControl>
-                              )}
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                    );
-                  })}
+              {!isResponsesReady ? (
+                <div className="flex justify-center items-center py-12">
+                  <LoadingSpinner size="lg" />
+                  <span className="ml-2 text-lg">Preparing questions...</span>
+                </div>
+              ) : (
+              <div className="space-y-6">
+                {/* Render all questions but only show current page */}
+                {questions.map((question, index) => {
+                  const pageForQuestion = Math.floor(index / QUESTIONS_PER_PAGE);
+                  const isVisible = pageForQuestion === currentPage;
+                  
+                  return (
+                    <div 
+                      key={question.id} 
+                      style={{ display: isVisible ? 'block' : 'none' }}
+                    >
+                      {renderQuestion(question, index)}
+                    </div>
+                  );
+                })}
 
-                  {/* Navigation */}
-                  <div className="flex justify-between items-center pt-6">
+                {/* Navigation */}
+                <div className="flex justify-between items-center pt-6">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handlePrevPage}
+                    disabled={currentPage === 0}
+                  >
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Previous
+                  </Button>
+
+                  <div className="flex space-x-2">
+                    {Array.from({ length: totalPages }).map((_, index) => (
+                      <div
+                        key={index}
+                        className={`w-3 h-3 rounded-full ${
+                          index === currentPage
+                            ? "bg-teal-600"
+                            : completedPages[index]
+                            ? "bg-green-500"
+                            : "bg-gray-300"
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  {isLastPage ? (
                     <Button
                       type="button"
-                      variant="outline"
-                      onClick={handlePrevPage}
-                      disabled={currentPage === 0}
+                      onClick={handleSubmit}
+                      disabled={submitMutation.isPending}
+                      className="bg-teal-600 hover:bg-teal-700"
                     >
-                      <ArrowLeft className="mr-2 h-4 w-4" />
-                      Previous
+                      {submitMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Submitting...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Complete Assessment
+                        </>
+                      )}
                     </Button>
-
-                    <div className="flex space-x-2">
-                      {Array.from({ length: totalPages }).map((_, index) => (
-                        <div
-                          key={index}
-                          className={`w-3 h-3 rounded-full ${
-                            index === currentPage
-                              ? "bg-teal-600"
-                              : completedPages[index]
-                              ? "bg-green-500"
-                              : "bg-gray-300"
-                          }`}
-                        />
-                      ))}
-                    </div>
-
-                    {isLastPage ? (
-                      <Button
-                        type="submit"
-                        disabled={submitMutation.isPending}
-                        className="bg-teal-600 hover:bg-teal-700"
-                      >
-                        {submitMutation.isPending ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Submitting...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle className="mr-2 h-4 w-4" />
-                            Complete Assessment
-                          </>
-                        )}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        onClick={handleNextPage}
-                        className="bg-teal-600 hover:bg-teal-700"
-                      >
-                        Next
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </form>
-              </Form>
+                  ) : (
+                    <Button
+                      type="button"
+                      onClick={handleNextPage}
+                      className="bg-teal-600 hover:bg-teal-700"
+                    >
+                      Next
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              )}
             </CardContent>
           </Card>
         </div>
