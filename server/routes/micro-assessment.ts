@@ -9,6 +9,7 @@ import {
   microAssessmentQuestions,
   microAssessmentResults,
   assessments,
+  assessmentAssignments,
   users
 } from "@shared/schema";
 import { eq, desc, and, inArray } from "drizzle-orm";
@@ -695,6 +696,25 @@ router.post("/responses", requireAuth, async (req, res) => {
     // If auto-analyze is enabled and config exists, trigger AI analysis
     if (config && config.autoAnalyze) {
       try {
+        // Get the user's assignment for this assessment
+        const [assignment] = await db
+          .select()
+          .from(assessmentAssignments)
+          .where(and(
+            eq(assessmentAssignments.assessmentId, validatedData.assessmentId),
+            eq(assessmentAssignments.assignedToUserId, userId)
+          ))
+          .orderBy(desc(assessmentAssignments.createdAt))
+          .limit(1);
+
+        if (!assignment) {
+          console.error(`No assignment found for user ${userId} and assessment ${validatedData.assessmentId}`);
+          return res.status(404).json({
+            success: false,
+            error: "Assessment assignment not found. Please ensure you have been assigned this assessment."
+          });
+        }
+
         // Get frameworks for analysis
         const frameworks = await db
           .select()
@@ -747,21 +767,30 @@ router.post("/responses", requireAuth, async (req, res) => {
           analysisData
         );
 
-        // Store AI output
+        // Store AI output with correct column names matching schema
         const [aiOutput] = await db
           .insert(microAssessmentAiOutputs)
           .values({
-            configId: config.id,
-            userId: userId,
-            rawResponse: analysisResult,
-            structuredOutput: analysisResult,
-            analysisMetadata: {
-              timestamp: new Date().toISOString(),
-              model: "gpt-4",
-              tokensUsed: analysisResult.length,
-            },
-            confidence: 0.85,
+            assessmentAssignmentId: assignment.id,
+            microAssessmentConfigId: config.id,
+            frameworksUsed: config.selectedFrameworks || [],
+            promptVariablesUsed: config.promptVariables || {},
+            llmModel: "gpt-4o",
             processingStatus: "completed",
+            analysisResult: analysisResult,
+            insightsSummary: typeof analysisResult === 'object' && analysisResult?.summary 
+              ? String(analysisResult.summary) 
+              : null,
+            strengths: typeof analysisResult === 'object' && Array.isArray(analysisResult?.strengths) 
+              ? analysisResult.strengths 
+              : null,
+            growthAreas: typeof analysisResult === 'object' && Array.isArray(analysisResult?.growthAreas) 
+              ? analysisResult.growthAreas 
+              : null,
+            recommendations: typeof analysisResult === 'object' && analysisResult?.recommendations 
+              ? analysisResult.recommendations 
+              : null,
+            confidenceScore: 0.85,
           })
           .returning();
 
