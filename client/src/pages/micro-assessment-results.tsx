@@ -56,16 +56,15 @@ interface MicroAssessmentResults {
   };
   analysis: {
     id: number;
-    rawResponse: string;
-    structuredOutput: any;
-    analysisMetadata: {
-      timestamp: string;
-      model: string;
-      tokensUsed: number;
-    };
-    confidence: number;
+    analysisResult: any;
+    insightsSummary: string | null;
+    llmModel: string | null;
+    confidenceScore: number | null;
     processingStatus: string;
     createdAt: string;
+    strengths: any;
+    growthAreas: any;
+    recommendations: any;
   };
   dimensionResult: DimensionResult | null;
   generatedAt: string;
@@ -182,7 +181,20 @@ export default function MicroAssessmentResults() {
     );
   }
 
-  const analysisContent = parseAnalysisContent(resultsData.analysis.rawResponse);
+  // Extract the raw analysis text from the analysisResult field
+  const getAnalysisText = () => {
+    const result = resultsData.analysis.analysisResult;
+    if (!result) return resultsData.analysis.insightsSummary || "";
+    if (typeof result === "string") return result;
+    if (typeof result === "object") {
+      // analysisResult might be a JSON object with the analysis inside
+      if (result.overallProfile) return result.overallProfile;
+      return JSON.stringify(result, null, 2);
+    }
+    return "";
+  };
+  
+  const analysisContent = parseAnalysisContent(getAnalysisText());
 
   const getInterpretationStyle = (interpretation: "low" | "medium" | "high") => {
     switch (interpretation) {
@@ -434,7 +446,7 @@ export default function MicroAssessmentResults() {
                   <CardContent>
                     <div className="prose prose-sm max-w-none">
                       <pre className="whitespace-pre-wrap text-gray-700 font-sans">
-                        {resultsData.analysis.rawResponse}
+                        {getAnalysisText()}
                       </pre>
                     </div>
                   </CardContent>
@@ -459,24 +471,24 @@ export default function MicroAssessmentResults() {
                     <p className="text-sm text-gray-900">{resultsData.config.title}</p>
                   </div>
                   <Separator />
-                  {resultsData.analysis.analysisMetadata?.model && (
+                  {resultsData.analysis.llmModel && (
                     <div>
                       <p className="text-sm font-medium text-gray-600">AI Model</p>
-                      <p className="text-sm text-gray-900">{resultsData.analysis.analysisMetadata.model}</p>
+                      <p className="text-sm text-gray-900">{resultsData.analysis.llmModel}</p>
                     </div>
                   )}
-                  {resultsData.analysis.confidence != null && (
+                  {resultsData.analysis.confidenceScore != null && (
                     <div>
                       <p className="text-sm font-medium text-gray-600">Confidence Score</p>
                       <div className="flex items-center gap-2">
                         <div className="w-16 bg-gray-200 rounded-full h-2">
                           <div 
                             className="bg-teal-600 h-2 rounded-full" 
-                            style={{ width: `${(resultsData.analysis.confidence ?? 0) * 100}%` }}
+                            style={{ width: `${(resultsData.analysis.confidenceScore ?? 0) * 100}%` }}
                           />
                         </div>
                         <span className="text-sm text-gray-900">
-                          {Math.round((resultsData.analysis.confidence ?? 0) * 100)}%
+                          {Math.round((resultsData.analysis.confidenceScore ?? 0) * 100)}%
                         </span>
                       </div>
                     </div>
