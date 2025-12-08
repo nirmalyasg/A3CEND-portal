@@ -83,6 +83,7 @@ type Document = {
   createdAt?: string;
   status?: string;
   assignmentId?: number;
+  assessmentId?: number;
   reportId?: number;
   documentId?: number;
   metadata?: {
@@ -737,8 +738,8 @@ export default function AssessmentAnalysisRepositoryPage() {
   }
 
   // Handle micro assessment report viewing
-  const handleViewMicroReport = (assignmentId: number) => {
-    window.open(`/micro-assessment/results/${assignmentId}`, "_blank");
+  const handleViewMicroReport = (assessmentId: number) => {
+    window.open(`/micro-assessment/results/${assessmentId}`, "_blank");
   };
   console.log("assessmentReports", assessmentReports);
   return (
@@ -1065,16 +1066,17 @@ export default function AssessmentAnalysisRepositoryPage() {
                             <Download className="h-4 w-4" />
                           </Button>
                         ) : doc.type === "micro_assessment" &&
-                          doc.assignmentId ? (
+                          doc.assessmentId ? (
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() =>
-                              handleViewMicroReport(doc.assignmentId!)
+                              handleViewMicroReport(doc.assessmentId!)
                             }
-                            data-testid={`button-download-micro-${doc.id}`}
+                            title="View Full Results"
+                            data-testid={`button-view-micro-${doc.id}`}
                           >
-                            <Download className="h-4 w-4" />
+                            <ExternalLink className="h-4 w-4" />
                           </Button>
                         ) : doc.type === "external_document" && doc.url ? (
                           // <a

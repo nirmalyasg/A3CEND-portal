@@ -7282,24 +7282,46 @@ Select 8-12 total components that create a comprehensive learning journey with m
               });
 
               if (aiOutput) {
+                // Extract analysis text from analysisResult (can be string or JSON object)
+                let analysisText = "";
+                const analysisResult = aiOutput.analysisResult as any;
+                if (typeof analysisResult === "string") {
+                  analysisText = analysisResult;
+                } else if (analysisResult && typeof analysisResult === "object") {
+                  analysisText = analysisResult.overallProfile || JSON.stringify(analysisResult);
+                }
+                
+                // Use the structured data from the AI output if available
+                const strengths = (aiOutput.strengths as any[]) || [];
+                const growthAreas = (aiOutput.growthAreas as any[]) || [];
+                const recommendations = (aiOutput.recommendations as any[]) || [];
+                const insightsSummary = aiOutput.insightsSummary || "";
+                
                 allReports.push({
                   id: `micro-${assignment.id}`,
                   type: "micro_assessment",
                   title: `${assignment.assessment?.title || 'Micro Assessment'} Analysis`,
-                  createdAt: aiOutput.generatedAt || assignment.completedAt,
+                  createdAt: aiOutput.createdAt || assignment.completedAt,
                   assignmentId: assignment.id,
+                  assessmentId: assignment.assessment?.id,
                   status: assignment.status,
                   metadata: {
                     assessmentType: "micro_assessment",
                     assessmentName: assignment.assessment?.title,
-                    aiAnalysis: aiOutput.aiAnalysis,
+                    llmModel: aiOutput.llmModel,
+                    confidenceScore: aiOutput.confidenceScore,
+                    overallScore: aiOutput.overallScore,
+                    dimensionScores: aiOutput.dimensionScores,
+                    analysisResult: analysisText,
                     isAnalyzed: true,
-                    assessmentInsights: aiOutput.aiAnalysis ? {
-                      summary: `AI-powered micro assessment analysis for ${assignment.assessment?.title}`,
-                      strengths: [],
-                      developmentAreas: [],
-                      recommendations: ["Review AI analysis insights", "Apply recommendations to development plan"],
-                    } : null
+                    assessmentInsights: {
+                      summary: insightsSummary || `AI-powered micro assessment analysis for ${assignment.assessment?.title}`,
+                      strengths: strengths,
+                      developmentAreas: growthAreas,
+                      recommendations: recommendations.length > 0 
+                        ? recommendations 
+                        : ["Review AI analysis insights", "Apply recommendations to development plan"],
+                    }
                   }
                 });
               }
