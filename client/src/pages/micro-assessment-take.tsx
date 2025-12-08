@@ -455,6 +455,17 @@ export default function MicroAssessmentTake() {
                     const scenarioContext = questionMapping?.scenarioContext;
                     const customResponseOptions = questionMapping?.responseOptions?.options;
                     
+                    // Debug logging
+                    if (pageIndex === 0) {
+                      console.log('[MicroAssessment] Question mapping debug:', {
+                        fullIndex,
+                        hasMapping: !!questionMapping,
+                        hasCustomOptions: !!customResponseOptions,
+                        optionsCount: customResponseOptions?.length,
+                        currentFormValue: form.getValues(`responses.${fullIndex}`)
+                      });
+                    }
+                    
                     return (
                       <div key={question.id} className="border rounded-lg p-6 bg-gray-50">
                         <FormField
@@ -488,19 +499,17 @@ export default function MicroAssessmentTake() {
                               {customResponseOptions && customResponseOptions.length > 0 ? (
                                 <FormControl>
                                   <RadioGroup
-                                    onValueChange={(val) => {
-                                      const optionIndex = parseInt(val, 10);
-                                      const selectedOption = customResponseOptions[optionIndex];
+                                    onValueChange={(selectedLabel) => {
+                                      console.log('[MicroAssessment] RadioGroup changed:', { fullIndex, selectedLabel });
+                                      const selectedOption = customResponseOptions.find((o: any) => o.label === selectedLabel);
+                                      console.log('[MicroAssessment] Found option:', selectedOption);
+                                      field.onChange(selectedLabel);
                                       if (selectedOption) {
-                                        field.onChange(selectedOption.label);
                                         form.setValue(`responses.${fullIndex}.rating`, selectedOption.value);
                                       }
+                                      console.log('[MicroAssessment] Form state after:', form.getValues(`responses.${fullIndex}`));
                                     }}
-                                    value={(() => {
-                                      if (!field.value) return undefined;
-                                      const idx = customResponseOptions.findIndex((o: any) => o.label === field.value);
-                                      return idx >= 0 ? String(idx) : undefined;
-                                    })()}
+                                    value={field.value || ""}
                                     className="mt-4"
                                   >
                                     <div className="grid gap-3 grid-cols-1">
@@ -512,7 +521,7 @@ export default function MicroAssessmentTake() {
                                           data-testid={`response-option-${fullIndex}-${optionIndex}`}
                                         >
                                           <RadioGroupItem 
-                                            value={String(optionIndex)} 
+                                            value={option.label} 
                                             id={`q${question.id}-opt${optionIndex}`}
                                             className="mt-1"
                                           />
