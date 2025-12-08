@@ -137,12 +137,14 @@ export default function MicroAssessmentTake() {
 
   const assessmentData = assessmentResponse?.data;
 
-  // Form setup
+  // Form setup - shouldUnregister: false is critical for pagination
+  // Without it, form values are cleared when questions unmount on page change
   const form = useForm<ResponseFormData>({
     resolver: zodResolver(responseSchema),
     defaultValues: {
       responses: [],
     },
+    shouldUnregister: false,
   });
 
   // Initialize form when data loads
