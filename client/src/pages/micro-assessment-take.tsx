@@ -57,6 +57,7 @@ interface Dimension {
 interface ResponseOption {
   label: string;
   value: number;
+  description?: string;
 }
 
 interface QuestionMapping {
@@ -491,21 +492,22 @@ export default function MicroAssessmentTake() {
                                     className="mt-4"
                                   >
                                     <div className="grid gap-3 grid-cols-1">
-                                      {customResponseOptions.map((option, optionIndex) => (
+                                      {customResponseOptions.map((option: any, optionIndex) => (
                                         <div 
                                           key={optionIndex} 
-                                          className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-white transition-colors cursor-pointer"
+                                          className="flex items-start space-x-3 p-4 border rounded-lg hover:bg-white transition-colors cursor-pointer"
                                           data-testid={`response-option-${fullIndex}-${optionIndex}`}
                                         >
                                           <RadioGroupItem 
                                             value={option.value.toString()} 
-                                            id={`${question.id}-custom-${optionIndex}`} 
+                                            id={`${question.id}-custom-${optionIndex}`}
+                                            className="mt-1"
                                           />
                                           <label 
                                             htmlFor={`${question.id}-custom-${optionIndex}`}
                                             className="text-sm font-medium cursor-pointer flex-1"
                                           >
-                                            {option.label}
+                                            <span className="font-bold">{option.label}:</span> {option.description || option.label}
                                           </label>
                                         </div>
                                       ))}
