@@ -161,7 +161,8 @@ export default function MicroAssessmentTake() {
       const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
       setCompletedPages(Array(totalPages).fill(false));
     }
-  }, [assessmentData, form]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assessmentData]);
 
   // Submit mutation
   const submitMutation = useMutation({
@@ -495,17 +496,17 @@ export default function MicroAssessmentTake() {
                                         form.setValue(`responses.${fullIndex}.rating`, selectedOption.value);
                                       }
                                     }}
-                                    value={
-                                      field.value 
-                                        ? String(customResponseOptions.findIndex((o: any) => o.label === field.value))
-                                        : undefined
-                                    }
+                                    value={(() => {
+                                      if (!field.value) return undefined;
+                                      const idx = customResponseOptions.findIndex((o: any) => o.label === field.value);
+                                      return idx >= 0 ? String(idx) : undefined;
+                                    })()}
                                     className="mt-4"
                                   >
                                     <div className="grid gap-3 grid-cols-1">
-                                      {customResponseOptions.map((option: any, optionIndex) => (
+                                      {customResponseOptions.map((option: any, optionIndex: number) => (
                                         <label 
-                                          key={optionIndex} 
+                                          key={`${question.id}-${optionIndex}`} 
                                           htmlFor={`q${question.id}-opt${optionIndex}`}
                                           className="flex items-start space-x-3 p-4 border rounded-lg hover:bg-white transition-colors cursor-pointer"
                                           data-testid={`response-option-${fullIndex}-${optionIndex}`}

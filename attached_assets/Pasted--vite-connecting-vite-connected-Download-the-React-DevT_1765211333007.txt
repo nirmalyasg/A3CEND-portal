@@ -1,0 +1,142 @@
+ [vite] connecting...
+ [vite] connected.
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ Object
+ Fetching /api/micro-assessment/take/33
+ /micro-assessment/take/33 Object
+ Object
+ Successfully fetched JSON from /api/micro-assessment/take/33
+ Warning: Each child in a list should have a unique "key" prop.
+
+Check the render method of `MicroAssessmentTake`. See https://reactjs.org/link/warning-keys for more information.
+    at div
+    at MicroAssessmentTake (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/pages/micro-assessment-take.tsx:70:18)
+    at ProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at RenderedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:5374:26)
+    at Routes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:6104:3)
+    at AppRoutes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=nqNQvAaQrvP_N8qhN2uJv:565:103)
+    at Suspense
+    at AuthProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/hooks/use-auth.tsx:27:32)
+    at ErrorBoundary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=nqNQvAaQrvP_N8qhN2uJv:3627:5)
+    at Router (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:6047:13)
+    at BrowserRouter (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:8214:3)
+    at QueryClientProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=8ca53dbb:2805:3)
+    at ThemeProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/theme-provider.tsx:25:3)
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=8ca53dbb:38:15)
+    at TooltipProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=8ca53dbb:63:5)
+    at App
+printWarning @ react_jsx-dev-runtime.js:64
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /micro-assessment/take/33 Object
