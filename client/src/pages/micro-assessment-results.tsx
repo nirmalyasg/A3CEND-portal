@@ -81,7 +81,7 @@ export default function MicroAssessmentResults() {
     success: boolean;
     data: MicroAssessmentResults;
   }>({
-    queryKey: ["/api/micro-assessment/results", assessmentId],
+    queryKey: [`/api/micro-assessment/results/${assessmentId}`],
     enabled: !!assessmentId && !!user,
   });
 
