@@ -250,9 +250,20 @@ export default function MicroAssessmentTake() {
   const handleSubmit = () => {
     if (!validateCurrentPage() || !assessmentData?.assessment) return;
     
+    const questions = assessmentData.assessment.questions;
+    
+    // Ensure each response has the correct questionId from the questions array
+    const validResponses = responses
+      .map((r, index) => ({
+        questionId: questions[index]?.id || r.questionId,
+        response: r.response,
+        rating: r.rating,
+      }))
+      .filter(r => r.response?.trim() && r.questionId);
+    
     submitMutation.mutate({
       assessmentId: assessmentData.assessment.id,
-      responses: responses.filter(r => r.response?.trim()),
+      responses: validResponses,
     });
   };
 
