@@ -1429,7 +1429,6 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
           content: finalPrompt
         }
       ],
-      temperature: 0.7,
       max_completion_tokens: 2000,
     });
 
