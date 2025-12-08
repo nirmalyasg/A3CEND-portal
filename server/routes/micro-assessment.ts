@@ -882,13 +882,31 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
       });
     }
 
-    // Get the latest AI output for this user and config
+    // Get the user's assignment for this assessment
+    const [assignment] = await db
+      .select()
+      .from(assessmentAssignments)
+      .where(and(
+        eq(assessmentAssignments.assessmentId, parseInt(assessmentId)),
+        eq(assessmentAssignments.assignedToUserId, userId)
+      ))
+      .orderBy(desc(assessmentAssignments.createdAt))
+      .limit(1);
+
+    if (!assignment) {
+      return res.status(404).json({
+        success: false,
+        error: "No assessment assignment found"
+      });
+    }
+
+    // Get the latest AI output for this assignment and config
     const [aiOutput] = await db
       .select()
       .from(microAssessmentAiOutputs)
       .where(and(
-        eq(microAssessmentAiOutputs.configId, config.id),
-        eq(microAssessmentAiOutputs.userId, userId)
+        eq(microAssessmentAiOutputs.microAssessmentConfigId, config.id),
+        eq(microAssessmentAiOutputs.assessmentAssignmentId, assignment.id)
       ))
       .orderBy(desc(microAssessmentAiOutputs.createdAt))
       .limit(1);
