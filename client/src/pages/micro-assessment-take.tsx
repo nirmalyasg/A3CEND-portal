@@ -488,34 +488,37 @@ export default function MicroAssessmentTake() {
                                 <FormControl>
                                   <RadioGroup
                                     onValueChange={(val) => {
-                                      const selectedOption = customResponseOptions.find((o: any) => o.label === val);
-                                      field.onChange(val);
+                                      const optionIndex = parseInt(val, 10);
+                                      const selectedOption = customResponseOptions[optionIndex];
                                       if (selectedOption) {
+                                        field.onChange(selectedOption.label);
                                         form.setValue(`responses.${fullIndex}.rating`, selectedOption.value);
                                       }
                                     }}
-                                    value={field.value}
+                                    value={
+                                      field.value 
+                                        ? String(customResponseOptions.findIndex((o: any) => o.label === field.value))
+                                        : undefined
+                                    }
                                     className="mt-4"
                                   >
                                     <div className="grid gap-3 grid-cols-1">
                                       {customResponseOptions.map((option: any, optionIndex) => (
-                                        <div 
+                                        <label 
                                           key={optionIndex} 
+                                          htmlFor={`q${question.id}-opt${optionIndex}`}
                                           className="flex items-start space-x-3 p-4 border rounded-lg hover:bg-white transition-colors cursor-pointer"
                                           data-testid={`response-option-${fullIndex}-${optionIndex}`}
                                         >
                                           <RadioGroupItem 
-                                            value={option.label} 
-                                            id={`${question.id}-custom-${optionIndex}`}
+                                            value={String(optionIndex)} 
+                                            id={`q${question.id}-opt${optionIndex}`}
                                             className="mt-1"
                                           />
-                                          <label 
-                                            htmlFor={`${question.id}-custom-${optionIndex}`}
-                                            className="text-sm font-medium cursor-pointer flex-1"
-                                          >
+                                          <span className="text-sm font-medium flex-1">
                                             <span className="font-bold">{option.label}:</span> {option.description || option.label}
-                                          </label>
-                                        </div>
+                                          </span>
+                                        </label>
                                       ))}
                                     </div>
                                   </RadioGroup>
