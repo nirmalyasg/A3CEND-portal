@@ -7297,10 +7297,33 @@ Select 8-12 total components that create a comprehensive learning journey with m
                 }
                 
                 // Use the structured data from the AI output if available
-                const strengths = (aiOutput.strengths as any[]) || [];
-                const growthAreas = (aiOutput.growthAreas as any[]) || [];
-                const recommendations = (aiOutput.recommendations as any[]) || [];
+                let strengths = (aiOutput.strengths as any[]) || [];
+                let growthAreas = (aiOutput.growthAreas as any[]) || [];
+                let recommendations = (aiOutput.recommendations as any[]) || [];
                 const insightsSummary = aiOutput.insightsSummary || "";
+                
+                // If structured data is empty, parse it from the analysisText
+                if (strengths.length === 0 && analysisText) {
+                  // Extract strengths from text like "**Strengths:** description"
+                  const strengthMatches = analysisText.match(/\*\*Strengths?:\*\*\s*([^*]+?)(?=\s*-\s*\*\*|$)/gi);
+                  if (strengthMatches) {
+                    strengths = strengthMatches.map((match: string) => {
+                      const text = match.replace(/\*\*Strengths?:\*\*/i, '').trim();
+                      return { competency: "Strength", description: text };
+                    });
+                  }
+                }
+                
+                if (growthAreas.length === 0 && analysisText) {
+                  // Extract development areas from text like "**Areas for Development:**"
+                  const devMatches = analysisText.match(/\*\*Areas? for Development:\*\*\s*([^*]+?)(?=\s*\*\*\d|$)/gi);
+                  if (devMatches) {
+                    growthAreas = devMatches.map((match: string) => {
+                      const text = match.replace(/\*\*Areas? for Development:\*\*/i, '').trim();
+                      return { competency: "Development Area", description: text };
+                    });
+                  }
+                }
                 
                 const microReport = {
                   id: `micro-${assignment.id}`,
@@ -7318,6 +7341,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
                     overallScore: aiOutput.overallScore,
                     dimensionScores: aiOutput.dimensionScores,
                     analysisResult: analysisText,
+                    fullAnalysis: analysisText, // Include the full analysis text
                     isAnalyzed: true,
                     assessmentInsights: {
                       summary: insightsSummary || `AI-powered micro assessment analysis for ${assignment.assessment?.title}`,
@@ -7326,6 +7350,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
                       recommendations: recommendations.length > 0 
                         ? recommendations 
                         : ["Review AI analysis insights", "Apply recommendations to development plan"],
+                      fullAnalysis: analysisText, // Include full analysis in insights
                     }
                   }
                 };

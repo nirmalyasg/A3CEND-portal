@@ -1184,6 +1184,25 @@ export default function AssessmentAnalysisRepositoryPage() {
                   <p className="text-sm">{selectedDocumentInsights.summary}</p>
                 </div>
 
+                {/* Full Analysis for Micro Assessments */}
+                {selectedDocumentInsights.fullAnalysis && (
+                  <div className="space-y-2">
+                    <h3 className="text-lg font-semibold flex items-center">
+                      <Brain className="h-5 w-5 mr-2 text-purple-500" />
+                      Full Analysis
+                    </h3>
+                    <div className="bg-muted/50 rounded-lg p-4 text-sm whitespace-pre-wrap prose prose-sm dark:prose-invert max-w-none">
+                      {selectedDocumentInsights.fullAnalysis
+                        .replace(/^\"+|\"+$/g, '')
+                        .replace(/\\n/g, '\n')
+                        .replace(/\*\*/g, '')}
+                    </div>
+                  </div>
+                )}
+
+                {/* Only show Strengths/Development Areas grid if we have data */}
+                {((selectedDocumentInsights.strengths?.length > 0) || 
+                  (selectedDocumentInsights.developmentAreas?.length > 0)) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Strengths */}
                   <div className="space-y-2">
@@ -1238,6 +1257,7 @@ export default function AssessmentAnalysisRepositoryPage() {
                     </ul>
                   </div>
                 </div>
+                )}
 
                 {/* Recommendations */}
                 <div className="space-y-2">
