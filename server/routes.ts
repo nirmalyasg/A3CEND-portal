@@ -7274,14 +7274,19 @@ Select 8-12 total components that create a comprehensive learning journey with m
         });
 
         // Filter for micro assessments and get their AI outputs
+        // Include assignments that have AI outputs regardless of status (in_progress or completed)
+        let microAssessmentsWithOutput = 0;
         for (const assignment of assignmentsMicro) {
-          if (assignment.assessment?.type === "micro-assessment" && assignment.status === "completed") {
+          console.log(`[API] Checking micro assignment ${assignment.id}: type=${assignment.assessment?.type}, status=${assignment.status}`);
+          if (assignment.assessment?.type === "micro-assessment" && (assignment.status === "completed" || assignment.status === "in_progress")) {
             try {
               const aiOutput = await db.query.microAssessmentAiOutputs.findFirst({
                 where: eq(microAssessmentAiOutputs.assessmentAssignmentId, assignment.id),
               });
+              console.log(`[API] Micro assignment ${assignment.id} has aiOutput: ${!!aiOutput}`);
 
               if (aiOutput) {
+                microAssessmentsWithOutput++;
                 // Extract analysis text from analysisResult (can be string or JSON object)
                 let analysisText = "";
                 const analysisResult = aiOutput.analysisResult as any;
@@ -7297,7 +7302,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
                 const recommendations = (aiOutput.recommendations as any[]) || [];
                 const insightsSummary = aiOutput.insightsSummary || "";
                 
-                allReports.push({
+                const microReport = {
                   id: `micro-${assignment.id}`,
                   type: "micro_assessment",
                   title: `${assignment.assessment?.title || 'Micro Assessment'} Analysis`,
@@ -7323,7 +7328,9 @@ Select 8-12 total components that create a comprehensive learning journey with m
                         : ["Review AI analysis insights", "Apply recommendations to development plan"],
                     }
                   }
-                });
+                };
+                console.log(`[API] Adding micro-assessment report: ${microReport.id} - ${microReport.title}`);
+                allReports.push(microReport);
               }
             } catch (microError) {
               console.error(`[API] Error fetching micro assessment AI output for assignment ${assignment.id}:`, microError);
@@ -7331,7 +7338,7 @@ Select 8-12 total components that create a comprehensive learning journey with m
           }
         }
 
-        console.log(`[API] Found ${assignmentsMicro.length} micro assessment assignments for user ${userId}`);
+        console.log(`[API] Found ${assignmentsMicro.length} micro assessment assignments for user ${userId}, ${microAssessmentsWithOutput} with AI outputs`);
       } catch (error) {
         console.error(`[API] Error fetching micro assessments:`, error);
       }
