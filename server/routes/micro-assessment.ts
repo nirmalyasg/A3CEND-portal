@@ -9,7 +9,6 @@ import {
   microAssessmentQuestions,
   microAssessmentResults,
   assessments,
-  assessmentAssignments,
   users
 } from "@shared/schema";
 import { eq, desc, and, inArray } from "drizzle-orm";
@@ -658,17 +657,6 @@ router.post("/responses", requireAuth, async (req, res) => {
       .from(microAssessmentConfigs)
       .where(eq(microAssessmentConfigs.assessmentId, validatedData.assessmentId));
 
-    // Get the assessment assignment for this user
-    const [assignment] = await db
-      .select()
-      .from(assessmentAssignments)
-      .where(and(
-        eq(assessmentAssignments.assessmentId, validatedData.assessmentId),
-        eq(assessmentAssignments.assignedToUserId, userId)
-      ))
-      .orderBy(desc(assessmentAssignments.createdAt))
-      .limit(1);
-
     // Calculate dimension scores if config exists
     let scoringResult = null;
     let savedResult = null;
@@ -759,27 +747,21 @@ router.post("/responses", requireAuth, async (req, res) => {
           analysisData
         );
 
-        // Store AI output - only if we have a valid assignment
-        if (!assignment) {
-          throw new Error("No assessment assignment found for this user");
-        }
-        
+        // Store AI output
         const [aiOutput] = await db
           .insert(microAssessmentAiOutputs)
           .values({
-            assessmentAssignmentId: assignment.id,
-            microAssessmentConfigId: config.id,
-            frameworksUsed: config.selectedFrameworks || [],
-            llmModel: "gpt-4o",
-            processingStatus: "completed",
-            insightsSummary: analysisResult,
-            analysisResult: {
-              overallProfile: analysisResult,
-              frameworkAnalysis: {},
-              scores: {},
-              interpretations: [],
+            configId: config.id,
+            userId: userId,
+            rawResponse: analysisResult,
+            structuredOutput: analysisResult,
+            analysisMetadata: {
+              timestamp: new Date().toISOString(),
+              model: "gpt-4",
+              tokensUsed: analysisResult.length,
             },
-            confidenceScore: 0.85,
+            confidence: 0.85,
+            processingStatus: "completed",
           })
           .returning();
 
