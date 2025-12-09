@@ -2355,6 +2355,41 @@ Please be conversational, helpful, and stay in character based on the provided c
           
           console.log("DEBUG: Final request params:", JSON.stringify(avatarRequest, null, 2));
           
+          // First, test server-side session creation to capture actual HeyGen errors
+          console.log("DEBUG: Testing server-side session creation first...");
+          try {
+            const testResponse = await fetch("/api/avatar/create-avatar-session", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                avatarName: avatarId || defaultAvatarId,
+                quality: "low",
+                knowledgeBase: knowledgeBase || undefined,
+                language: language || undefined,
+              }),
+            });
+            const testResult = await testResponse.json();
+            console.log("DEBUG: Server-side test result:", testResult);
+            
+            if (!testResult.success) {
+              console.error("DEBUG: Server-side HeyGen error:", testResult);
+              // Show the actual HeyGen error to the user
+              const heygenError = testResult.details || testResult.error || "Unknown HeyGen error";
+              setStreamConnectionError(`HeyGen Error: ${heygenError}`);
+              setUploadStatus(`Error: ${heygenError}`);
+              setIsLoadingSession(false);
+              if (streamTimeoutRef.current) {
+                clearTimeout(streamTimeoutRef.current);
+                streamTimeoutRef.current = null;
+              }
+              return;
+            }
+            console.log("DEBUG: Server-side test succeeded, proceeding with SDK...");
+          } catch (testError: any) {
+            console.log("DEBUG: Server-side test error (continuing with SDK):", testError.message);
+            // Continue with SDK even if test fails - the test is just for diagnostics
+          }
+          
           const res = await avatar.current.createStartAvatar(avatarRequest);
 
           console.log("DEBUG: createStartAvatar completed successfully!");

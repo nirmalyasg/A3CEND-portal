@@ -1702,6 +1702,88 @@ avatarSimulator.post("/get-access-token", async (req, res) => {
   }
 });
 
+// Server-side avatar session creation for debugging HeyGen errors
+avatarSimulator.post("/create-avatar-session", async (req, res) => {
+  try {
+    const apiKey = process.env.HEYGEN_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ success: false, error: "API key not configured" });
+    }
+
+    const { avatarName, quality, knowledgeBase, language } = req.body;
+    
+    console.log("=== SERVER-SIDE AVATAR SESSION CREATION ===");
+    console.log("Request params:", { avatarName, quality, knowledgeBase: !!knowledgeBase, language });
+
+    // Build the request body matching HeyGen's streaming.new API
+    const requestBody: any = {
+      avatar_name: avatarName || "Monica_greeting_public",
+      quality: quality || "low",
+    };
+    
+    if (knowledgeBase) {
+      requestBody.knowledge_base = knowledgeBase;
+    }
+    
+    if (language) {
+      requestBody.language = language;
+    }
+
+    console.log("Calling HeyGen streaming.new with:", JSON.stringify(requestBody, null, 2));
+
+    const response = await fetch("https://api.heygen.com/v1/streaming.new", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Api-Key": apiKey,
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    const responseText = await response.text();
+    console.log(`HeyGen streaming.new response status: ${response.status}`);
+    console.log(`HeyGen streaming.new response body: ${responseText}`);
+
+    if (!response.ok) {
+      console.error(`❌ HeyGen streaming.new failed: ${response.status} - ${responseText}`);
+      return res.status(response.status).json({
+        success: false,
+        error: `HeyGen API error: ${response.status}`,
+        details: responseText,
+        heygenStatus: response.status,
+      });
+    }
+
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch (e) {
+      return res.status(500).json({
+        success: false,
+        error: "Invalid JSON response from HeyGen",
+        rawResponse: responseText,
+      });
+    }
+
+    console.log("✅ HeyGen streaming.new succeeded:", JSON.stringify(data, null, 2));
+    
+    return res.json({
+      success: true,
+      data: data,
+      sessionId: data?.data?.session_id,
+      sdpOffer: data?.data?.sdp?.sdp,
+      iceServers: data?.data?.ice_servers2,
+    });
+  } catch (error: any) {
+    console.error("Error creating avatar session:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      stack: error.stack,
+    });
+  }
+});
+
 avatarSimulator.get("/get-session-recordings", async (req, res) => {
   const sessionId = req.query.sessionId as string;
 
