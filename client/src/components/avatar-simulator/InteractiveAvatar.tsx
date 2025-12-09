@@ -1709,16 +1709,72 @@ Please be conversational, helpful, and stay in character based on the provided c
         });
 
         // Add core event listeners before creating session
+        // Per HeyGen SDK docs: Use avatar.mediaStream property after STREAM_READY fires
         avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
           console.log("Stream is ready - STREAM_READY event received");
+          console.log("STREAM_READY event:", event);
+          
+          // Per SDK documentation: Access stream via avatar.mediaStream property
+          // This is the CORRECT method per HeyGen's official examples
+          const sdkStream = (avatar.current as any)?.mediaStream;
+          console.log("avatar.mediaStream exists:", !!sdkStream);
+          
+          let streamToUse: MediaStream | null = null;
+          
+          // Priority 1: SDK's mediaStream property (recommended by HeyGen docs)
+          if (sdkStream && sdkStream instanceof MediaStream) {
+            console.log("✅ Using avatar.mediaStream (SDK recommended approach)");
+            streamToUse = sdkStream;
+          }
+          // Fallback: event.detail
+          else if (event?.detail && event.detail instanceof MediaStream) {
+            console.log("Using event.detail as fallback");
+            streamToUse = event.detail;
+          }
+          // Fallback: event itself
+          else if (event instanceof MediaStream) {
+            console.log("Event itself is the MediaStream");
+            streamToUse = event;
+          }
+          
           if (streamTimeoutRef.current) {
             clearTimeout(streamTimeoutRef.current);
             streamTimeoutRef.current = null;
           }
-          streamReadyRef.current = true;
-          setStreamConnectionError(null);
-          setStream(event.detail);
-          resolveStreamReady();
+          
+          if (streamToUse) {
+            const videoTracks = streamToUse.getVideoTracks();
+            const audioTracks = streamToUse.getAudioTracks();
+            console.log("Stream video tracks:", videoTracks.length, videoTracks.map(t => ({ id: t.id, enabled: t.enabled, muted: t.muted })));
+            console.log("Stream audio tracks:", audioTracks.length, audioTracks.map(t => ({ id: t.id, enabled: t.enabled, muted: t.muted })));
+            
+            streamReadyRef.current = true;
+            setStreamConnectionError(null);
+            setStream(streamToUse);
+            resolveStreamReady();
+          } else {
+            console.error("STREAM_READY fired but no stream found!");
+            console.log("Attempting delayed fetch of avatar.mediaStream...");
+            
+            // Try polling for the stream with small delay
+            let pollAttempts = 0;
+            const pollForStream = setInterval(() => {
+              pollAttempts++;
+              const delayedStream = (avatar.current as any)?.mediaStream;
+              if (delayedStream && delayedStream instanceof MediaStream) {
+                clearInterval(pollForStream);
+                console.log(`✅ Found avatar.mediaStream after ${pollAttempts} poll attempts`);
+                streamReadyRef.current = true;
+                setStreamConnectionError(null);
+                setStream(delayedStream);
+              } else if (pollAttempts >= 20) {
+                clearInterval(pollForStream);
+                console.error("Failed to get stream after 20 poll attempts");
+              }
+            }, 500);
+            
+            resolveStreamReady();
+          }
         });
 
         avatar.current.on(StreamingEvents.ERROR, (error) => {
