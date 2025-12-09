@@ -1,0 +1,515 @@
+ [vite] connecting...
+ [vite] connected.
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/session Object
+ Object
+ /avatar/practice/session Object
+ Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ selectedAvatar undefined
+ selectedAvatar undefined
+ /avatar/practice/session Object
+ Auto-starting session with: Object
+ Component unmounting - performing silent cleanup
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ selectedAvatar undefined
+ selectedAvatar undefined
+ /avatar/practice/session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ selectedAvatar undefined
+ selectedAvatar undefined
+ /avatar/practice/session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ selectedAvatar undefined
+ selectedAvatar undefined
+ /avatar/practice/session Object
+ Auto-starting session with: Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ selectedAvatar Object
+ selectedAvatar Object
+ /avatar/practice/session Object
+ Error fetching transcript ID: 
+fetchTranscriptId @ page.tsx:88
+ === AVATAR SESSION DEBUG START ===
+ startSession() called at: 2025-12-09T07:06:53.579Z
+ Current avatarId: Alessandra_Grey_Sweater_public
+ Current knowledgeId: 20
+ Current language: en
+ Scenario available: true
+ Starting session initialization...
+ Ending any existing HeyGen sessions...
+ selectedAvatar Object
+ selectedAvatar Object
+ Existing sessions ended: Object
+ === FETCHING ACCESS TOKEN ===
+ selectedAvatar Object
+ selectedAvatar Object
+ === ACCESS TOKEN RECEIVED ===
+ Token length: 132
+ Token preview: eyJ0b2tlbiI6IjA0MjE3...
+ === INITIALIZING STREAMING AVATAR SDK ===
+ === SDK INITIALIZED SUCCESSFULLY ===
+ Session started at: 2025-12-09T07:06:55.984Z
+ Using context: You are at a professional networking event and need to connect with people who could help your career or current project.
+ Using instructions: You are the Experienced professional at networking event in this scenario titled 'Expanding Professional Network'. Act consistently with this role. Begin by responding naturally to the manager based on this context: You are at a professional conference and want to make meaningful connections with industry peers and potential mentors.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.
+ Using description: Practice building relationships and making connections
+ Using custom knowledge base with context, description and instructions
+ Creating avatar session with params: Object
+ === CREATING AVATAR SESSION ===
+ avatar.current exists: true
+ avatar.current type: object
+ createStartAvatar method exists: function
+ Omitting knowledgeId - value was: 20 (not a valid HeyGen knowledge ID format)
+ Final avatar params: {
+  "quality": "low",
+  "avatarName": "Alessandra_Grey_Sweater_public",
+  "knowledgeBase": "Context: You are at a professional networking event and need to connect with people who could help your career or current project.\n  Description: Practice building relationships and making connections\n  Instructions: You are the Experienced professional at networking event in this scenario titled 'Expanding Professional Network'. Act consistently with this role. Begin by responding naturally to the manager based on this context: You are at a professional conference and want to make meaningful connections with industry peers and potential mentors.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.\n  Role: Experienced professional at networking event.\n  Persona: Skeptical but open-minded\n  Tone: Supportive\n\n  Please be conversational, helpful, and stay in character based on the provided context.",
+  "voice": {
+    "rate": 1
+  },
+  "language": "en",
+  "disableIdleTimeout": false
+}
+ === CALLING createStartAvatar NOW ===
+ createStartAvatar promise created
+ Waiting for createStartAvatar response (45s timeout)...
+ selectedAvatar Object
+ selectedAvatar Object
+ Error in createStartAvatar: 
+startSession @ InteractiveAvatar.tsx:1625
+ createStartAvatar error details: Object
+ Error starting avatar session: 
+startSession @ InteractiveAvatar.tsx:1655
+ Error starting session: API request failed with status 400
+ selectedAvatar Object
+ selectedAvatar Object
+ === TIMEOUT: createStartAvatar took too long (45s) ===
+(anonymous) @ InteractiveAvatar.tsx:1605
+ Tab visible - resuming activity tracking
+ Tab hidden - session may timeout if inactive too long
+ Tab visible - resuming activity tracking
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ Component unmounting - performing silent cleanup
+ /avatar/practice Object
+ Object
+ /avatar/practice Object
+ Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/avatar-select Object
+ Object
+ /avatar/practice/avatar-select Object
+ Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/avatar-select Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/avatar-select Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Object
+ Pre-warming cancelled
+ /avatar/practice/pre-session Object
+ Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Pre-warming avatar session for: Alessandra_Chair_Sitting_public
+ [AvatarSession] startWarming called with config: Alessandra_Chair_Sitting_public
+ [AvatarSession] Calling /api/avatar/session/request...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ [AvatarSession] session/request response status: 200
+ [AvatarSession] session/request response data: Object
+ [AvatarSession] Session slot granted, proceeding with warming...
+ [AvatarSession] proceedWithWarming called, retryCount: 0
+ Fetching new access token...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ [AvatarSession] Token fetched: success
+ [AvatarSession] Creating StreamingAvatar instance...
+ [AvatarSession] Calling createStartAvatar with avatarName: Alessandra_Chair_Sitting_public
+ [AvatarSession] Waiting for createStartAvatar to complete...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Error during pre-warming: 
+proceedWithWarming @ AvatarSessionContext.tsx:296
+ Cleaning up orphaned avatar in finally block
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Error stopping orphaned avatar: 
+proceedWithWarming @ AvatarSessionContext.tsx:324
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Pre-warming avatar session for: Alessandra_Chair_Sitting_public
+ [AvatarSession] startWarming called with config: Alessandra_Chair_Sitting_public
+ [AvatarSession] Calling /api/avatar/session/request...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ [AvatarSession] session/request response status: 200
+ [AvatarSession] session/request response data: Object
+ [AvatarSession] Session slot granted, proceeding with warming...
+ [AvatarSession] proceedWithWarming called, retryCount: 0
+ Using cached token
+ [AvatarSession] Token fetched: success
+ [AvatarSession] Creating StreamingAvatar instance...
+ [AvatarSession] Calling createStartAvatar with avatarName: Alessandra_Chair_Sitting_public
+ [AvatarSession] Waiting for createStartAvatar to complete...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Error during pre-warming: 
+proceedWithWarming @ AvatarSessionContext.tsx:296
+ Cleaning up orphaned avatar in finally block
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Error stopping orphaned avatar: 
+proceedWithWarming @ AvatarSessionContext.tsx:324
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Pre-warming avatar session for: Alessandra_Chair_Sitting_public
+ [AvatarSession] startWarming called with config: Alessandra_Chair_Sitting_public
+ [AvatarSession] Calling /api/avatar/session/request...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ [AvatarSession] session/request response status: 200
+ [AvatarSession] session/request response data: Object
+ [AvatarSession] Session slot granted, proceeding with warming...
+ [AvatarSession] proceedWithWarming called, retryCount: 0
+ Using cached token
+ [AvatarSession] Token fetched: success
+ [AvatarSession] Creating StreamingAvatar instance...
+ [AvatarSession] Calling createStartAvatar with avatarName: Alessandra_Chair_Sitting_public
+ [AvatarSession] Waiting for createStartAvatar to complete...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Error during pre-warming: 
+proceedWithWarming @ AvatarSessionContext.tsx:296
+ Cleaning up orphaned avatar in finally block
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ Pre-warming cancelled
+ /avatar/practice/session Object
+ Object
+ /avatar/practice/session Object
+ Object
+ Error stopping orphaned avatar: 
+proceedWithWarming @ AvatarSessionContext.tsx:324
+
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ selectedAvatar undefined
+ selectedAvatar undefined
+ /avatar/practice/session Object
+ Auto-starting session with: Object
+ Component unmounting - performing silent cleanup
+ user modern dashboard Array(5)
+ user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2665 selectedAvatar undefined
+InteractiveAvatar.tsx:2665 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2665 selectedAvatar undefined
+InteractiveAvatar.tsx:2665 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+InteractiveAvatar.tsx:1532 === AVATAR SESSION DEBUG START ===
+InteractiveAvatar.tsx:1533 startSession() called at: 2025-12-09T07:12:19.769Z
+InteractiveAvatar.tsx:1534 Current avatarId: Alessandra_Chair_Sitting_public
+InteractiveAvatar.tsx:1535 Current knowledgeId: 24
+InteractiveAvatar.tsx:1536 Current language: en
+InteractiveAvatar.tsx:1537 Scenario available: true
+InteractiveAvatar.tsx:1544 Starting session initialization...
+InteractiveAvatar.tsx:1550 Ending any existing HeyGen sessions...
+InteractiveAvatar.tsx:2665 selectedAvatar undefined
+InteractiveAvatar.tsx:2665 selectedAvatar undefined
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+page.tsx:106 Auto-starting session with: Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+page.tsx:77 Error fetching transcript ID: SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+fetchTranscriptId @ page.tsx:77
+InteractiveAvatar.tsx:1559 Existing sessions ended: Object
+InteractiveAvatar.tsx:1637 === FETCHING ACCESS TOKEN ===
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:169 Tab hidden - session may timeout if inactive too long
+InteractiveAvatar.tsx:1644 === ACCESS TOKEN RECEIVED ===
+InteractiveAvatar.tsx:1645 Token length: 132
+InteractiveAvatar.tsx:1646 Token preview: eyJ0b2tlbiI6ImE1ZWM3...
+InteractiveAvatar.tsx:1648 === INITIALIZING STREAMING AVATAR SDK ===
+InteractiveAvatar.tsx:1655 === SDK INITIALIZED SUCCESSFULLY ===
+InteractiveAvatar.tsx:1683 Session started at: 2025-12-09T07:12:21.778Z
+InteractiveAvatar.tsx:2200 Using context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.
+InteractiveAvatar.tsx:2203 Using instructions: You are the Cautious manager in this scenario titled 'Learning New Skills Quickly'. Act consistently with this role. Begin by responding naturally to the manager based on this context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.
+InteractiveAvatar.tsx:2206 Using description: Practice demonstrating adaptability and growth mindset
+InteractiveAvatar.tsx:2225 Using custom knowledge base with context, description and instructions
+InteractiveAvatar.tsx:2236 Creating avatar session with params: Object
+InteractiveAvatar.tsx:2245 === CREATING AVATAR SESSION ===
+InteractiveAvatar.tsx:2246 avatar.current exists: true
+InteractiveAvatar.tsx:2247 avatar.current type: object
+InteractiveAvatar.tsx:2248 createStartAvatar method exists: function
+InteractiveAvatar.tsx:2279 Omitting knowledgeId - value was: 24 (not a valid HeyGen knowledge ID format)
+InteractiveAvatar.tsx:2282 Final avatar params: {
+  "quality": "low",
+  "avatarName": "Alessandra_Chair_Sitting_public",
+  "knowledgeBase": "Context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.\n  Description: Practice demonstrating adaptability and growth mindset\n  Instructions: You are the Cautious manager in this scenario titled 'Learning New Skills Quickly'. Act consistently with this role. Begin by responding naturally to the manager based on this context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.\n  Role: Cautious manager.\n  Persona: null\n  Tone: null\n\n  Please be conversational, helpful, and stay in character based on the provided context.",
+  "voice": {
+    "rate": 1
+  },
+  "language": "en",
+  "disableIdleTimeout": false
+}
+InteractiveAvatar.tsx:2283 === CALLING createStartAvatar NOW ===
+InteractiveAvatar.tsx:2287 createStartAvatar promise created
+InteractiveAvatar.tsx:2296 Waiting for createStartAvatar response (45s timeout)...
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:2317 Error in createStartAvatar: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2317
+InteractiveAvatar.tsx:2318 createStartAvatar error details: Object
+InteractiveAvatar.tsx:2355 Error starting avatar session: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2355
+InteractiveAvatar.tsx:2356 Error starting session: API request failed with status 400
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+InteractiveAvatar.tsx:2665 selectedAvatar Object
+AvatarSessionContext.tsx:316 [AvatarSession] Stream timeout reached (15s), resolving with null
+AvatarSessionContext.tsx:316 [AvatarSession] Stream timeout reached (15s), resolving with null
+AvatarSessionContext.tsx:316 [AvatarSession] Stream timeout reached (15s), resolving with null
+InteractiveAvatar.tsx:171 Tab visible - resuming activity tracking
+InteractiveAvatar.tsx:169 Tab hidden - session may timeout if inactive too long
+InteractiveAvatar.tsx:2291 === TIMEOUT: createStartAvatar took too long (45s) ===
+(anonymous) @ InteractiveAvatar.tsx:2291
+InteractiveAvatar.tsx:171 Tab visible - resuming activity tracking
+InteractiveAvatar.tsx:169 Tab hidden - session may timeout if inactive too long
+InteractiveAvatar.tsx:171 Tab visible - resuming activity tracking
