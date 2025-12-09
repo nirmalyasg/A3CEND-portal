@@ -602,6 +602,35 @@ router.get("/take/:id", requireAuth, async (req, res) => {
       questionMappings = await getQuestionMappings(config.id);
     }
 
+    // Check for existing completed result for this user
+    let existingResult = null;
+    let existingAiOutput = null;
+    
+    if (config) {
+      const [result] = await db
+        .select()
+        .from(microAssessmentResults)
+        .where(and(
+          eq(microAssessmentResults.configId, config.id),
+          eq(microAssessmentResults.userId, userId)
+        ))
+        .orderBy(desc(microAssessmentResults.createdAt))
+        .limit(1);
+      
+      if (result) {
+        existingResult = result;
+        
+        // Get AI output if available
+        if (result.aiOutputId) {
+          const [aiOutput] = await db
+            .select()
+            .from(microAssessmentAiOutputs)
+            .where(eq(microAssessmentAiOutputs.id, result.aiOutputId));
+          existingAiOutput = aiOutput;
+        }
+      }
+    }
+
     res.json({ 
       success: true, 
       data: {
@@ -613,6 +642,10 @@ router.get("/take/:id", requireAuth, async (req, res) => {
         // Enhanced micro assessment data
         dimensions,
         questionMappings,
+        // Existing result data if completed
+        existingResult,
+        existingAiOutput,
+        isCompleted: !!existingResult,
       }
     });
   } catch (error) {
