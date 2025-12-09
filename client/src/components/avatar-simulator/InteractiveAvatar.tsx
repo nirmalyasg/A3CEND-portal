@@ -1598,6 +1598,20 @@ Please be conversational, helpful, and stay in character based on the provided c
       const preWarmedSession = avatarSession?.consumePreWarmedSession(expectedKnowledgeBase);
       let usingPreWarmedSession = false;
       
+      // Clean up existing avatar instance before re-instantiation to prevent duplicate handlers
+      if (avatar.current) {
+        try {
+          console.log("Cleaning up existing avatar instance before new session");
+          // Stop the previous avatar session completely - this handles internal cleanup
+          await avatar.current.stopAvatar();
+          console.log("Previous avatar instance stopped successfully");
+        } catch (e) {
+          console.log("Error stopping previous avatar (may already be stopped):", e);
+        }
+        // Nullify the reference so a fresh instance is created
+        avatar.current = null;
+      }
+      
       if (preWarmedSession && preWarmedSession.isReady && preWarmedSession.avatarId === avatarId) {
         console.log("Using pre-warmed session! Skipping token fetch and session creation.");
         setUploadStatus("Using pre-warmed session...");
