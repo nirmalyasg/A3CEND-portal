@@ -1,0 +1,159 @@
+client:495 [vite] connecting...
+client:614 [vite] connected.
+chunk-RPCDYKBN.js?v=8ca53dbb:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:92 Fetching /api/user
+queryClient.ts:112 Successfully fetched JSON from /api/user
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+modern-dashboard-layout.tsx:1083 /avatar/practice/session {newActiveSection: 'avatar'}
+modern-dashboard-layout.tsx:1089 {initialActiveSection: undefined}
+modern-dashboard-layout.tsx:1083 /avatar/practice/session {newActiveSection: 'avatar'}
+modern-dashboard-layout.tsx:1089 {initialActiveSection: undefined}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session {newActiveSection: 'avatar'}
+page.tsx:106 Auto-starting session with: {scenarioId: '18', avatarId: 'Amina_Black_Suit_public'}
+InteractiveAvatar.tsx:2657 Component unmounting - performing silent cleanup
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session {newActiveSection: 'avatar'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session {newActiveSection: 'avatar'}
+InteractiveAvatar.tsx:1548 Starting session initialization...
+InteractiveAvatar.tsx:1558 Ending any existing HeyGen sessions...
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session {newActiveSection: 'avatar'}
+page.tsx:106 Auto-starting session with: {scenarioId: '18', avatarId: 'Amina_Black_Suit_public'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'avatar', label: 'AI Practice', icon: {…}, description: 'Practice with AI coaching', badge: 'Beta', …} false undefined false
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+InteractiveAvatar.tsx:2847 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session {newActiveSection: 'avatar'}
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
+page.tsx:77 Error fetching transcript ID: SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+fetchTranscriptId @ page.tsx:77
+await in fetchTranscriptId
+(anonymous) @ page.tsx:83
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=8ca53dbb:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=8ca53dbb:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=8ca53dbb:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=8ca53dbb:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=8ca53dbb:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=8ca53dbb:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=8ca53dbb:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=8ca53dbb:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=8ca53dbb:19432
+commitRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=8ca53dbb:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:18718
+workLoop @ chunk-RPCDYKBN.js?v=8ca53dbb:197
+flushWork @ chunk-RPCDYKBN.js?v=8ca53dbb:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=8ca53dbb:384
+InteractiveAvatar.tsx:1567 Existing sessions ended: {success: true, message: 'No active sessions to end', sessions: Array(0)}
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
+InteractiveAvatar.tsx:1687 Access token received successfully
+InteractiveAvatar.tsx:1689 Starting session with token length: 132
+InteractiveAvatar.tsx:1773 Session started at: 2025-12-09T13:03:38.984Z
+InteractiveAvatar.tsx:2291 Using context: You believe your team should adopt a new technology that could significantly improve efficiency, but others are resistant to change.
+InteractiveAvatar.tsx:2294 Using instructions: You are the Resistant colleague in this scenario titled 'Standing Up for Your Ideas'. Act consistently with this role. Begin by responding naturally to the manager based on this context: You believe your team should adopt a new technology that could significantly improve efficiency, but others are resistant to change.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.
+InteractiveAvatar.tsx:2297 Using description: Practice advocating for your position despite resistance
+InteractiveAvatar.tsx:2316 Using custom knowledge base with context, description and instructions
+InteractiveAvatar.tsx:2328 Creating avatar session with params: {quality: 'low', avatarName: 'Amina_Black_Suit_public', knowledgeId: '18', hasKnowledgeBase: true, language: 'en'}
+InteractiveAvatar.tsx:2343 DEBUG: About to call createStartAvatar...
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
+InteractiveAvatar.tsx:2448 Error in createStartAvatar: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2448
+await in startSession
+initializeSession @ InteractiveAvatar.tsx:272
+setTimeout
+(anonymous) @ InteractiveAvatar.tsx:282
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=8ca53dbb:16915
+invokePassiveEffectMountInDEV @ chunk-RPCDYKBN.js?v=8ca53dbb:18324
+invokeEffectsInDev @ chunk-RPCDYKBN.js?v=8ca53dbb:19701
+commitDoubleInvokeEffectsInDEV @ chunk-RPCDYKBN.js?v=8ca53dbb:19686
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=8ca53dbb:19503
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=8ca53dbb:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=8ca53dbb:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=8ca53dbb:19432
+commitRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=8ca53dbb:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:18718
+workLoop @ chunk-RPCDYKBN.js?v=8ca53dbb:197
+flushWork @ chunk-RPCDYKBN.js?v=8ca53dbb:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=8ca53dbb:384
+InteractiveAvatar.tsx:2449 createStartAvatar error details: {message: 'API request failed with status 400', response: undefined, responseText: '{"code":10008,"message":"quota not enough"}'}
+InteractiveAvatar.tsx:2511 Error starting avatar session: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2511
+await in startSession
+initializeSession @ InteractiveAvatar.tsx:272
+setTimeout
+(anonymous) @ InteractiveAvatar.tsx:282
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=8ca53dbb:16915
+invokePassiveEffectMountInDEV @ chunk-RPCDYKBN.js?v=8ca53dbb:18324
+invokeEffectsInDev @ chunk-RPCDYKBN.js?v=8ca53dbb:19701
+commitDoubleInvokeEffectsInDEV @ chunk-RPCDYKBN.js?v=8ca53dbb:19686
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=8ca53dbb:19503
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=8ca53dbb:19447
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:18868
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=8ca53dbb:9119
+commitRootImpl @ chunk-RPCDYKBN.js?v=8ca53dbb:19432
+commitRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:19277
+finishConcurrentRender @ chunk-RPCDYKBN.js?v=8ca53dbb:18805
+performConcurrentWorkOnRoot @ chunk-RPCDYKBN.js?v=8ca53dbb:18718
+workLoop @ chunk-RPCDYKBN.js?v=8ca53dbb:197
+flushWork @ chunk-RPCDYKBN.js?v=8ca53dbb:176
+performWorkUntilDeadline @ chunk-RPCDYKBN.js?v=8ca53dbb:384
+InteractiveAvatar.tsx:2512 Error starting session: API request failed with status 400
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
+InteractiveAvatar.tsx:2847 selectedAvatar {id: 'Amina_Black_Suit_public', name: 'Nadia', look: 'in Black Suit', ethnicity: 'Southeast Asian', gender: 'female', …}
