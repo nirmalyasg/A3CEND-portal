@@ -1733,13 +1733,29 @@ Please be conversational, helpful, and stay in character based on the provided c
         });
         
         // Set stream timeout - 30 seconds for new session initialization
+        // NOTE: We don't reject on timeout to avoid triggering error overlays
+        // Instead we just log and show a user-friendly error
         streamTimeoutRef.current = setTimeout(() => {
           if (!streamReadyRef.current) {
             console.error("Stream timeout: Failed to connect within 30 seconds");
+            console.log("DEBUG: Checking avatar.mediaStream:", (avatar.current as any)?.mediaStream);
+            console.log("DEBUG: avatar.current exists:", !!avatar.current);
+            
+            // Last ditch effort - check if stream is available but event didn't fire
+            const lastChanceStream = (avatar.current as any)?.mediaStream;
+            if (lastChanceStream) {
+              console.log("Stream found on timeout! Using it directly.");
+              streamReadyRef.current = true;
+              setStreamConnectionError(null);
+              setStream(lastChanceStream);
+              return; // Don't show error
+            }
+            
             setStreamConnectionError("Stream connection timed out. Please try again.");
             setUploadStatus("Stream connection failed. Click to retry.");
             setIsLoadingSession(false);
-            rejectStreamReady(new Error("Stream connection timed out"));
+            // Resolve instead of reject to avoid uncaught error overlay
+            resolveStreamReady();
           }
         }, 30000);
         
@@ -2324,6 +2340,7 @@ Please be conversational, helpful, and stay in character based on the provided c
           // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
           // - Session will auto-close after 300s of no user activity
           // - version:'v2' required for v2 API features
+          console.log("DEBUG: About to call createStartAvatar...");
           const res = await avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
@@ -2339,7 +2356,21 @@ Please be conversational, helpful, and stay in character based on the provided c
             voiceChatTransport: VoiceChatTransport.WEBSOCKET,
           });
 
+          console.log("DEBUG: createStartAvatar completed successfully!");
           console.log("createStartAvatar response:", res);
+          console.log("DEBUG: Immediately checking mediaStream:", (avatar.current as any)?.mediaStream);
+          
+          // Check if stream is immediately available after createStartAvatar
+          const immediateStream = (avatar.current as any)?.mediaStream;
+          if (immediateStream) {
+            console.log("DEBUG: Stream available immediately after createStartAvatar!");
+            streamReadyRef.current = true;
+            setStream(immediateStream);
+            if (streamTimeoutRef.current) {
+              clearTimeout(streamTimeoutRef.current);
+              streamTimeoutRef.current = null;
+            }
+          }
 
           sessionIdRef.current = res?.session_id;
           // Log session details for debugging
