@@ -311,6 +311,7 @@ avatarSimulator.get("/session/availability", async (req, res) => {
 });
 
 // Start a new tracked session (called after HeyGen SDK creates session)
+// Uses atomic transaction to prevent race conditions with concurrent session starts
 avatarSimulator.post("/session/start", async (req, res) => {
   try {
     const userId = req.user?.id;
@@ -323,47 +324,37 @@ avatarSimulator.post("/session/start", async (req, res) => {
       });
     }
     
-    // Check if user already has an active session
-    if (userId) {
-      const existingSession = await storage.getUserActiveHeygenSession(userId);
-      if (existingSession) {
-        return res.status(409).json({
-          success: false,
-          error: "User already has an active session",
-          existingSessionId: existingSession.id,
-        });
-      }
-    }
-    
-    // Check concurrent session limit
-    const activeCount = await storage.getActiveHeygenSessionsCount();
-    if (activeCount >= HEYGEN_MAX_CONCURRENT_SESSIONS) {
-      return res.status(503).json({
-        success: false,
-        error: "Maximum concurrent sessions reached",
-        queueRequired: true,
-      });
-    }
-    
-    // Calculate expiry time (6 minutes from now)
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + HEYGEN_SESSION_DURATION_SEC * 1000);
-    
-    // Create the tracked session
-    const session = await storage.createHeygenSession({
+    // Use atomic transaction to prevent race conditions
+    const result = await storage.createHeygenSessionAtomic({
       userId: userId || null,
       heygenSessionId,
       scenarioId: scenarioId ? Number(scenarioId) : null,
       avatarId: avatarId || null,
       mode: mode || "voice",
-      status: "active",
-      maxDurationSec: HEYGEN_SESSION_DURATION_SEC,
-      startedAt: now,
-      expiresAt,
-      lastSeenAt: now,
+      maxConcurrentSessions: HEYGEN_MAX_CONCURRENT_SESSIONS,
+      sessionDurationSec: HEYGEN_SESSION_DURATION_SEC,
     });
     
-    console.log(`[HeyGen Session] Started session ${session.id} for user ${userId}, expires at ${expiresAt.toISOString()}`);
+    if (!result.success) {
+      if (result.error === "USER_HAS_ACTIVE_SESSION") {
+        return res.status(409).json({
+          success: false,
+          error: "User already has an active session",
+          existingSessionId: result.existingSessionId,
+        });
+      }
+      if (result.error === "MAX_SESSIONS_REACHED") {
+        return res.status(503).json({
+          success: false,
+          error: "Maximum concurrent sessions reached",
+          queueRequired: true,
+        });
+      }
+      throw new Error(result.error || "Failed to create session");
+    }
+    
+    const session = result.session!;
+    console.log(`[HeyGen Session] Started session ${session.id} for user ${userId}, expires at ${session.expiresAt}`);
     
     res.json({
       success: true,

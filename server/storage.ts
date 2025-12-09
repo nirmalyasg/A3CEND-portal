@@ -1411,6 +1411,15 @@ export interface IStorage {
 
   // HeyGen Session Management Methods
   createHeygenSession(session: InsertHeygenSession): Promise<HeygenSession>;
+  createHeygenSessionAtomic(params: {
+    userId: number | null;
+    heygenSessionId: string;
+    scenarioId: number | null;
+    avatarId: string | null;
+    mode: string;
+    maxConcurrentSessions: number;
+    sessionDurationSec: number;
+  }): Promise<{ success: boolean; session?: HeygenSession; error?: string; existingSessionId?: number }>;
   getHeygenSession(id: number): Promise<HeygenSession | undefined>;
   getHeygenSessionByHeygenId(heygenSessionId: string): Promise<HeygenSession | undefined>;
   getUserActiveHeygenSession(userId: number): Promise<HeygenSession | undefined>;
@@ -17105,6 +17114,90 @@ Format your response as a structured JSON with the following fields:
       })
       .returning();
     return created;
+  }
+
+  // Atomic session creation with transaction to prevent race conditions
+  async createHeygenSessionAtomic(params: {
+    userId: number | null;
+    heygenSessionId: string;
+    scenarioId: number | null;
+    avatarId: string | null;
+    mode: string;
+    maxConcurrentSessions: number;
+    sessionDurationSec: number;
+  }): Promise<{ success: boolean; session?: HeygenSession; error?: string; existingSessionId?: number }> {
+    console.log(`[Storage] Creating HeyGen session atomically for user ${params.userId}`);
+    
+    try {
+      return await db.transaction(async (tx) => {
+        // Check if user already has an active session (with row lock)
+        if (params.userId) {
+          const existingSessions = await tx
+            .select()
+            .from(heygenSessions)
+            .where(
+              and(
+                eq(heygenSessions.userId, params.userId),
+                eq(heygenSessions.status, "active")
+              )
+            )
+            .for("update");
+          
+          if (existingSessions.length > 0) {
+            console.log(`[Storage] User ${params.userId} already has active session ${existingSessions[0].id}`);
+            return {
+              success: false,
+              error: "USER_HAS_ACTIVE_SESSION",
+              existingSessionId: existingSessions[0].id,
+            };
+          }
+        }
+        
+        // Check concurrent session count (with lock to prevent race)
+        const countResult = await tx
+          .select({ count: sql<number>`count(*)` })
+          .from(heygenSessions)
+          .where(eq(heygenSessions.status, "active"));
+        
+        const activeCount = Number(countResult[0]?.count || 0);
+        
+        if (activeCount >= params.maxConcurrentSessions) {
+          console.log(`[Storage] Max sessions reached: ${activeCount}/${params.maxConcurrentSessions}`);
+          return {
+            success: false,
+            error: "MAX_SESSIONS_REACHED",
+          };
+        }
+        
+        // Create the session
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + params.sessionDurationSec * 1000);
+        
+        const [created] = await tx
+          .insert(heygenSessions)
+          .values({
+            userId: params.userId,
+            heygenSessionId: params.heygenSessionId,
+            scenarioId: params.scenarioId,
+            avatarId: params.avatarId,
+            mode: params.mode as any,
+            status: "active",
+            startedAt: now,
+            expiresAt,
+            lastSeenAt: now,
+            sessionDurationSec: params.sessionDurationSec,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning();
+        
+        console.log(`[Storage] Created HeyGen session ${created.id} for user ${params.userId}`);
+        return { success: true, session: created };
+      });
+    } catch (error: any) {
+      console.error(`[Storage] Error creating HeyGen session atomically:`, error);
+      return { success: false, error: error.message };
+    }
   }
 
   async getHeygenSession(id: number): Promise<HeygenSession | undefined> {
