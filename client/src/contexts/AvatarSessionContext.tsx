@@ -241,7 +241,8 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       // Using activity_idle_timeout instead of deprecated disableIdleTimeout
       // Per HeyGen best practices: set idle timeout based on interaction cadence
       // Valid range: ≥30 seconds and <3600 seconds, default is 120 seconds
-      const sessionData = await avatar.createStartAvatar({
+      // Add timeout to prevent hanging indefinitely during pre-warm
+      const createAvatarPromise = avatar.createStartAvatar({
         quality: AvatarQuality.Low,
         avatarName: config.avatarId,
         knowledgeId: config.knowledgeId,
@@ -253,6 +254,12 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         language: config.language || "en",
         disableIdleTimeout: false,
       });
+
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("Pre-warm session creation timed out")), 40000);
+      });
+
+      const sessionData = await Promise.race([createAvatarPromise, timeoutPromise]);
 
       if (!globalSessionState.warmingRef.current) {
         console.log("Warming cancelled after createStartAvatar");

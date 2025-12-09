@@ -2228,7 +2228,8 @@ Please be conversational, helpful, and stay in character based on the provided c
           // - Using default activity_idle_timeout (120 seconds)
           // - disableIdleTimeout is deprecated and should remain false
           // - Session will auto-close after 120s of no user activity
-          const res = await avatar.current.createStartAvatar({
+          // Add timeout to prevent hanging indefinitely (45 seconds max)
+          const createAvatarPromise = avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
             knowledgeId: knowledgeId || defaultKnowledgeId,
@@ -2240,6 +2241,12 @@ Please be conversational, helpful, and stay in character based on the provided c
             language: language,
             disableIdleTimeout: false,
           });
+
+          const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error("Avatar session creation timed out after 45 seconds. Please try again.")), 45000);
+          });
+
+          const res = await Promise.race([createAvatarPromise, timeoutPromise]) as StartAvatarResponse;
 
           console.log("createStartAvatar response:", res);
 

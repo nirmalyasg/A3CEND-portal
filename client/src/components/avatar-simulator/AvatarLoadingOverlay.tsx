@@ -83,7 +83,7 @@ export default function AvatarLoadingOverlay({
       setCurrentStageIndex(newStageIndex);
       
       const totalDuration = loadingStages.reduce((acc, stage) => acc + stage.duration, 0);
-      const newProgress = Math.min((totalElapsed / totalDuration) * 100, 95);
+      const newProgress = Math.min((totalElapsed / totalDuration) * 100, 98);
       setProgress(newProgress);
     }, 100);
 
