@@ -1529,6 +1529,13 @@ export default function InteractiveAvatar({
 
   async function startSession() {
     try {
+      console.log("=== AVATAR SESSION DEBUG START ===");
+      console.log("startSession() called at:", new Date().toISOString());
+      console.log("Current avatarId:", avatarId);
+      console.log("Current knowledgeId:", knowledgeId);
+      console.log("Current language:", language);
+      console.log("Scenario available:", !!scenario);
+      
       // Prevent multiple simultaneous calls
       if (initializationRef.current && sessionInitialized) {
         console.log("Session already initialized, skipping...");
@@ -2223,6 +2230,7 @@ Please be conversational, helpful, and stay in character based on the provided c
         });
 
         try {
+          console.log("=== CREATING AVATAR SESSION ===");
           // Session timeout configuration per HeyGen best practices:
           // - Using default activity_idle_timeout (120 seconds)
           // - disableIdleTimeout is deprecated and should remain false
@@ -2244,7 +2252,13 @@ Please be conversational, helpful, and stay in character based on the provided c
           // Only add knowledgeId if it's a valid HeyGen knowledge ID (not "default" or empty)
           if (knowledgeId && knowledgeId !== "default" && knowledgeId.trim() !== "") {
             avatarParams.knowledgeId = knowledgeId;
+            console.log("Including knowledgeId in params:", knowledgeId);
+          } else {
+            console.log("Omitting knowledgeId - value was:", knowledgeId);
           }
+          
+          console.log("Final avatar params:", JSON.stringify(avatarParams, null, 2));
+          console.log("Calling createStartAvatar now...");
           
           const createAvatarPromise = avatar.current.createStartAvatar(avatarParams);
 
@@ -2252,7 +2266,9 @@ Please be conversational, helpful, and stay in character based on the provided c
             setTimeout(() => reject(new Error("Avatar session creation timed out after 45 seconds. Please try again.")), 45000);
           });
 
+          console.log("Waiting for createStartAvatar response (45s timeout)...");
           const res = await Promise.race([createAvatarPromise, timeoutPromise]) as StartAvatarResponse;
+          console.log("=== AVATAR SESSION CREATED SUCCESSFULLY ===");
 
           console.log("createStartAvatar response:", res);
 
