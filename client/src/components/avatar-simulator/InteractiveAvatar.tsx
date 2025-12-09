@@ -2355,10 +2355,63 @@ Please be conversational, helpful, and stay in character based on the provided c
           if (res?.session_id) {
             startTrackedSession(res.session_id);
           }
-          // Wait for stream to be ready before proceeding
-          console.log("Waiting for STREAM_READY event...");
-          await (avatar.current as any)._streamReadyPromise;
-          console.log("Stream is ready, proceeding with voice chat setup");
+          
+          // WORKAROUND for known HeyGen SDK issue: STREAM_READY event sometimes doesn't fire
+          // https://docs.heygen.com/discuss/67a5b2fc42d00a005a75d7e4
+          // Try to wait for STREAM_READY, but fall back to direct mediaStream access
+          console.log("Waiting for STREAM_READY event (with fallback)...");
+          
+          try {
+            // Race between STREAM_READY event and a fallback timeout
+            await Promise.race([
+              (avatar.current as any)._streamReadyPromise,
+              new Promise<void>((resolve, reject) => {
+                // Give STREAM_READY 5 seconds to fire, then check mediaStream directly
+                setTimeout(async () => {
+                  console.log("STREAM_READY timeout - checking mediaStream directly...");
+                  const mediaStream = (avatar.current as any)?.mediaStream;
+                  if (mediaStream) {
+                    console.log("Fallback: Found mediaStream directly on SDK instance");
+                    streamReadyRef.current = true;
+                    setStreamConnectionError(null);
+                    setStream(mediaStream);
+                    if (streamTimeoutRef.current) {
+                      clearTimeout(streamTimeoutRef.current);
+                      streamTimeoutRef.current = null;
+                    }
+                    resolve();
+                  } else {
+                    // Wait longer and poll for mediaStream
+                    let pollCount = 0;
+                    const pollInterval = setInterval(() => {
+                      pollCount++;
+                      const stream = (avatar.current as any)?.mediaStream;
+                      if (stream) {
+                        clearInterval(pollInterval);
+                        console.log(`Fallback: Found mediaStream after ${pollCount} polls`);
+                        streamReadyRef.current = true;
+                        setStreamConnectionError(null);
+                        setStream(stream);
+                        if (streamTimeoutRef.current) {
+                          clearTimeout(streamTimeoutRef.current);
+                          streamTimeoutRef.current = null;
+                        }
+                        resolve();
+                      } else if (pollCount >= 25) { // 25 * 1000ms = 25 seconds total
+                        clearInterval(pollInterval);
+                        reject(new Error("Stream not available after polling"));
+                      }
+                    }, 1000);
+                  }
+                }, 5000);
+              })
+            ]);
+          } catch (streamError: any) {
+            console.error("Stream connection failed:", streamError.message);
+            // Continue anyway - the 30 second timeout will handle the final error
+          }
+          
+          console.log("Stream check complete, streamReadyRef:", streamReadyRef.current);
           
         } catch (createError: any) {
           console.error("Error in createStartAvatar:", createError);
