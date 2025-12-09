@@ -277,8 +277,7 @@ const AvatarRoleplayPractice = () => {
     if (!gender) return "sage";
     return voiceMap[gender.toLowerCase()] || "sage";
   }
-  const persona = searchParams.get("persona") || "";
-  const tone = searchParams.get("tone") || "";
+  const toneFromParams = searchParams.get("tone") || "";
   function formExtraContext(
     learnerName: string,
     scenario: {
@@ -287,18 +286,21 @@ const AvatarRoleplayPractice = () => {
       context?: string;
       description?: string;
       avatarRole?: string;
+      avatarName?: string;
     },
   ) {
-    // ${persona ? `Your Persona: ${persona}` : ""}
-    // ${tone ? `Tone: ${tone}` : ""}
-    // ${scenario?.avatarRole ? `Your Role: ${scenario.avatarRole}` : ""}
     return `
-    ${learnerName ? `Learner Name: ${learnerName}` : ""}
-    ${scenario?.name ? `## Scenario: ${scenario.name}` : ""}
-    ${scenario?.instructions ? `## Instructions\n${scenario.instructions}` : ""}
-    ${scenario?.description ? `## Description\n${scenario.description}` : ""}
-    ${scenario?.context ? `## Context\n${scenario.context}` : ""}
-      `.trim();
+## IMPORTANT: Role Assignment
+- YOU are playing: ${scenario?.avatarName || "the stakeholder"} (${scenario?.avatarRole || "stakeholder"})
+- The USER is playing: ${learnerName || "the manager/professional"} who is practicing their skills
+- Stay in character as ${scenario?.avatarName || "the stakeholder"} throughout the conversation
+- The user is the one practicing - they should lead and you should respond as ${scenario?.avatarName || "your character"}
+
+${scenario?.name ? `## Scenario: ${scenario.name}` : ""}
+${scenario?.description ? `## Situation Overview\n${scenario.description}` : ""}
+${scenario?.context ? `## Your Character's Mindset & Behavior\n${scenario.context}` : ""}
+${scenario?.instructions ? `## How to Play Your Character\n${scenario.instructions}` : ""}
+    `.trim();
   }
   const waitUntilReady = async (delay = 1000) => {
     console.log(`Waiting for ${delay}ms...`);
@@ -353,14 +355,16 @@ const AvatarRoleplayPractice = () => {
       const agentInstructions = historyContext
         ? `${notes}\n\n# Previous Conversation\n${historyContext}`
         : notes;
-      const role = scenario.avatarRole;
+      const role = scenario.avatarRole || "stakeholder";
+      const avatarPersona = scenario.avatarName || "the stakeholder";
+      const scenarioTone = toneFromParams || "realistic";
       const agent = createRealtimeAgent(
         title,
         agentInstructions,
         voice,
         role,
-        persona,
-        tone,
+        avatarPersona,
+        scenarioTone,
       );
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];
