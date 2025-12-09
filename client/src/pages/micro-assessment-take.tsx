@@ -358,57 +358,205 @@ export default function MicroAssessmentTake() {
     );
   }
 
+  // Helper function to get interpretation style for dimension scores
+  const getInterpretationStyle = (interpretation: "low" | "medium" | "high") => {
+    switch (interpretation) {
+      case "high":
+        return { bg: "bg-green-100", text: "text-green-700", bar: "bg-green-500" };
+      case "medium":
+        return { bg: "bg-yellow-100", text: "text-yellow-700", bar: "bg-yellow-500" };
+      case "low":
+        return { bg: "bg-red-100", text: "text-red-700", bar: "bg-red-500" };
+    }
+  };
+
   if (isCompleted) {
+    const existingResult = assessmentData.existingResult;
+    const existingAiOutput = assessmentData.existingAiOutput;
+    const dimensionScores = existingResult?.dimensionScores || [];
+    const overallScore = existingResult?.overallScore;
+
     return (
       <ModernDashboardLayout>
         <div className="p-8">
-          <Card className="max-w-2xl mx-auto">
-            <CardHeader className="text-center">
-              <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                <CheckCircle className="h-10 w-10 text-green-600" />
-              </div>
-              <CardTitle className="text-2xl text-green-600">
-                Assessment Completed!
-              </CardTitle>
-              <CardDescription>
-                Thank you for completing the {assessmentData.assessment.title}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-center">
-              {assessmentData.config?.autoAnalyze ? (
-                <div className="space-y-4">
-                  <p className="text-gray-600">
-                    Your responses are being analyzed using AI-powered psychological frameworks.
-                    Results will be available shortly.
+          <div className="max-w-4xl mx-auto space-y-6">
+            {/* Header */}
+            <Card className="border-2 border-green-200">
+              <CardHeader className="text-center bg-gradient-to-r from-green-50 to-teal-50">
+                <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                  <CheckCircle className="h-10 w-10 text-green-600" />
+                </div>
+                <CardTitle className="text-2xl text-green-600">
+                  Assessment Completed!
+                </CardTitle>
+                <CardDescription>
+                  {assessmentData.assessment.title}
+                </CardDescription>
+                {existingResult?.completedAt && (
+                  <p className="text-sm text-gray-500 mt-2">
+                    Completed on {new Date(existingResult.completedAt).toLocaleDateString()}
                   </p>
-                  <div className="flex justify-center space-x-4">
-                    <Button 
-                      onClick={() => navigate(`/micro-assessment/results/${id}`)}
-                      className="bg-teal-600 hover:bg-teal-700"
-                    >
-                      <Brain className="mr-2 h-4 w-4" />
-                      View Analysis Results
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      onClick={() => navigate("/assessments")}
-                    >
-                      Back to Assessments
-                    </Button>
+                )}
+              </CardHeader>
+            </Card>
+
+            {/* Overall Score */}
+            {overallScore !== null && overallScore !== undefined && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Target className="h-5 w-5 text-teal-600" />
+                    Overall Score
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-4">
+                    <div className="text-4xl font-bold text-teal-600">
+                      {Math.round(overallScore)}%
+                    </div>
+                    <Progress value={overallScore} className="flex-1 h-4" />
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <p className="text-gray-600">
-                    Your responses have been saved successfully.
-                  </p>
-                  <Button onClick={() => navigate("/assessments")}>
-                    Back to Assessments
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Dimension Scores */}
+            {dimensionScores.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Brain className="h-5 w-5 text-purple-600" />
+                    Dimension Scores
+                  </CardTitle>
+                  <CardDescription>
+                    Your scores across different assessment dimensions
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {dimensionScores.map((score) => {
+                      const style = getInterpretationStyle(score.interpretation);
+                      return (
+                        <div key={score.dimensionId} className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="font-medium">{score.dimensionName}</span>
+                            <div className="flex items-center gap-2">
+                              <Badge className={`${style.bg} ${style.text}`}>
+                                {score.interpretation.toUpperCase()}
+                              </Badge>
+                              <span className="text-sm font-semibold">
+                                {Math.round(score.normalizedScore)}%
+                              </span>
+                            </div>
+                          </div>
+                          <Progress 
+                            value={score.normalizedScore} 
+                            className="h-2"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* AI Analysis Summary */}
+            {existingAiOutput && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Brain className="h-5 w-5 text-blue-600" />
+                    AI Analysis
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {existingAiOutput.insightsSummary && (
+                    <div>
+                      <h4 className="font-medium text-gray-700 mb-2">Summary</h4>
+                      <p className="text-gray-600">{existingAiOutput.insightsSummary}</p>
+                    </div>
+                  )}
+                  
+                  {existingAiOutput.strengths && Array.isArray(existingAiOutput.strengths) && existingAiOutput.strengths.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-green-700 mb-2">Strengths</h4>
+                      <ul className="list-disc list-inside space-y-1">
+                        {existingAiOutput.strengths.map((s: string, i: number) => (
+                          <li key={i} className="text-gray-600">{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  
+                  {existingAiOutput.growthAreas && Array.isArray(existingAiOutput.growthAreas) && existingAiOutput.growthAreas.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-orange-700 mb-2">Growth Areas</h4>
+                      <ul className="list-disc list-inside space-y-1">
+                        {existingAiOutput.growthAreas.map((g: string, i: number) => (
+                          <li key={i} className="text-gray-600">{g}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  
+                  {existingAiOutput.recommendations && Array.isArray(existingAiOutput.recommendations) && existingAiOutput.recommendations.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-blue-700 mb-2">Recommendations</h4>
+                      <ul className="list-disc list-inside space-y-1">
+                        {existingAiOutput.recommendations.map((r: string, i: number) => (
+                          <li key={i} className="text-gray-600">{r}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Your Responses */}
+            {responses.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Your Responses</CardTitle>
+                  <CardDescription>
+                    Review your answers from this assessment
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {assessmentData.assessment.questions.map((question, index) => (
+                      <div key={question.id} className="border rounded-lg p-4 bg-gray-50">
+                        <p className="font-medium text-gray-900 mb-2">
+                          {index + 1}. {question.question}
+                        </p>
+                        <p className="text-teal-700 font-medium">
+                          Answer: {responses[index]?.response || "No response"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex justify-center gap-4">
+              <Button 
+                onClick={() => navigate(`/micro-assessment/results/${id}`)}
+                className="bg-teal-600 hover:bg-teal-700"
+              >
+                <Brain className="mr-2 h-4 w-4" />
+                View Full Results
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => navigate("/assessments")}
+              >
+                Back to Assessments
+              </Button>
+            </div>
+          </div>
         </div>
       </ModernDashboardLayout>
     );
