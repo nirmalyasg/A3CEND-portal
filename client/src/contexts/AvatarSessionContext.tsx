@@ -3,6 +3,7 @@ import StreamingAvatar, {
   AvatarQuality,
   StreamingEvents,
   VoiceEmotion,
+  VoiceChatTransport,
 } from "@heygen/streaming-avatar";
 import type { StartAvatarResponse } from "@heygen/streaming-avatar";
 
@@ -238,9 +239,10 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         return;
       }
 
-      // Using activity_idle_timeout instead of deprecated disableIdleTimeout
-      // Per HeyGen best practices: set idle timeout based on interaction cadence
-      // Valid range: ≥30 seconds and <3600 seconds, default is 120 seconds
+      // HeyGen v2 API parameters:
+      // - Using activityIdleTimeout (300 seconds = 5 min) per SDK 2.0.16+
+      // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
+      // - Valid range: 30-3600 seconds
       const sessionData = await avatar.createStartAvatar({
         quality: AvatarQuality.Low,
         avatarName: config.avatarId,
@@ -251,7 +253,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
           emotion: VoiceEmotion.NEUTRAL,
         },
         language: config.language || "en",
-        disableIdleTimeout: false,
+        activityIdleTimeout: 300,
       });
 
       if (!globalSessionState.warmingRef.current) {

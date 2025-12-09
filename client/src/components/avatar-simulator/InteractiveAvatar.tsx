@@ -6,6 +6,7 @@ import StreamingAvatar, {
   TaskMode,
   TaskType,
   VoiceEmotion,
+  VoiceChatTransport,
 } from "@heygen/streaming-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -2283,9 +2284,10 @@ Please be conversational, helpful, and stay in character based on the provided c
 
         try {
           // Session timeout configuration per HeyGen best practices:
-          // - Using default activity_idle_timeout (120 seconds)
-          // - disableIdleTimeout is deprecated and should remain false
-          // - Session will auto-close after 120s of no user activity
+          // HeyGen v2 API parameters:
+          // - Using activityIdleTimeout (300 seconds = 5 min) per SDK 2.0.16+
+          // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
+          // - Session will auto-close after 300s of no user activity
           const res = await avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
@@ -2296,7 +2298,7 @@ Please be conversational, helpful, and stay in character based on the provided c
               emotion: VoiceEmotion.NEUTRAL,
             },
             language: language,
-            disableIdleTimeout: false,
+            activityIdleTimeout: 300,
           });
 
           console.log("createStartAvatar response:", res);
@@ -2331,9 +2333,10 @@ Please be conversational, helpful, and stay in character based on the provided c
       // Start speech recognition
       setupSpeechRecognition();
 
-      // Start voice chat
+      // Start voice chat with explicit transport per SDK 2.0.13+
       await avatar.current.startVoiceChat({
         useSilencePrompt: false,
+        voiceChatTransport: VoiceChatTransport.WEBSOCKET,
       });
       setChatMode("voice_mode");
 
@@ -2488,7 +2491,10 @@ Please be conversational, helpful, and stay in character based on the provided c
     if (v === "text_mode") {
       avatar.current?.closeVoiceChat();
     } else {
-      await avatar.current?.startVoiceChat();
+      await avatar.current?.startVoiceChat({
+        useSilencePrompt: false,
+        voiceChatTransport: VoiceChatTransport.WEBSOCKET,
+      });
     }
     setChatMode(v);
   });
