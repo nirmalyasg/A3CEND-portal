@@ -1710,6 +1710,80 @@ avatarSimulator.post("/get-access-token", async (req, res) => {
   }
 });
 
+// Check HeyGen streaming quota - helps diagnose "quota not enough" errors
+avatarSimulator.get("/check-streaming-quota", async (req, res) => {
+  try {
+    const apiKey = process.env.HEYGEN_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ success: false, error: "API key not configured" });
+    }
+
+    console.log("Checking HeyGen streaming quota...");
+
+    // Try the streaming quota endpoint
+    const quotaResponse = await fetch(
+      "https://api.heygen.com/v1/streaming.remaining",
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Api-Key": apiKey,
+        },
+      },
+    );
+
+    console.log(`Streaming quota response status: ${quotaResponse.status}`);
+
+    if (quotaResponse.ok) {
+      const data = await quotaResponse.json();
+      console.log("Streaming quota data:", JSON.stringify(data));
+      return res.json({ 
+        success: true, 
+        quota: data,
+        message: "Quota retrieved successfully"
+      });
+    } else {
+      const errorText = await quotaResponse.text();
+      console.warn(`Streaming quota check failed (${quotaResponse.status}):`, errorText);
+      
+      // Try alternative endpoint
+      const altResponse = await fetch(
+        "https://api.heygen.com/v1/streaming.quota",
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Api-Key": apiKey,
+          },
+        },
+      );
+      
+      if (altResponse.ok) {
+        const altData = await altResponse.json();
+        console.log("Alternative quota data:", JSON.stringify(altData));
+        return res.json({ 
+          success: true, 
+          quota: altData,
+          message: "Quota retrieved via alternative endpoint"
+        });
+      }
+      
+      return res.status(quotaResponse.status).json({ 
+        success: false, 
+        error: errorText,
+        message: "Could not retrieve streaming quota. Your HeyGen plan may not include streaming API access."
+      });
+    }
+  } catch (error: any) {
+    console.error("Error checking streaming quota:", error);
+    return res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      message: "Failed to check streaming quota"
+    });
+  }
+});
+
 avatarSimulator.get("/get-session-recordings", async (req, res) => {
   const sessionId = req.query.sessionId as string;
 
