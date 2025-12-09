@@ -171,13 +171,14 @@ export default function MicroAssessmentTake() {
       console.log("[MicroAssessment] Loading existing responses:", existingResponseData.length);
       
       // Pre-fill with existing responses
+      // Use question.id if defined, otherwise fall back to the index (consistent with backend normalization)
       const initialResponses = questions.map((question, index) => {
         const existingResponse = existingResponseData.find(r => r.questionIndex === index);
         if (existingResponse) {
           console.log(`[MicroAssessment] Found existing response for question ${index}:`, existingResponse.response);
         }
         return {
-          questionId: question.id,
+          questionId: question.id !== undefined ? question.id : index,
           response: existingResponse ? String(existingResponse.response) : "",
           rating: existingResponse?.scoreValue,
         };
@@ -200,8 +201,9 @@ export default function MicroAssessmentTake() {
       console.log("[MicroAssessment] Initializing empty responses for", questions.length, "questions");
       
       // Initialize empty responses
-      const initialResponses = questions.map((question) => ({
-        questionId: question.id,
+      // Use question.id if defined, otherwise fall back to the index (consistent with backend normalization)
+      const initialResponses = questions.map((question, index) => ({
+        questionId: question.id !== undefined ? question.id : index,
         response: "",
         rating: undefined,
       }));
