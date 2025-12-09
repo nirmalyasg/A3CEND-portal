@@ -42,9 +42,6 @@ export async function calculateMicroAssessmentScores(
   configId: number,
   responses: ResponseData[]
 ): Promise<ScoringResult> {
-  console.log(`[Scoring] Starting calculation for configId=${configId}, responses count=${responses.length}`);
-  console.log(`[Scoring] Sample responses:`, responses.slice(0, 3));
-  
   const [config] = await db
     .select()
     .from(microAssessmentConfigs)
@@ -53,12 +50,6 @@ export async function calculateMicroAssessmentScores(
   if (!config) {
     throw new Error(`Micro assessment config ${configId} not found`);
   }
-  
-  console.log(`[Scoring] Config found:`, {
-    id: config.id,
-    evaluationModel: config.evaluationModel,
-    selectedFrameworks: config.selectedFrameworks,
-  });
 
   const questionMappings = await db
     .select()
@@ -86,11 +77,9 @@ export async function calculateMicroAssessmentScores(
   
   // Method 1: Explicit config flag in evaluation_model
   const evaluationModel = config.evaluationModel as { scoringMode?: string; frameworkId?: number } | null;
-  console.log(`[Scoring] evaluationModel:`, evaluationModel);
   
   if (evaluationModel?.scoringMode === 'style_preference') {
     isStylePreferenceAssessment = true;
-    console.log(`[Scoring] Detected style_preference assessment via explicit config flag`);
     
     // Fetch all framework dimensions if explicitly flagged
     const explicitFrameworkId = evaluationModel.frameworkId ?? frameworkId ?? 
@@ -162,10 +151,6 @@ export async function calculateMicroAssessmentScores(
 
   const dimensionMap = new Map(dimensions.map(d => [d.id, d]));
   const questionMap = new Map(questionMappings.map(q => [q.questionIndex, q]));
-  
-  console.log(`[Scoring] dimensionMap size=${dimensionMap.size}, questionMap size=${questionMap.size}`);
-  console.log(`[Scoring] isStylePreferenceAssessment=${isStylePreferenceAssessment}`);
-  console.log(`[Scoring] dimensions:`, dimensions.map(d => ({ id: d.id, name: d.name })));
 
   const dimensionAggregates: Map<number, { totalWeightedScore: number; totalWeight: number; count: number; name: string; minScore: number; maxScore: number }> = new Map();
 
@@ -178,7 +163,6 @@ export async function calculateMicroAssessmentScores(
 
   for (const response of responses) {
     const questionMapping = questionMap.get(response.questionIndex);
-    console.log(`[Scoring] Processing response: questionIndex=${response.questionIndex}, response="${response.response}", hasMapping=${!!questionMapping}`);
     
     let scoreValue: number | undefined;
     let selectedDimensionId: number | undefined;
@@ -186,7 +170,6 @@ export async function calculateMicroAssessmentScores(
     if (questionMapping) {
       if (questionMapping.responseOptions) {
         const options = questionMapping.responseOptions as { options: { value: number; label: string }[] };
-        console.log(`[Scoring] Question ${response.questionIndex} has ${options.options?.length || 0} options`);
         
         const selectedOption = options.options.find(
           opt => opt.label === response.response || opt.value === Number(response.response)
@@ -194,14 +177,10 @@ export async function calculateMicroAssessmentScores(
         
         if (selectedOption) {
           scoreValue = selectedOption.value;
-          console.log(`[Scoring] Matched option: label="${selectedOption.label}", value=${selectedOption.value}, scoreValue=${scoreValue}`);
           // For style preference assessments, the value IS the dimension ID
           if (isStylePreferenceAssessment && dimensionMap.has(scoreValue)) {
             selectedDimensionId = scoreValue;
-            console.log(`[Scoring] Style preference: selectedDimensionId=${selectedDimensionId}`);
           }
-        } else {
-          console.log(`[Scoring] No option matched for response="${response.response}"`);
         }
       } else if (response.rating !== undefined) {
         scoreValue = response.rating;
@@ -309,9 +288,6 @@ export async function calculateMicroAssessmentScores(
   const overallScore = dimensionScores.length > 0
     ? dimensionScores.reduce((sum, d) => sum + d.normalizedScore, 0) / dimensionScores.length
     : 0;
-
-  console.log(`[Scoring] Final result: processedResponses.length=${processedResponses.length}, dimensionScores.length=${dimensionScores.length}, overallScore=${Math.round(overallScore * 100) / 100}`);
-  console.log(`[Scoring] Sample processedResponses:`, processedResponses.slice(0, 3));
   
   return {
     dimensionScores,

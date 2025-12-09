@@ -685,6 +685,7 @@ router.post("/responses", requireAuth, async (req, res) => {
       assessmentId: z.number(),
       responses: z.array(z.object({
         questionId: z.number(),
+        questionIndex: z.number().optional(),
         response: z.string(),
         rating: z.number().optional(),
       })),
@@ -733,8 +734,8 @@ router.post("/responses", requireAuth, async (req, res) => {
         const scoringResponses = validatedData.responses.map((r, idx) => {
           // The questionId from frontend is either the actual ID or the index (for assessments without IDs)
           const mappedIndex = questionIdToIndex.get(r.questionId);
-          // Fallback to array position if mapping fails
-          const questionIndex = mappedIndex !== undefined ? mappedIndex : idx;
+          // Priority: mapped index from questionId, then explicit questionIndex from frontend, then array position
+          const questionIndex = mappedIndex !== undefined ? mappedIndex : (r.questionIndex !== undefined ? r.questionIndex : idx);
           
           console.log(`[Micro Assessment] Response ${idx}: questionId=${r.questionId} -> questionIndex=${questionIndex}, response="${r.response}", rating=${r.rating}`);
           

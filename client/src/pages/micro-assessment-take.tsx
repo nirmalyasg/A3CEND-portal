@@ -330,11 +330,14 @@ export default function MicroAssessmentTake() {
     
     // Ensure each response has the correct questionId from the questions array
     // Note: Use explicit undefined checks since questionId can be 0 (first question index)
+    // Also include questionIndex as a fallback for backend processing
     const validResponses = responses
       .map((r, index) => {
-        const questionId = questions[index]?.id !== undefined ? questions[index].id : r.questionId;
+        // Priority: question's real ID, then stored questionId, then index as fallback
+        const questionId = questions[index]?.id !== undefined ? questions[index].id : (r.questionId !== undefined ? r.questionId : index);
         return {
           questionId,
+          questionIndex: index,
           response: r.response,
           rating: r.rating,
         };
