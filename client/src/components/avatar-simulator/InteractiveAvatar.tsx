@@ -2447,12 +2447,58 @@ Please be conversational, helpful, and stay in character based on the provided c
           
         } catch (createError: any) {
           console.error("Error in createStartAvatar:", createError);
+          
+          // Extract detailed error info from HeyGen SDK
+          let errorMessage = createError.message || "Failed to start avatar session";
+          let errorDetails = "";
+          
+          // Check for response body with error details
+          if (createError.response) {
+            try {
+              const responseData = typeof createError.response === 'string' 
+                ? JSON.parse(createError.response) 
+                : createError.response;
+              if (responseData.message) errorMessage = responseData.message;
+              if (responseData.error) errorDetails = responseData.error;
+            } catch (e) {
+              console.log("Could not parse error response");
+            }
+          }
+          
+          // Check for responseText
+          if (createError.responseText) {
+            try {
+              const parsed = JSON.parse(createError.responseText);
+              if (parsed.message) errorMessage = parsed.message;
+            } catch (e) {}
+          }
+          
+          // Log all available error info
           console.log("createStartAvatar error details:", {
-            message: createError.message,
+            message: errorMessage,
+            details: errorDetails,
+            status: createError.status,
             response: createError.response,
             responseText: createError.responseText,
+            fullError: JSON.stringify(createError, Object.getOwnPropertyNames(createError)),
           });
-          throw createError;
+          
+          // Clear the stream timeout so it doesn't show a generic message
+          if (streamTimeoutRef.current) {
+            clearTimeout(streamTimeoutRef.current);
+            streamTimeoutRef.current = null;
+          }
+          
+          // Show the actual error to the user
+          const displayError = errorDetails 
+            ? `${errorMessage}: ${errorDetails}` 
+            : errorMessage;
+          setStreamConnectionError(displayError);
+          setUploadStatus(`Error: ${displayError}`);
+          setIsLoadingSession(false);
+          
+          // Don't rethrow - we've handled the error
+          return;
         }
       } else {
         console.log("Skipping createStartAvatar - using pre-warmed session");
