@@ -3644,19 +3644,36 @@ const saveStreamingSession = async (sessionData: {
 
     console.log("🔍 Ensuring tables exist");
 
-    // Begin transaction
-
     const sessionUuid = generateUniqueId("ss");
     console.log("🔍 Inserting or updating streaming session");
+    
+    // Use a local variable to avoid mutating the input parameter
+    let verifiedTranscriptId: string | null = null;
+    
+    // If transcriptId is provided, verify it exists in the transcripts table first
+    if (sessionData.transcriptId) {
+      console.log(`🔍 Checking if transcript ${sessionData.transcriptId} exists...`);
+      const transcriptCheck = await pool.query(
+        "SELECT id FROM transcripts WHERE id = $1",
+        [sessionData.transcriptId]
+      );
+      if (transcriptCheck.rows.length > 0) {
+        verifiedTranscriptId = sessionData.transcriptId;
+        console.log(`✅ Transcript ${sessionData.transcriptId} verified`);
+      } else {
+        console.log(`⚠️ Transcript ${sessionData.transcriptId} not found in database, will not link`);
+      }
+    }
+    
+    // Use COALESCE to preserve existing transcript_id if new value is null
     const query = `
         INSERT INTO streaming_sessions 
         (id, session_id, avatar_id, knowledge_id, start_time, end_time, transcript_id, user_id)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (session_id) DO UPDATE SET
         end_time = EXCLUDED.end_time,
-        transcript_id = EXCLUDED.transcript_id,
-        user_id = EXCLUDED.user_id
-        
+        transcript_id = COALESCE(EXCLUDED.transcript_id, streaming_sessions.transcript_id),
+        user_id = COALESCE(EXCLUDED.user_id, streaming_sessions.user_id)
         RETURNING id, session_id
       `;
 
@@ -3667,7 +3684,7 @@ const saveStreamingSession = async (sessionData: {
       sessionData.knowledgeId,
       sessionData.startTime || new Date().toISOString(),
       sessionData.endTime || new Date().toISOString(),
-      sessionData.transcriptId,
+      verifiedTranscriptId,
       sessionData.userId,
     ]);
 
@@ -3692,16 +3709,25 @@ const linkTranscriptToStreamingSession = async (
   console.log(
     `🔍 Linking transcript ${transcriptId} to streaming session ${streamingSessionId}`,
   );
-  // const client = await pool.connect();
   try {
     console.log("🔍 Getting database client");
     console.log("✅ Database client acquired");
+
+    // Verify transcript exists before linking
+    const transcriptCheck = await pool.query(
+      "SELECT id FROM transcripts WHERE id = $1",
+      [transcriptId]
+    );
+    if (transcriptCheck.rows.length === 0) {
+      console.log(`⚠️ Transcript ${transcriptId} not found, cannot link`);
+      return { success: false, error: "Transcript not found" };
+    }
 
     console.log("🔍 Updating streaming session with transcript ID");
     await pool.query(
       `UPDATE streaming_sessions 
          SET transcript_id = $1
-         WHERE id = $2`,
+         WHERE id = $2 OR session_id = $2`,
       [transcriptId, streamingSessionId],
     );
     console.log("✅ Transcript linked successfully");
@@ -3710,11 +3736,6 @@ const linkTranscriptToStreamingSession = async (
   } catch (error) {
     console.error("❌ Error linking transcript:", error);
     return { success: false, error: (error as Error).message };
-  } finally {
-    // if (client) {
-    //   client.release();
-    //   console.log("ℹ️ Database client released back to pool");
-    // }
   }
 };
 
