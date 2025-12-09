@@ -42,6 +42,11 @@ export async function calculateMicroAssessmentScores(
   configId: number,
   responses: ResponseData[]
 ): Promise<ScoringResult> {
+  console.log(`[MicroAssessmentScoring] Starting scoring for config ${configId} with ${responses.length} responses`);
+  if (responses.length > 0) {
+    console.log(`[MicroAssessmentScoring] First response sample:`, JSON.stringify(responses[0]));
+  }
+  
   const [config] = await db
     .select()
     .from(microAssessmentConfigs)
@@ -55,6 +60,8 @@ export async function calculateMicroAssessmentScores(
     .select()
     .from(microAssessmentQuestions)
     .where(eq(microAssessmentQuestions.configId, configId));
+    
+  console.log(`[MicroAssessmentScoring] Found ${questionMappings.length} question mappings for config ${configId}`);
 
   // Get dimension IDs from question mappings
   const mappedDimensionIds = [...new Set(questionMappings.map(q => q.dimensionId).filter(Boolean))] as number[];
@@ -164,16 +171,23 @@ export async function calculateMicroAssessmentScores(
   for (const response of responses) {
     const questionMapping = questionMap.get(response.questionIndex);
     
+    console.log(`[MicroAssessmentScoring] Processing response for questionIndex ${response.questionIndex}: response="${response.response}", hasMapping=${!!questionMapping}`);
+    
     let scoreValue: number | undefined;
     let selectedDimensionId: number | undefined;
     
     if (questionMapping) {
       if (questionMapping.responseOptions) {
-        const options = questionMapping.responseOptions as { options: { value: number; label: string }[] };
+        const options = questionMapping.responseOptions as { options: { value: number; label: string; description?: string }[] };
         
+        // Match by label, value, OR description (some assessments use description as the displayed option text)
         const selectedOption = options.options.find(
-          opt => opt.label === response.response || opt.value === Number(response.response)
+          opt => opt.label === response.response || 
+                 opt.value === Number(response.response) ||
+                 opt.description === response.response
         );
+        
+        console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: looking for "${response.response}" in options. Found: ${selectedOption ? `label=${selectedOption.label}, value=${selectedOption.value}` : 'NO MATCH'}`);
         
         if (selectedOption) {
           scoreValue = selectedOption.value;
@@ -181,6 +195,7 @@ export async function calculateMicroAssessmentScores(
           if (isStylePreferenceAssessment && dimensionMap.has(scoreValue)) {
             selectedDimensionId = scoreValue;
           }
+          console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: scoreValue=${scoreValue}, selectedDimensionId=${selectedDimensionId}`);
         }
       } else if (response.rating !== undefined) {
         scoreValue = response.rating;
