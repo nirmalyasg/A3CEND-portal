@@ -1699,9 +1699,18 @@ Please be conversational, helpful, and stay in character based on the provided c
           },
         });
 
+        // Create a promise that resolves when stream is ready
+        // This allows us to await the stream before starting voice chat
+        let resolveStreamReady: () => void;
+        let rejectStreamReady: (error: Error) => void;
+        const streamReadyPromise = new Promise<void>((resolve, reject) => {
+          resolveStreamReady = resolve;
+          rejectStreamReady = reject;
+        });
+
         // Add core event listeners before creating session
         avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
-          console.log("Stream is ready");
+          console.log("Stream is ready - STREAM_READY event received");
           if (streamTimeoutRef.current) {
             clearTimeout(streamTimeoutRef.current);
             streamTimeoutRef.current = null;
@@ -1709,6 +1718,7 @@ Please be conversational, helpful, and stay in character based on the provided c
           streamReadyRef.current = true;
           setStreamConnectionError(null);
           setStream(event.detail);
+          resolveStreamReady();
         });
 
         avatar.current.on(StreamingEvents.ERROR, (error) => {
@@ -1719,6 +1729,7 @@ Please be conversational, helpful, and stay in character based on the provided c
           }
           setStreamConnectionError(error.message || "Stream connection failed");
           setUploadStatus(`Error: ${error.message}`);
+          rejectStreamReady(new Error(error.message || "Stream connection failed"));
         });
         
         // Set stream timeout - 30 seconds for new session initialization
@@ -1728,8 +1739,12 @@ Please be conversational, helpful, and stay in character based on the provided c
             setStreamConnectionError("Stream connection timed out. Please try again.");
             setUploadStatus("Stream connection failed. Click to retry.");
             setIsLoadingSession(false);
+            rejectStreamReady(new Error("Stream connection timed out"));
           }
         }, 30000);
+        
+        // Store the promise for use after createStartAvatar
+        (avatar.current as any)._streamReadyPromise = streamReadyPromise;
       }
 
       // Reset state
@@ -2340,6 +2355,11 @@ Please be conversational, helpful, and stay in character based on the provided c
           if (res?.session_id) {
             startTrackedSession(res.session_id);
           }
+          // Wait for stream to be ready before proceeding
+          console.log("Waiting for STREAM_READY event...");
+          await (avatar.current as any)._streamReadyPromise;
+          console.log("Stream is ready, proceeding with voice chat setup");
+          
         } catch (createError: any) {
           console.error("Error in createStartAvatar:", createError);
           console.log("createStartAvatar error details:", {
@@ -2351,17 +2371,41 @@ Please be conversational, helpful, and stay in character based on the provided c
         }
       } else {
         console.log("Skipping createStartAvatar - using pre-warmed session");
+        // For pre-warmed session, wait for stream if not already ready
+        if (!streamReadyRef.current) {
+          console.log("Pre-warmed session: waiting for stream to be ready...");
+          await new Promise<void>((resolve, reject) => {
+            const checkInterval = setInterval(() => {
+              if (streamReadyRef.current) {
+                clearInterval(checkInterval);
+                resolve();
+              }
+            }, 100);
+            // Max wait 15 seconds for pre-warmed
+            setTimeout(() => {
+              clearInterval(checkInterval);
+              if (!streamReadyRef.current) {
+                reject(new Error("Pre-warmed stream not ready"));
+              }
+            }, 15000);
+          });
+        }
       }
 
       // Start speech recognition
       setupSpeechRecognition();
 
       // Start voice chat with explicit transport per SDK 2.0.13+
-      await avatar.current.startVoiceChat({
-        useSilencePrompt: false,
-        voiceChatTransport: VoiceChatTransport.WEBSOCKET,
-      });
-      setChatMode("voice_mode");
+      // Only proceed if stream is ready
+      if (streamReadyRef.current) {
+        await avatar.current.startVoiceChat({
+          useSilencePrompt: false,
+          voiceChatTransport: VoiceChatTransport.WEBSOCKET,
+        });
+        setChatMode("voice_mode");
+      } else {
+        console.warn("Stream not ready, skipping voice chat initialization");
+      }
 
       // Set up avatar speech capture from DOM as a backup method
       setupAvatarSpeechCapture();
