@@ -61,6 +61,38 @@ interface QuestionMapping {
   dimension?: Dimension | null;
 }
 
+interface DimensionScore {
+  dimensionId: number;
+  dimensionName: string;
+  rawScore: number;
+  normalizedScore: number;
+  interpretation: "low" | "medium" | "high";
+  questionsAnswered: number;
+}
+
+interface ExistingResult {
+  id: number;
+  dimensionScores: DimensionScore[] | null;
+  overallScore: number | null;
+  responseData: {
+    questionIndex: number;
+    response: string | number;
+    dimensionId?: number;
+    scoreValue?: number;
+  }[] | null;
+  completedAt: string | null;
+}
+
+interface ExistingAiOutput {
+  id: number;
+  analysisResult: any;
+  insightsSummary: string | null;
+  strengths: any;
+  growthAreas: any;
+  recommendations: any;
+  processingStatus: string;
+}
+
 interface MicroAssessment {
   assessment: {
     id: number;
@@ -87,6 +119,9 @@ interface MicroAssessment {
   }[];
   dimensions?: Dimension[];
   questionMappings?: QuestionMapping[];
+  existingResult?: ExistingResult | null;
+  existingAiOutput?: ExistingAiOutput | null;
+  isCompleted?: boolean;
 }
 
 interface ResponseData {
@@ -122,21 +157,44 @@ export default function MicroAssessmentTake() {
 
   const assessmentData = assessmentResponse?.data;
 
-  // Initialize responses when data loads
+  // Initialize responses when data loads - including existing responses for completed assessments
   useEffect(() => {
     if (assessmentData?.assessment?.questions && responses.length === 0) {
       const questions = assessmentData.assessment.questions;
-      const initialResponses = questions.map((question) => ({
-        questionId: question.id,
-        response: "",
-        rating: undefined,
-      }));
+      
+      // Check if there's existing response data from a completed assessment
+      const existingResponseData = assessmentData.existingResult?.responseData;
+      
+      let initialResponses: ResponseData[];
+      
+      if (existingResponseData && existingResponseData.length > 0) {
+        // Pre-fill with existing responses
+        initialResponses = questions.map((question, index) => {
+          const existingResponse = existingResponseData.find(r => r.questionIndex === index);
+          return {
+            questionId: question.id,
+            response: existingResponse ? String(existingResponse.response) : "",
+            rating: existingResponse?.scoreValue,
+          };
+        });
+        // Mark as completed if we have existing data
+        if (assessmentData.isCompleted) {
+          setIsCompleted(true);
+        }
+      } else {
+        // Initialize empty responses
+        initialResponses = questions.map((question) => ({
+          questionId: question.id,
+          response: "",
+          rating: undefined,
+        }));
+      }
       
       setResponses(initialResponses);
       
       // Initialize pagination
       const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
-      setCompletedPages(Array(totalPages).fill(false));
+      setCompletedPages(Array(totalPages).fill(assessmentData.isCompleted || false));
     }
   }, [assessmentData, responses.length]);
 
