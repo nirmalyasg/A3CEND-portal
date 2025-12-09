@@ -2400,11 +2400,26 @@ Please be conversational, helpful, and stay in character based on the provided c
     } catch (error: any) {
       console.error("Error starting avatar session:", error);
       console.log(`Error starting session: ${error.message}`);
-      setUploadStatus(
-        error.responseText
-          ? `Error: ${JSON.parse(error.responseText).message}`
-          : "Error starting session",
-      );
+      
+      // Parse HeyGen error response for user-friendly messages
+      let errorMessage = "Error starting session";
+      if (error.responseText) {
+        try {
+          const errorData = JSON.parse(error.responseText);
+          // Handle specific HeyGen error codes
+          if (errorData.code === 10008 || errorData.message?.includes("quota")) {
+            errorMessage = "Avatar service quota exhausted. Please contact your administrator or try again later.";
+          } else if (errorData.code === 10004 || errorData.message?.includes("Concurrent")) {
+            errorMessage = "Too many active sessions. Please wait a moment and try again.";
+          } else if (errorData.message) {
+            errorMessage = `Error: ${errorData.message}`;
+          }
+        } catch (e) {
+          errorMessage = "Error connecting to avatar service";
+        }
+      }
+      
+      setUploadStatus(errorMessage);
     } finally {
       setIsLoadingSession(false);
     }
