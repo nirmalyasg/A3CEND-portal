@@ -193,9 +193,27 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
         }
         
         // Only proceed if we have the assessment data and questions
-        if (assessmentData?.success && assessmentData?.data?.questions) {
-          const questions = assessmentData.data.questions;
-          console.log("Have questions, preparing to fill form with existing data");
+        if (assessmentData?.success && assessmentData?.data) {
+          // Extract questions using the same logic as elsewhere in this component
+          const questions = (() => {
+            const data = assessmentData.data;
+            // Handle SkillPulse questions (JSON object with nested questions array)
+            if (data.questions?.questions && Array.isArray(data.questions.questions)) {
+              return data.questions.questions;
+            }
+            // Handle regular assessment questions (direct array)
+            else if (Array.isArray(data.questions)) {
+              return data.questions;
+            }
+            return [];
+          })();
+          
+          if (questions.length === 0) {
+            console.warn("Cannot update form - no questions found in assessment data");
+            return;
+          }
+          
+          console.log("Have", questions.length, "questions, preparing to fill form with existing data");
           
           // Create responses array from scratch based on questions
           const formattedResponses = questions.map((question: Question) => {

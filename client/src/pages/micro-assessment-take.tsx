@@ -145,6 +145,8 @@ export default function MicroAssessmentTake() {
   
   // Use local state for responses - this persists across page changes
   const [responses, setResponses] = useState<ResponseData[]>([]);
+  // Track if we've loaded existing responses to prevent re-initialization issues
+  const [hasLoadedExistingResponses, setHasLoadedExistingResponses] = useState(false);
 
   // Fetch SkillPulse assessment data
   const { data: assessmentResponse, isLoading, error } = useQuery<{
@@ -159,44 +161,58 @@ export default function MicroAssessmentTake() {
 
   // Initialize responses when data loads - including existing responses for completed assessments
   useEffect(() => {
-    if (assessmentData?.assessment?.questions && responses.length === 0) {
-      const questions = assessmentData.assessment.questions;
+    if (!assessmentData?.assessment?.questions) return;
+    
+    const questions = assessmentData.assessment.questions;
+    const existingResponseData = assessmentData.existingResult?.responseData;
+    
+    // If we have existing responses from a completed assessment and haven't loaded them yet
+    if (existingResponseData && existingResponseData.length > 0 && !hasLoadedExistingResponses) {
+      console.log("[MicroAssessment] Loading existing responses:", existingResponseData.length);
       
-      // Check if there's existing response data from a completed assessment
-      const existingResponseData = assessmentData.existingResult?.responseData;
-      
-      let initialResponses: ResponseData[];
-      
-      if (existingResponseData && existingResponseData.length > 0) {
-        // Pre-fill with existing responses
-        initialResponses = questions.map((question, index) => {
-          const existingResponse = existingResponseData.find(r => r.questionIndex === index);
-          return {
-            questionId: question.id,
-            response: existingResponse ? String(existingResponse.response) : "",
-            rating: existingResponse?.scoreValue,
-          };
-        });
-        // Mark as completed if we have existing data
-        if (assessmentData.isCompleted) {
-          setIsCompleted(true);
+      // Pre-fill with existing responses
+      const initialResponses = questions.map((question, index) => {
+        const existingResponse = existingResponseData.find(r => r.questionIndex === index);
+        if (existingResponse) {
+          console.log(`[MicroAssessment] Found existing response for question ${index}:`, existingResponse.response);
         }
-      } else {
-        // Initialize empty responses
-        initialResponses = questions.map((question) => ({
+        return {
           questionId: question.id,
-          response: "",
-          rating: undefined,
-        }));
+          response: existingResponse ? String(existingResponse.response) : "",
+          rating: existingResponse?.scoreValue,
+        };
+      });
+      
+      setResponses(initialResponses);
+      setHasLoadedExistingResponses(true);
+      
+      // Mark as completed if we have existing data
+      if (assessmentData.isCompleted) {
+        setIsCompleted(true);
       }
+      
+      // Initialize pagination
+      const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
+      setCompletedPages(Array(totalPages).fill(true));
+    } 
+    // Only initialize empty responses if we haven't set any responses yet
+    else if (responses.length === 0 && !hasLoadedExistingResponses) {
+      console.log("[MicroAssessment] Initializing empty responses for", questions.length, "questions");
+      
+      // Initialize empty responses
+      const initialResponses = questions.map((question) => ({
+        questionId: question.id,
+        response: "",
+        rating: undefined,
+      }));
       
       setResponses(initialResponses);
       
       // Initialize pagination
       const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
-      setCompletedPages(Array(totalPages).fill(assessmentData.isCompleted || false));
+      setCompletedPages(Array(totalPages).fill(false));
     }
-  }, [assessmentData, responses.length]);
+  }, [assessmentData, hasLoadedExistingResponses, responses.length]);
 
   // Update a single response - defensive to handle uninitialized state
   const updateResponse = useCallback((index: number, response: string, rating?: number, questionId?: number) => {
