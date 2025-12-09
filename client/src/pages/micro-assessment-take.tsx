@@ -327,13 +327,17 @@ export default function MicroAssessmentTake() {
     const questions = assessmentData.assessment.questions;
     
     // Ensure each response has the correct questionId from the questions array
+    // Note: Use explicit undefined checks since questionId can be 0 (first question index)
     const validResponses = responses
-      .map((r, index) => ({
-        questionId: questions[index]?.id || r.questionId,
-        response: r.response,
-        rating: r.rating,
-      }))
-      .filter(r => r.response?.trim() && r.questionId);
+      .map((r, index) => {
+        const questionId = questions[index]?.id !== undefined ? questions[index].id : r.questionId;
+        return {
+          questionId,
+          response: r.response,
+          rating: r.rating,
+        };
+      })
+      .filter(r => r.response?.trim() && r.questionId !== undefined && r.questionId !== null);
     
     submitMutation.mutate({
       assessmentId: assessmentData.assessment.id,

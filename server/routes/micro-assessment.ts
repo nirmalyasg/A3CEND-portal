@@ -631,10 +631,29 @@ router.get("/take/:id", requireAuth, async (req, res) => {
       }
     }
 
+    // Normalize question structure - some assessments use 'text' instead of 'question'
+    // and may not have 'id' fields
+    const rawQuestions = assessment.questions as any[] || [];
+    const normalizedQuestions = rawQuestions.map((q: any, index: number) => ({
+      id: q.id ?? index, // Use index as fallback ID if not present
+      question: q.question ?? q.text ?? '', // Support both 'question' and 'text' fields
+      type: q.type || 'text',
+      options: q.options || [],
+      points: q.points,
+      category: q.category,
+      styleMapping: q.styleMapping,
+    }));
+    
+    // Create a copy of the assessment with normalized questions
+    const normalizedAssessment = {
+      ...assessment,
+      questions: normalizedQuestions,
+    };
+
     res.json({ 
       success: true, 
       data: {
-        assessment,
+        assessment: normalizedAssessment,
         config,
         frameworks: config?.selectedFrameworks 
           ? frameworks.filter(f => config.selectedFrameworks.includes(f.id))
@@ -699,14 +718,26 @@ router.post("/responses", requireAuth, async (req, res) => {
       try {
         // Get the questions from assessment to map question IDs to indices
         const questions = assessment.questions as any[] || [];
-        const questionIdToIndex = new Map(questions.map((q, idx) => [q.id, idx]));
         
-        // Transform responses for scoring service - use proper question index, not question ID
+        // Build a map from question ID to index
+        // For questions with explicit IDs, use those; otherwise the ID is the index itself
+        const questionIdToIndex = new Map<number, number>();
+        questions.forEach((q, idx) => {
+          const qId = q.id ?? idx; // If no id, the frontend uses index as id
+          questionIdToIndex.set(qId, idx);
+        });
+        
+        console.log(`[Micro Assessment] Processing ${validatedData.responses.length} responses for config ${config.id}`);
+        
+        // Transform responses for scoring service - use proper question index
         const scoringResponses = validatedData.responses.map((r, idx) => {
-          // First try to get index from question ID mapping
+          // The questionId from frontend is either the actual ID or the index (for assessments without IDs)
           const mappedIndex = questionIdToIndex.get(r.questionId);
           // Fallback to array position if mapping fails
           const questionIndex = mappedIndex !== undefined ? mappedIndex : idx;
+          
+          console.log(`[Micro Assessment] Response ${idx}: questionId=${r.questionId} -> questionIndex=${questionIndex}, response="${r.response}", rating=${r.rating}`);
+          
           return {
             questionIndex,
             response: r.response,
