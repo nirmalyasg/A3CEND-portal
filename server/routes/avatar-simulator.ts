@@ -487,12 +487,14 @@ avatarSimulator.post("/session/heartbeat", async (req, res) => {
 });
 
 // End session (graceful end or forced termination)
+// Uses atomic transaction to ensure database update and queue notification happen together
 avatarSimulator.post("/session/end", async (req, res) => {
   const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY;
   
   try {
     const { sessionId, heygenSessionId, reason } = req.body;
     
+    // First, find the session to get the database ID and HeyGen session ID
     let session;
     if (sessionId) {
       session = await storage.getHeygenSession(Number(sessionId));
@@ -504,7 +506,7 @@ avatarSimulator.post("/session/end", async (req, res) => {
       return res.status(404).json({ success: false, error: "Session not found" });
     }
     
-    // End the session in HeyGen if we have their session ID
+    // End the session in HeyGen if we have their session ID (external API call - do before atomic transaction)
     if (session.heygenSessionId && HEYGEN_API_KEY) {
       try {
         await fetch("https://api.heygen.com/v1/streaming.stop", {
@@ -520,13 +522,18 @@ avatarSimulator.post("/session/end", async (req, res) => {
       }
     }
     
-    // Update our database
-    const endedSession = await storage.endHeygenSession(session.id, reason || "user_ended");
+    // Use atomic transaction to end session and check queue in one operation
+    const result = await storage.endHeygenSessionAtomic(session.id, reason || "user_ended");
     
+    if (!result.success) {
+      if (result.error === "SESSION_NOT_FOUND") {
+        return res.status(404).json({ success: false, error: "Session not found in database" });
+      }
+      throw new Error(result.error || "Failed to end session");
+    }
+    
+    const endedSession = result.session!;
     console.log(`[HeyGen Session] Ended session ${session.id}, reason: ${reason || "user_ended"}`);
-    
-    // Check if anyone is waiting in queue and notify
-    const nextInQueue = await storage.getNextInHeygenQueue();
     
     res.json({
       success: true,
@@ -536,7 +543,7 @@ avatarSimulator.post("/session/end", async (req, res) => {
         endReason: endedSession.endReason,
         actualDurationSec: endedSession.actualDurationSec,
       },
-      queueNotified: !!nextInQueue,
+      queueNotified: !!result.nextInQueue,
     });
   } catch (error: any) {
     console.error("Error ending session:", error);

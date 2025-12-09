@@ -1426,6 +1426,12 @@ export interface IStorage {
   getActiveHeygenSessionsCount(): Promise<number>;
   updateHeygenSession(id: number, data: Partial<HeygenSession>): Promise<HeygenSession>;
   endHeygenSession(id: number, reason: string): Promise<HeygenSession>;
+  endHeygenSessionAtomic(id: number, reason: string): Promise<{
+    success: boolean;
+    session?: HeygenSession;
+    nextInQueue?: HeygenQueue;
+    error?: string;
+  }>;
   getExpiredHeygenSessions(): Promise<HeygenSession[]>;
   cleanupStaleHeygenSessions(): Promise<number>;
   
@@ -17267,6 +17273,81 @@ Format your response as a structured JSON with the following fields:
       .where(eq(heygenSessions.id, id))
       .returning();
     return updated;
+  }
+
+  // Atomic session end with transaction to ensure atomicity of database update and queue notification
+  async endHeygenSessionAtomic(id: number, reason: string): Promise<{
+    success: boolean;
+    session?: HeygenSession;
+    nextInQueue?: HeygenQueue;
+    error?: string;
+  }> {
+    console.log(`[Storage] Ending HeyGen session ${id} atomically with reason: ${reason}`);
+    
+    try {
+      return await db.transaction(async (tx) => {
+        // Lock and fetch the session to end
+        const [session] = await tx
+          .select()
+          .from(heygenSessions)
+          .where(eq(heygenSessions.id, id))
+          .for("update");
+        
+        if (!session) {
+          return { success: false, error: "SESSION_NOT_FOUND" };
+        }
+        
+        let resultSession = session;
+        
+        // Only update if session is still active
+        if (session.status === "active") {
+          // Calculate actual duration
+          const actualDuration = session.startedAt 
+            ? Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 1000)
+            : 0;
+          
+          // End the session
+          const [updatedSession] = await tx
+            .update(heygenSessions)
+            .set({
+              status: "ended",
+              endedAt: new Date(),
+              endReason: reason as any,
+              actualDurationSec: actualDuration,
+              updatedAt: new Date(),
+            })
+            .where(eq(heygenSessions.id, id))
+            .returning();
+          
+          resultSession = updatedSession;
+          console.log(`[Storage] Session ${id} ended with reason: ${reason}`);
+        } else {
+          console.log(`[Storage] Session ${id} is already ${session.status}, skipping update`);
+        }
+        
+        // Always check queue for next user (regardless of whether session was already ended)
+        // This ensures queue notifications work correctly for cleanup calls
+        console.log(`[Storage] Checking queue for next user`);
+        
+        const [nextInQueue] = await tx
+          .select()
+          .from(heygenQueue)
+          .where(eq(heygenQueue.status, "queued"))
+          .orderBy(desc(heygenQueue.priority), heygenQueue.queuedAt)
+          .limit(1);
+        
+        if (nextInQueue) {
+          console.log(`[Storage] Next user in queue: ${nextInQueue.userId} (queue entry ${nextInQueue.id})`);
+        } else {
+          console.log(`[Storage] No users waiting in queue`);
+        }
+        
+        return { success: true, session: resultSession, nextInQueue };
+      });
+    } catch (error: any) {
+      console.error(`[Storage] Error ending HeyGen session atomically:`, error);
+      return { success: false, error: error.message };
+    }
   }
 
   async getExpiredHeygenSessions(): Promise<HeygenSession[]> {
