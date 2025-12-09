@@ -85,6 +85,9 @@ export default function InteractiveAvatar({
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
   const [trackedSessionId, setTrackedSessionId] = useState<number | null>(null);
   const [sessionExpiryWarning, setSessionExpiryWarning] = useState(false);
+  const [streamConnectionError, setStreamConnectionError] = useState<string | null>(null);
+  const streamTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const streamReadyRef = useRef<boolean>(false);
 
   const { user } = useAuth();
   const avatarSession = useAvatarSession();
@@ -338,6 +341,13 @@ export default function InteractiveAvatar({
       setSessionStatus("ended");
       setIsSessionEnding(true);
       console.log("Starting endSession...");
+      
+      // Reset stream readiness state for future sessions
+      streamReadyRef.current = false;
+      if (streamTimeoutRef.current) {
+        clearTimeout(streamTimeoutRef.current);
+        streamTimeoutRef.current = null;
+      }
       
       // End tracked session with backend
       await endTrackedSession("user_ended");
@@ -1535,6 +1545,10 @@ export default function InteractiveAvatar({
         return;
       }
       console.log("Starting session initialization...");
+      
+      // Reset stream readiness ref at the start of each session
+      streamReadyRef.current = false;
+      
       setIsLoadingSession(true);
       setUploadStatus("Clearing any existing sessions...");
 
@@ -1593,6 +1607,7 @@ Please be conversational, helpful, and stay in character based on the provided c
         
         // Set the stream if available
         if (preWarmedSession.stream) {
+          streamReadyRef.current = true;
           setStream(preWarmedSession.stream);
         }
         
@@ -1610,14 +1625,35 @@ Please be conversational, helpful, and stay in character based on the provided c
         
         // Add event listeners for the pre-warmed avatar
         avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
-          setStream(event.detail);
           console.log("Stream is ready (pre-warmed)");
+          if (streamTimeoutRef.current) {
+            clearTimeout(streamTimeoutRef.current);
+            streamTimeoutRef.current = null;
+          }
+          streamReadyRef.current = true;
+          setStreamConnectionError(null);
+          setStream(event.detail);
         });
 
         avatar.current.on(StreamingEvents.ERROR, (error) => {
           console.log(`Stream error: ${error.message}`);
+          if (streamTimeoutRef.current) {
+            clearTimeout(streamTimeoutRef.current);
+            streamTimeoutRef.current = null;
+          }
+          setStreamConnectionError(error.message || "Stream connection failed");
           setUploadStatus(`Error: ${error.message}`);
         });
+        
+        // Set stream timeout for pre-warmed session - 15 seconds
+        streamTimeoutRef.current = setTimeout(() => {
+          if (!streamReadyRef.current) {
+            console.error("Stream timeout: Pre-warmed stream failed to connect within 15 seconds");
+            setStreamConnectionError("Stream connection timed out. Please try again.");
+            setUploadStatus("Stream connection failed. Click to retry.");
+            setIsLoadingSession(false);
+          }
+        }, 15000);
         
         // Continue to set up the rest of the session (event handlers, voice chat, etc.)
         // The code below will handle this
@@ -1644,14 +1680,35 @@ Please be conversational, helpful, and stay in character based on the provided c
 
         // Add core event listeners before creating session
         avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
-          setStream(event.detail);
           console.log("Stream is ready");
+          if (streamTimeoutRef.current) {
+            clearTimeout(streamTimeoutRef.current);
+            streamTimeoutRef.current = null;
+          }
+          streamReadyRef.current = true;
+          setStreamConnectionError(null);
+          setStream(event.detail);
         });
 
         avatar.current.on(StreamingEvents.ERROR, (error) => {
           console.log(`Stream error: ${error.message}`);
+          if (streamTimeoutRef.current) {
+            clearTimeout(streamTimeoutRef.current);
+            streamTimeoutRef.current = null;
+          }
+          setStreamConnectionError(error.message || "Stream connection failed");
           setUploadStatus(`Error: ${error.message}`);
         });
+        
+        // Set stream timeout - 20 seconds for new session initialization
+        streamTimeoutRef.current = setTimeout(() => {
+          if (!streamReadyRef.current) {
+            console.error("Stream timeout: Failed to connect within 20 seconds");
+            setStreamConnectionError("Stream connection timed out. Please try again.");
+            setUploadStatus("Stream connection failed. Click to retry.");
+            setIsLoadingSession(false);
+          }
+        }, 20000);
       }
 
       // Reset state
@@ -2170,8 +2227,9 @@ Please be conversational, helpful, and stay in character based on the provided c
       });
 
       avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
+        console.log("Stream is ready (duplicate handler)");
+        streamReadyRef.current = true;
         setStream(event.detail);
-        console.log("Stream is ready");
         // Set up button functionality after stream is ready
         setTimeout(setupButtonFunctionality, 1000);
       });
@@ -2603,8 +2661,31 @@ Please be conversational, helpful, and stay in character based on the provided c
     // Update ref when transcript changes
     transcriptRef.current = transcript;
   }, [transcript]);
+  
+  // Cleanup stream timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (streamTimeoutRef.current) {
+        clearTimeout(streamTimeoutRef.current);
+        streamTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
-  const isShowingLoadingOverlay = !stream && (isLoadingSession || sessionInitialized) && sessionStatus !== "ended";
+  const isShowingLoadingOverlay = !stream && (isLoadingSession || sessionInitialized) && sessionStatus !== "ended" && !streamConnectionError;
+  
+  // Function to retry session initialization
+  const handleRetrySession = async () => {
+    setStreamConnectionError(null);
+    initializationRef.current = false;
+    setSessionInitialized(false);
+    streamReadyRef.current = false;
+    if (streamTimeoutRef.current) {
+      clearTimeout(streamTimeoutRef.current);
+      streamTimeoutRef.current = null;
+    }
+    await startSession();
+  };
   
   console.log("selectedAvatar", selectedAvatar);
   return (
@@ -2622,6 +2703,35 @@ Please be conversational, helpful, and stay in character based on the provided c
                   window.location.href = "/avatar/practice";
                 }}
               />
+              {streamConnectionError && !stream && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+                  <div className="text-center max-w-md px-6">
+                    <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-red-500/20 flex items-center justify-center">
+                      <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-bold text-white mb-2">Connection Failed</h2>
+                    <p className="text-slate-400 mb-6">{streamConnectionError}</p>
+                    <div className="flex flex-col gap-3">
+                      <Button
+                        onClick={handleRetrySession}
+                        className="bg-[#04aac4] hover:bg-[#04aac4]/80 text-white px-6 py-2 rounded-lg"
+                        data-testid="button-retry-session"
+                      >
+                        Try Again
+                      </Button>
+                      <button
+                        onClick={() => window.location.href = "/avatar/practice"}
+                        className="text-sm text-slate-500 hover:text-slate-300 transition-colors underline"
+                        data-testid="button-return-practice"
+                      >
+                        Return to practice selection
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               {stream ? (
                 <div className="h-full w-full relative bg-white">
                   <video
