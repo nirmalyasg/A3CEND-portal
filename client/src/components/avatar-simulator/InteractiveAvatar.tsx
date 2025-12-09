@@ -1634,28 +1634,40 @@ Please be conversational, helpful, and stay in character based on the provided c
           console.log("Pre-warmed session not usable (avatar mismatch or not ready), falling back to normal initialization");
         }
 
+        console.log("=== FETCHING ACCESS TOKEN ===");
         const token = await fetchAccessToken();
         if (!token) {
           console.error("No token received from fetchAccessToken");
           setUploadStatus("Error: Failed to get access token");
           throw new Error("Failed to get access token");
         }
-        console.log("Access token received successfully");
+        console.log("=== ACCESS TOKEN RECEIVED ===");
+        console.log("Token length:", token.length);
+        console.log("Token preview:", token.substring(0, 20) + "...");
 
-        console.log(`Starting session with token length: ${token.length}`);
+        console.log("=== INITIALIZING STREAMING AVATAR SDK ===");
 
         // Initialize avatar with the access token (SDK 2.0+ format)
-        avatar.current = new StreamingAvatar({
-          token: token,
-        });
+        try {
+          avatar.current = new StreamingAvatar({
+            token: token,
+          });
+          console.log("=== SDK INITIALIZED SUCCESSFULLY ===");
+        } catch (sdkError: any) {
+          console.error("=== SDK INITIALIZATION FAILED ===", sdkError);
+          setUploadStatus(`SDK Error: ${sdkError.message}`);
+          throw sdkError;
+        }
 
         // Add core event listeners before creating session
         avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
+          console.log("=== STREAM_READY EVENT ===");
           setStream(event.detail);
           console.log("Stream is ready");
         });
 
         avatar.current.on(StreamingEvents.ERROR, (error) => {
+          console.error("=== STREAM ERROR EVENT ===", error);
           console.log(`Stream error: ${error.message}`);
           setUploadStatus(`Error: ${error.message}`);
         });
@@ -2231,6 +2243,10 @@ Please be conversational, helpful, and stay in character based on the provided c
 
         try {
           console.log("=== CREATING AVATAR SESSION ===");
+          console.log("avatar.current exists:", !!avatar.current);
+          console.log("avatar.current type:", typeof avatar.current);
+          console.log("createStartAvatar method exists:", typeof avatar.current?.createStartAvatar);
+          
           // Session timeout configuration per HeyGen best practices:
           // - Using default activity_idle_timeout (120 seconds)
           // - disableIdleTimeout is deprecated and should remain false
@@ -2258,12 +2274,17 @@ Please be conversational, helpful, and stay in character based on the provided c
           }
           
           console.log("Final avatar params:", JSON.stringify(avatarParams, null, 2));
-          console.log("Calling createStartAvatar now...");
+          console.log("=== CALLING createStartAvatar NOW ===");
+          setUploadStatus("Connecting to avatar service...");
           
           const createAvatarPromise = avatar.current.createStartAvatar(avatarParams);
+          console.log("createStartAvatar promise created");
 
           const timeoutPromise = new Promise((_, reject) => {
-            setTimeout(() => reject(new Error("Avatar session creation timed out after 45 seconds. Please try again.")), 45000);
+            setTimeout(() => {
+              console.error("=== TIMEOUT: createStartAvatar took too long (45s) ===");
+              reject(new Error("Avatar session creation timed out after 45 seconds. Please try again."));
+            }, 45000);
           });
 
           console.log("Waiting for createStartAvatar response (45s timeout)...");
