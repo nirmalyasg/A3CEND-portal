@@ -2323,12 +2323,10 @@ Please be conversational, helpful, and stay in character based on the provided c
       // Start avatar session with default fallbacks (skip if using pre-warmed session)
       if (!usingPreWarmedSession) {
         const defaultAvatarId = "Monica_greeting_public";
-        const defaultKnowledgeId = "default";
 
         console.log("Creating avatar session with params:", {
           quality: AvatarQuality.Low,
           avatarName: avatarId || defaultAvatarId,
-          knowledgeId: knowledgeId || defaultKnowledgeId,
           hasKnowledgeBase: !!knowledgeBase,
           language: language,
         });
@@ -2340,11 +2338,12 @@ Please be conversational, helpful, and stay in character based on the provided c
           // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
           // - Session will auto-close after 300s of no user activity
           // - version:'v2' required for v2 API features
+          // NOTE: Do NOT pass knowledgeId when using inline knowledgeBase content
+          // HeyGen expects either a valid HeyGen knowledge base ID or none at all
           console.log("DEBUG: About to call createStartAvatar...");
           const res = await avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
-            knowledgeId: knowledgeId || defaultKnowledgeId,
             knowledgeBase: knowledgeBase,
             voice: {
               rate: 1.0,
@@ -2376,7 +2375,7 @@ Please be conversational, helpful, and stay in character based on the provided c
           // Log session details for debugging
           console.log("Session started with:", {
             avatarId: avatarId || defaultAvatarId,
-            knowledgeId: knowledgeId || defaultKnowledgeId,
+            hasKnowledgeBase: !!knowledgeBase,
             sessionId: sessionIdRef.current,
           });
           setData(res);
