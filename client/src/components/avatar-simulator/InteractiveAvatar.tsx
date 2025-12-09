@@ -2332,24 +2332,30 @@ Please be conversational, helpful, and stay in character based on the provided c
         });
 
         try {
-          // Session timeout configuration per HeyGen best practices:
-          // - Using activityIdleTimeout (300 seconds = 5 min) per SDK 2.0.16+
-          // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
-          // - Session will auto-close after 300s of no user activity
-          // NOTE: Do NOT pass knowledgeId when using inline knowledgeBase content
-          // HeyGen expects either a valid HeyGen knowledge base ID or none at all
-          console.log("DEBUG: About to call createStartAvatar...");
-          const res = await avatar.current.createStartAvatar({
+          // Session timeout configuration per HeyGen best practices
+          // NOTE: Using minimal config to diagnose 400 errors
+          console.log("DEBUG: About to call createStartAvatar with avatarId:", avatarId || defaultAvatarId);
+          
+          // Build request object - only include optional params if they have valid values
+          const avatarRequest: any = {
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
-            knowledgeBase: knowledgeBase || undefined,
-            voice: {
-              rate: 1.0,
-              emotion: VoiceEmotion.FRIENDLY,
-            },
-            language: language,
-            activityIdleTimeout: 300,
-          });
+          };
+          
+          // Only add knowledgeBase if it has content
+          if (knowledgeBase && knowledgeBase.trim().length > 0) {
+            avatarRequest.knowledgeBase = knowledgeBase;
+            console.log("DEBUG: Adding knowledgeBase, length:", knowledgeBase.length);
+          }
+          
+          // Add language if specified
+          if (language) {
+            avatarRequest.language = language;
+          }
+          
+          console.log("DEBUG: Final request params:", JSON.stringify(avatarRequest, null, 2));
+          
+          const res = await avatar.current.createStartAvatar(avatarRequest);
 
           console.log("DEBUG: createStartAvatar completed successfully!");
           console.log("createStartAvatar response:", res);
