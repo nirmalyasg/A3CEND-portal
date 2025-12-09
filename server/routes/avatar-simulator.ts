@@ -273,39 +273,53 @@ avatarSimulator.post("/keep-alive", async (req, res) => {
 // HeyGen Session Management Endpoints (with 6-minute limit enforcement)
 // ===================================================================
 
+import { heygenSessionManager } from "../services/heygen-session-manager";
+
 const HEYGEN_SESSION_DURATION_SEC = 360; // 6 minutes
 const HEYGEN_MAX_CONCURRENT_SESSIONS = 100; // Paid account limit
+
+// Start the session manager background service
+heygenSessionManager.start();
 
 // Check if sessions are available (before requesting token)
 avatarSimulator.get("/session/availability", async (req, res) => {
   try {
     const userId = req.user?.id;
-    
-    // Check current active session count
-    const activeCount = await storage.getActiveHeygenSessionsCount();
-    const isAvailable = activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS;
-    
-    // Check if user already has an active session
-    let userActiveSession = null;
-    if (userId) {
-      userActiveSession = await storage.getUserActiveHeygenSession(userId);
-    }
-    
-    // Get queue info
-    const queueLength = await storage.getHeygenQueueLength();
+    const availability = await heygenSessionManager.checkAvailability(userId);
     
     res.json({
       success: true,
-      available: isAvailable && !userActiveSession,
-      activeSessionCount: activeCount,
-      maxConcurrentSessions: HEYGEN_MAX_CONCURRENT_SESSIONS,
-      queueLength,
-      userHasActiveSession: !!userActiveSession,
-      userActiveSessionId: userActiveSession?.id || null,
-      estimatedWaitMinutes: isAvailable ? 0 : Math.ceil(queueLength * 2), // ~2 min avg session
+      ...availability,
     });
   } catch (error: any) {
     console.error("Error checking session availability:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Request a session slot (check capacity first, queue if at limit)
+avatarSimulator.post("/session/request", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, error: "Authentication required" });
+    }
+    
+    const { scenarioId, avatarId, mode } = req.body;
+    
+    const result = await heygenSessionManager.requestSession({
+      userId,
+      scenarioId: scenarioId ? Number(scenarioId) : null,
+      avatarId,
+      mode,
+    });
+    
+    res.json({
+      success: true,
+      ...result,
+    });
+  } catch (error: any) {
+    console.error("Error requesting session:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -623,50 +637,46 @@ avatarSimulator.post("/session/queue/join", async (req, res) => {
   }
 });
 
-// Check queue position
+// Check queue position (uses session manager for proper ready detection)
 avatarSimulator.get("/session/queue/position", async (req, res) => {
   try {
     const userId = req.user?.id;
-    const { queueId } = req.query;
-    
-    let entry;
-    if (queueId) {
-      entry = await storage.getHeygenQueueEntry(Number(queueId));
-    } else if (userId) {
-      entry = await storage.getUserHeygenQueueEntry(userId);
-    }
-    
-    if (!entry) {
+    if (!userId) {
       return res.json({ success: true, inQueue: false });
     }
     
-    if (entry.status !== "queued") {
-      return res.json({
-        success: true,
-        inQueue: false,
-        status: entry.status,
-        assignedSessionId: entry.assignedSessionId,
-      });
-    }
-    
-    const position = await storage.getHeygenQueuePosition(entry.id);
+    const queueStatus = await heygenSessionManager.getQueueStatus(userId);
     const activeCount = await storage.getActiveHeygenSessionsCount();
-    const isReady = activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS && position === 1;
     
     res.json({
       success: true,
-      inQueue: true,
-      queueEntry: {
-        id: entry.id,
-        position,
-        queuedAt: entry.queuedAt,
-        estimatedWaitMinutes: Math.ceil(position * 2),
-      },
-      isReady,
+      ...queueStatus,
       activeSessionCount: activeCount,
+      maxConcurrentSessions: HEYGEN_MAX_CONCURRENT_SESSIONS,
     });
   } catch (error: any) {
     console.error("Error checking queue position:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Consume queue slot when ready to start session
+avatarSimulator.post("/session/queue/consume", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, error: "Authentication required" });
+    }
+    
+    const consumed = await heygenSessionManager.consumeQueueSlot(userId);
+    
+    res.json({
+      success: true,
+      consumed,
+      message: consumed ? "Slot consumed, proceed to create session" : "No ready slot to consume",
+    });
+  } catch (error: any) {
+    console.error("Error consuming queue slot:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
