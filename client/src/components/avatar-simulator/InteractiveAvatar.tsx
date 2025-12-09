@@ -1590,8 +1590,10 @@ Please be conversational, helpful, and stay in character based on the provided c
       const preWarmedSession = avatarSession?.consumePreWarmedSession(expectedKnowledgeBase);
       let usingPreWarmedSession = false;
       
-      if (preWarmedSession && preWarmedSession.isReady && preWarmedSession.avatarId === avatarId) {
+      // CRITICAL: Only use pre-warmed session if it has a valid stream
+      if (preWarmedSession && preWarmedSession.isReady && preWarmedSession.avatarId === avatarId && preWarmedSession.stream) {
         console.log("Using pre-warmed session! Skipping token fetch and session creation.");
+        console.log("Pre-warmed session has valid stream:", !!preWarmedSession.stream);
         setUploadStatus("Using pre-warmed session...");
         usingPreWarmedSession = true;
         
@@ -1631,7 +1633,10 @@ Please be conversational, helpful, and stay in character based on the provided c
       } else {
         // Fall back to normal session initialization
         if (preWarmedSession) {
-          console.log("Pre-warmed session not usable (avatar mismatch or not ready), falling back to normal initialization");
+          console.log("Pre-warmed session not usable, falling back to normal initialization");
+          console.log("  - isReady:", preWarmedSession.isReady);
+          console.log("  - avatarId match:", preWarmedSession.avatarId === avatarId);
+          console.log("  - has stream:", !!preWarmedSession.stream);
         }
 
         console.log("=== FETCHING ACCESS TOKEN ===");

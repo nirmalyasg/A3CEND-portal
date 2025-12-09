@@ -374,6 +374,13 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       const resolvedStream = await streamPromise;
       console.log("[AvatarSession] Stream resolved:", resolvedStream ? "MediaStream received" : "null (timeout)");
 
+      // CRITICAL FIX: If stream is null, treat it as a failure and retry
+      const finalStream = resolvedStream || streamReady;
+      if (!finalStream) {
+        console.error("[AvatarSession] Stream initialization failed - no stream received within timeout");
+        throw new Error("Stream initialization timeout - no video stream received");
+      }
+
       updateWarmingState({ progress: 100, status: "Ready!" });
 
       if (globalSessionState.previousSession) {
@@ -385,7 +392,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         token,
         avatar,
         sessionData,
-        stream: resolvedStream || streamReady,
+        stream: finalStream,
         avatarId: config.avatarId,
         knowledgeId: config.knowledgeId,
         knowledgeBase: config.knowledgeBase,
@@ -402,10 +409,16 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       
       const isConcurrentLimitError = error?.responseText?.includes("10004") || 
                                       error?.message?.includes("Concurrent limit");
+      const isStreamTimeoutError = error?.message?.includes("Stream initialization timeout");
+      const isRetryableError = isConcurrentLimitError || isStreamTimeoutError;
       
-      if (isConcurrentLimitError && retryCount < MAX_RETRIES) {
-        console.log(`Concurrent limit hit, retrying in ${RETRY_DELAY}ms (attempt ${retryCount + 1}/${MAX_RETRIES})...`);
-        updateWarmingState({ status: "Server busy, retrying..." });
+      if (isRetryableError && retryCount < MAX_RETRIES) {
+        const errorType = isStreamTimeoutError ? "Stream timeout" : "Concurrent limit hit";
+        console.log(`${errorType}, retrying in ${RETRY_DELAY}ms (attempt ${retryCount + 1}/${MAX_RETRIES})...`);
+        updateWarmingState({ 
+          status: isStreamTimeoutError ? "Connection slow, retrying..." : "Server busy, retrying...",
+          progress: 30
+        });
         
         if (createdAvatar) {
           try {
@@ -426,8 +439,11 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         return proceedWithWarming(config, retryCount + 1);
       }
       
-      // Show friendlier message for the user
-      updateWarmingState({ status: "Will connect on start" });
+      // After max retries, show specific error message
+      const errorMessage = isStreamTimeoutError 
+        ? "Connection timed out. Click Start to try again."
+        : "Will connect on start";
+      updateWarmingState({ status: errorMessage, progress: 0 });
       globalSessionState.preWarmedSession = null;
     } finally {
       if (createdAvatar && !globalSessionState.preWarmedSession) {

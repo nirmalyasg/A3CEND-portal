@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Sparkles, MessageCircle, Mic, CheckCircle, Clock, Users } from "lucide-react";
+import { Loader2, Sparkles, MessageCircle, Mic, CheckCircle, Clock, Users, AlertCircle, RefreshCw } from "lucide-react";
 
 interface LoadingStage {
   id: string;
@@ -67,6 +67,11 @@ export default function AvatarLoadingOverlay({
   const [progress, setProgress] = useState(0);
 
   const isQueued = queueInfo?.isQueued && !queueInfo?.isReady;
+  
+  // Detect error states from status message (case-insensitive)
+  const statusLower = status?.toLowerCase() || "";
+  const isErrorState = statusLower.includes("timed out") || statusLower.includes("failed") || statusLower.includes("error");
+  const isRetrying = statusLower.includes("retrying");
 
   useEffect(() => {
     if (!isLoading) {
@@ -286,10 +291,22 @@ export default function AvatarLoadingOverlay({
                   transition={{ delay: 0.5 }}
                   className="space-y-3"
                 >
-                  <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>This may take up to 30 seconds</span>
-                  </div>
+                  {isErrorState ? (
+                    <div className="flex items-center justify-center gap-2 text-amber-400 text-sm">
+                      <AlertCircle className="w-4 h-4" />
+                      <span>{status}</span>
+                    </div>
+                  ) : isRetrying ? (
+                    <div className="flex items-center justify-center gap-2 text-[#04aac4] text-sm">
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>{status}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>This may take up to 30 seconds</span>
+                    </div>
+                  )}
                   
                   {onCancel && (
                     <button
