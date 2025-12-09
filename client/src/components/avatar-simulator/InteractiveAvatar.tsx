@@ -1689,12 +1689,13 @@ Please be conversational, helpful, and stay in character based on the provided c
         console.log(`Starting session with token length: ${token.length}`);
 
         // Initialize avatar with the access token (SDK 2.0+ format)
-        // config.videoContainerId links to the video element for stream attachment
+        // Note: We DON'T use videoContainerId because the video element doesn't exist 
+        // until stream is set. Instead, we manually attach the stream via srcObject 
+        // in the useEffect when STREAM_READY fires.
         avatar.current = new StreamingAvatar({
           token: token,
           config: {
             enableLog: true,
-            videoContainerId: "avatarVideo",
           },
         });
 
@@ -2320,6 +2321,7 @@ Please be conversational, helpful, and stay in character based on the provided c
             language: language,
             activityIdleTimeout: 300,
             version: 'v2',
+            voiceChatTransport: VoiceChatTransport.WEBSOCKET,
           });
 
           console.log("createStartAvatar response:", res);

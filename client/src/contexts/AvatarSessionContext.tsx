@@ -203,7 +203,6 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         token: token,
         config: {
           enableLog: false,
-          videoContainerId: "avatarVideo",
         },
       });
 
@@ -256,6 +255,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         language: config.language || "en",
         activityIdleTimeout: 300,
         version: 'v2',
+        voiceChatTransport: VoiceChatTransport.WEBSOCKET,
       });
 
       if (!globalSessionState.warmingRef.current) {
