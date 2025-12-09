@@ -697,12 +697,22 @@ router.post("/responses", requireAuth, async (req, res) => {
     
     if (config) {
       try {
-        // Transform responses for scoring service (questionId maps to questionIndex)
-        const scoringResponses = validatedData.responses.map(r => ({
-          questionIndex: r.questionId,
-          response: r.response,
-          rating: r.rating,
-        }));
+        // Get the questions from assessment to map question IDs to indices
+        const questions = assessment.questions as any[] || [];
+        const questionIdToIndex = new Map(questions.map((q, idx) => [q.id, idx]));
+        
+        // Transform responses for scoring service - use proper question index, not question ID
+        const scoringResponses = validatedData.responses.map((r, idx) => {
+          // First try to get index from question ID mapping
+          const mappedIndex = questionIdToIndex.get(r.questionId);
+          // Fallback to array position if mapping fails
+          const questionIndex = mappedIndex !== undefined ? mappedIndex : idx;
+          return {
+            questionIndex,
+            response: r.response,
+            rating: r.rating,
+          };
+        });
         
         scoringResult = await calculateMicroAssessmentScores(config.id, scoringResponses);
         

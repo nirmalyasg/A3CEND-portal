@@ -85,11 +85,11 @@ interface ExistingResult {
 
 interface ExistingAiOutput {
   id: number;
-  analysisResult: any;
+  analysisResult: string | object | null;
   insightsSummary: string | null;
-  strengths: any;
-  growthAreas: any;
-  recommendations: any;
+  strengths: string[] | null;
+  growthAreas: string[] | null;
+  recommendations: string[] | null;
   processingStatus: string;
 }
 
@@ -508,6 +508,19 @@ export default function MicroAssessmentTake() {
                           <li key={i} className="text-gray-600">{r}</li>
                         ))}
                       </ul>
+                    </div>
+                  )}
+                  
+                  {/* Fallback: Show raw analysis result if no structured data */}
+                  {existingAiOutput.analysisResult && 
+                   !existingAiOutput.insightsSummary && 
+                   (!existingAiOutput.strengths || !Array.isArray(existingAiOutput.strengths) || existingAiOutput.strengths.length === 0) && (
+                    <div className="prose prose-sm max-w-none">
+                      <div className="whitespace-pre-wrap text-gray-700">
+                        {typeof existingAiOutput.analysisResult === 'string' 
+                          ? existingAiOutput.analysisResult.replace(/\\n/g, '\n').replace(/^"|"$/g, '')
+                          : JSON.stringify(existingAiOutput.analysisResult, null, 2)}
+                      </div>
                     </div>
                   )}
                 </CardContent>
