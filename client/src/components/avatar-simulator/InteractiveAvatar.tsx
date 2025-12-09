@@ -2259,7 +2259,7 @@ Please be conversational, helpful, and stay in character based on the provided c
             knowledgeBase: knowledgeBase,
             voice: {
               rate: 1.0,
-              emotion: VoiceEmotion.NEUTRAL,
+              emotion: VoiceEmotion.FRIENDLY,
             },
             language: language,
             disableIdleTimeout: false,

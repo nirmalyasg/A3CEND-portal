@@ -347,7 +347,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         knowledgeBase: config.knowledgeBase || "",
         voice: {
           rate: 1.0,
-          emotion: VoiceEmotion.NEUTRAL,
+          emotion: VoiceEmotion.FRIENDLY,
         },
         language: config.language || "en",
         disableIdleTimeout: false,
