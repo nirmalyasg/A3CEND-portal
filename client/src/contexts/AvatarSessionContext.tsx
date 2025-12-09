@@ -55,7 +55,7 @@ interface AvatarSessionContextType {
   consumePreWarmedSession: (expectedKnowledgeBase?: string) => PreWarmedSession | null;
   cancelWarming: () => void;
   preWarmToken: () => Promise<void>;
-  cancelQueue: () => void;
+  cancelQueue: () => Promise<void>;
 }
 
 const TOKEN_CACHE_DURATION = 10 * 60 * 1000;
@@ -232,6 +232,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         updateQueueState({
           position: data.position,
           estimatedWaitMinutes: data.estimatedWaitMinutes,
+          queueEntryId: data.queueEntryId || globalSessionState.queueState.queueEntryId,
         });
         updateWarmingState({
           status: `Waiting in queue - Position ${data.position}`,
@@ -506,10 +507,32 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
     }
   }, []);
 
-  const cancelQueue = useCallback(() => {
-    resetQueueState();
-    updateWarmingState({ isWarming: false, progress: 0, status: "" });
-    console.log("Queue cancelled");
+  const cancelQueue = useCallback(async () => {
+    try {
+      const queueEntryId = globalSessionState.queueState.queueEntryId;
+      const response = await fetch("/api/avatar/session/queue/leave", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(queueEntryId ? { queueId: queueEntryId } : {}),
+      });
+
+      if (!response.ok) {
+        console.error("Failed to leave queue: HTTP", response.status);
+        return;
+      }
+
+      const data = await response.json();
+      if (!data.success) {
+        console.error("Failed to leave queue:", data.error);
+        return;
+      }
+
+      resetQueueState();
+      updateWarmingState({ isWarming: false, progress: 0, status: "" });
+      console.log("Queue cancelled successfully");
+    } catch (error) {
+      console.error("Error leaving queue:", error);
+    }
   }, []);
 
   const consumePreWarmedSession = useCallback((expectedKnowledgeBase?: string) => {

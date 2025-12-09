@@ -13,7 +13,7 @@ interface QueueStatus {
 
 interface QueueStatusBannerProps {
   onReady?: () => void;
-  onCancel?: () => void;
+  onCancel?: () => void | Promise<void>;
   autoRefreshInterval?: number;
 }
 

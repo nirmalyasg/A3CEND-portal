@@ -52,7 +52,7 @@ interface AvatarLoadingOverlayProps {
   isLoading: boolean;
   status?: string;
   avatarName?: string;
-  onCancel?: () => void;
+  onCancel?: () => void | Promise<void>;
   queueInfo?: QueueInfo;
 }
 

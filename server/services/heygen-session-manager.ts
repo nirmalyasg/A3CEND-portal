@@ -383,6 +383,7 @@ class HeygenSessionManager {
     status: string | null;
     isReady: boolean;
     estimatedWaitMinutes: number;
+    queueEntryId: number | null;
   }> {
     const entry = await storage.getUserHeygenQueueEntry(userId);
     
@@ -405,6 +406,7 @@ class HeygenSessionManager {
           status: "ready",
           isReady: true,
           estimatedWaitMinutes: 0,
+          queueEntryId: readyEntry[0].id,
         };
       }
       
@@ -414,6 +416,7 @@ class HeygenSessionManager {
         status: null,
         isReady: false,
         estimatedWaitMinutes: 0,
+        queueEntryId: null,
       };
     }
     
@@ -425,6 +428,7 @@ class HeygenSessionManager {
       status: entry.status,
       isReady: entry.status === "ready",
       estimatedWaitMinutes: Math.ceil(position * 2),
+      queueEntryId: entry.id,
     };
   }
 
