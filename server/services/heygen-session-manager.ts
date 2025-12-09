@@ -223,6 +223,31 @@ class HeygenSessionManager {
       idleTimeoutSec: IDLE_TIMEOUT_SEC,
     };
   }
+
+  async checkAvailability(userId?: number | null): Promise<{
+    available: boolean;
+    activeCount: number;
+    maxSessions: number;
+    userHasActiveSession: boolean;
+  }> {
+    const activeSessions = await db
+      .select()
+      .from(heygenSessions)
+      .where(eq(heygenSessions.status, "active"));
+    
+    const activeCount = activeSessions.length;
+    const available = activeCount < MAX_CONCURRENT_SESSIONS;
+    const userHasActiveSession = userId 
+      ? activeSessions.some(s => s.userId === userId) 
+      : false;
+    
+    return {
+      available,
+      activeCount,
+      maxSessions: MAX_CONCURRENT_SESSIONS,
+      userHasActiveSession,
+    };
+  }
 }
 
 export const heygenSessionManager = new HeygenSessionManager();
