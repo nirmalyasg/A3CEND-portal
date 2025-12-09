@@ -1689,8 +1689,13 @@ Please be conversational, helpful, and stay in character based on the provided c
         console.log(`Starting session with token length: ${token.length}`);
 
         // Initialize avatar with the access token (SDK 2.0+ format)
+        // config.videoContainerId links to the video element for stream attachment
         avatar.current = new StreamingAvatar({
           token: token,
+          config: {
+            enableLog: true,
+            videoContainerId: "avatarVideo",
+          },
         });
 
         // Add core event listeners before creating session
@@ -1715,15 +1720,15 @@ Please be conversational, helpful, and stay in character based on the provided c
           setUploadStatus(`Error: ${error.message}`);
         });
         
-        // Set stream timeout - 20 seconds for new session initialization
+        // Set stream timeout - 30 seconds for new session initialization
         streamTimeoutRef.current = setTimeout(() => {
           if (!streamReadyRef.current) {
-            console.error("Stream timeout: Failed to connect within 20 seconds");
+            console.error("Stream timeout: Failed to connect within 30 seconds");
             setStreamConnectionError("Stream connection timed out. Please try again.");
             setUploadStatus("Stream connection failed. Click to retry.");
             setIsLoadingSession(false);
           }
-        }, 20000);
+        }, 30000);
       }
 
       // Reset state
