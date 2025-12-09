@@ -243,6 +243,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       // - Using activityIdleTimeout (300 seconds = 5 min) per SDK 2.0.16+
       // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
       // - Valid range: 30-3600 seconds
+      // - version:'v2' required for v2 API features
       const sessionData = await avatar.createStartAvatar({
         quality: AvatarQuality.Low,
         avatarName: config.avatarId,
@@ -254,6 +255,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         },
         language: config.language || "en",
         activityIdleTimeout: 300,
+        version: 'v2',
       });
 
       if (!globalSessionState.warmingRef.current) {

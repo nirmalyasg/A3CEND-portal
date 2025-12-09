@@ -2302,6 +2302,7 @@ Please be conversational, helpful, and stay in character based on the provided c
           // - Using activityIdleTimeout (300 seconds = 5 min) per SDK 2.0.16+
           // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
           // - Session will auto-close after 300s of no user activity
+          // - version:'v2' required for v2 API features
           const res = await avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
@@ -2313,6 +2314,7 @@ Please be conversational, helpful, and stay in character based on the provided c
             },
             language: language,
             activityIdleTimeout: 300,
+            version: 'v2',
           });
 
           console.log("createStartAvatar response:", res);
