@@ -2230,6 +2230,13 @@ Please be conversational, helpful, and stay in character based on the provided c
         console.log(
           "Using custom knowledge base with context, description and instructions",
         );
+        
+        // HeyGen may have limits on knowledgeBase length - truncate if too long
+        const MAX_KNOWLEDGE_BASE_LENGTH = 2000;
+        if (knowledgeBase.length > MAX_KNOWLEDGE_BASE_LENGTH) {
+          console.log(`Truncating knowledgeBase from ${knowledgeBase.length} to ${MAX_KNOWLEDGE_BASE_LENGTH} chars`);
+          knowledgeBase = knowledgeBase.substring(0, MAX_KNOWLEDGE_BASE_LENGTH) + "...";
+        }
       } else {
         console.log("No context, description or instructions provided");
       }
@@ -2320,11 +2327,45 @@ Please be conversational, helpful, and stay in character based on the provided c
           }
         } catch (createError: any) {
           console.error("Error in createStartAvatar:", createError);
-          console.log("createStartAvatar error details:", {
+          // Extract detailed error info from HeyGen SDK error
+          let errorDetails: any = {
             message: createError.message,
-            response: createError.response,
-            responseText: createError.responseText,
-          });
+            name: createError.name,
+          };
+          
+          // Try to extract response body for more details
+          if (createError.response) {
+            try {
+              if (typeof createError.response === 'string') {
+                errorDetails.responseBody = createError.response;
+              } else if (createError.response.body) {
+                errorDetails.responseBody = createError.response.body;
+              }
+            } catch (e) {
+              console.log("Could not parse response body");
+            }
+          }
+          
+          // Check if error has responseText (HeyGen SDK format)
+          if (createError.responseText) {
+            try {
+              errorDetails.parsedResponse = JSON.parse(createError.responseText);
+            } catch (e) {
+              errorDetails.rawResponseText = createError.responseText;
+            }
+          }
+          
+          // Log all available error properties
+          console.log("createStartAvatar error details:", errorDetails);
+          console.log("Full error object keys:", Object.keys(createError));
+          
+          // Try to get the actual HeyGen error message
+          for (const key of Object.keys(createError)) {
+            if (key !== 'message' && key !== 'stack') {
+              console.log(`Error.${key}:`, createError[key]);
+            }
+          }
+          
           throw createError;
         }
       } else {
