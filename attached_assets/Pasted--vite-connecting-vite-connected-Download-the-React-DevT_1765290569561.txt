@@ -1,0 +1,475 @@
+ [vite] connecting...
+ [vite] connected.
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ Fetching /api/user
+ Successfully fetched JSON from /api/user
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/session-analysis Object
+ Object
+ /avatar/session-analysis Object
+ Object
+ data Object
+ session data Object data Object
+ data Object
+ session data Object data Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ Warning: Each child in a list should have a unique "key" prop.
+
+Check the render method of `TranscriptViewer`. See https://reactjs.org/link/warning-keys for more information.
+    at div
+    at TranscriptViewer (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/ai-session-analysis/transcript-viewer.tsx:21:36)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at AnalyticsDashboard (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/ai-session-analysis/analytics-dashboard.tsx:28:38)
+    at div
+    at div
+    at div
+    at main
+    at div
+    at div
+    at div
+    at ModernDashboardLayout (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/layout/modern-dashboard-layout.tsx:979:3)
+    at SessionAnalysisPage (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/pages/avatar-simulator/session-analysis/session-analysis-page.tsx:46:26)
+    at ProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at RenderedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:5374:26)
+    at Routes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:6104:3)
+    at AppRoutes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=Ss_suyXAZefkerUA6Fcg3:565:103)
+    at Suspense
+    at AuthProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/hooks/use-auth.tsx:27:32)
+    at ErrorBoundary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=Ss_suyXAZefkerUA6Fcg3:3627:5)
+    at Router (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:6047:13)
+    at BrowserRouter (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:8214:3)
+    at QueryClientProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=8ca53dbb:2805:3)
+    at ThemeProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/theme-provider.tsx:25:3)
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=8ca53dbb:38:15)
+    at TooltipProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=8ca53dbb:63:5)
+    at App
+printWarning @ react_jsx-dev-runtime.js?v=8ca53dbb:64
+ Warning: Each child in a list should have a unique "key" prop.
+
+Check the render method of `CoachingTab`. See https://reactjs.org/link/warning-keys for more information.
+    at div
+    at CoachingTab (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/ai-session-analysis/coaching-tab.tsx:19:31)
+    at div
+    at https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-CPFL7ZFD.js?v=8ca53dbb:41:13
+    at Presence (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-AZCBCMZO.js?v=8ca53dbb:24:11)
+    at https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=8ca53dbb:175:13
+    at _c5 (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/ui/tabs.tsx:68:12)
+    at div
+    at https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-CPFL7ZFD.js?v=8ca53dbb:41:13
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=8ca53dbb:38:15)
+    at https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=8ca53dbb:53:7
+    at div
+    at div
+    at div
+    at div
+    at AnalyticsDashboard (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/ai-session-analysis/analytics-dashboard.tsx:28:38)
+    at div
+    at div
+    at div
+    at main
+    at div
+    at div
+    at div
+    at ModernDashboardLayout (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/layout/modern-dashboard-layout.tsx:979:3)
+    at SessionAnalysisPage (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/pages/avatar-simulator/session-analysis/session-analysis-page.tsx:46:26)
+    at ProtectedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at RenderedRoute (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:5374:26)
+    at Routes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:6104:3)
+    at AppRoutes (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=Ss_suyXAZefkerUA6Fcg3:565:103)
+    at Suspense
+    at AuthProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/hooks/use-auth.tsx:27:32)
+    at ErrorBoundary (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/App.tsx?v=Ss_suyXAZefkerUA6Fcg3:3627:5)
+    at Router (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:6047:13)
+    at BrowserRouter (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/react-router-dom.js?v=8ca53dbb:8214:3)
+    at QueryClientProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=8ca53dbb:2805:3)
+    at ThemeProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/src/components/theme-provider.tsx:25:3)
+    at Provider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-LSQNWB54.js?v=8ca53dbb:38:15)
+    at TooltipProvider (https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=8ca53dbb:63:5)
+    at App
+printWarning @ react_jsx-dev-runtime.js?v=8ca53dbb:64
+ /avatar/session-analysis Object
+ Secondary sidebar item clicked: AI Practice to: /avatar/practice
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ Object
+ /avatar/practice Object
+ Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/avatar-select Object
+ Object
+ /avatar/practice/avatar-select Object
+ Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/avatar-select Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/avatar-select Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Object
+ Pre-warming cancelled
+ /avatar/practice/pre-session Object
+ Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ Pre-warming avatar session for: Alessandra_Black_Suit_public
+ Fetching new access token...
+ user modern dashboard Array(5)
+ user Object Array(5)
+ user modern dashboard Array(5)
+ user Object Array(5)
+ currentSection Object false undefined false
+ currentSection Object false undefined false
+ /avatar/practice/pre-session Object
+ user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1083 /avatar/practice/pre-session Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+AvatarSessionContext.tsx:422 Pre-warming cancelled
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:1089 Object
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:1089 Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+page.tsx:106 Auto-starting session with: Object
+InteractiveAvatar.tsx:2761 Component unmounting - performing silent cleanup
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+APIError: API request failed with status 401
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+InteractiveAvatar.tsx:1548 Starting session initialization...
+InteractiveAvatar.tsx:1558 Ending any existing HeyGen sessions...
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+page.tsx:106 Auto-starting session with: Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+InteractiveAvatar.tsx:2951 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+InteractiveAvatar.tsx:2951 selectedAvatar Object
+InteractiveAvatar.tsx:2951 selectedAvatar Object
+page.tsx:77 Error fetching transcript ID: SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+fetchTranscriptId @ page.tsx:77
+InteractiveAvatar.tsx:1567 Existing sessions ended: Object
+InteractiveAvatar.tsx:2951 selectedAvatar Object
+InteractiveAvatar.tsx:2951 selectedAvatar Object
+InteractiveAvatar.tsx:173 Tab hidden - session may timeout if inactive too long
+InteractiveAvatar.tsx:1687 Access token received successfully
+InteractiveAvatar.tsx:1689 Starting session with token length: 132
+InteractiveAvatar.tsx:1829 Session started at: 2025-12-09T14:28:45.089Z
+InteractiveAvatar.tsx:2347 Using context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.
+InteractiveAvatar.tsx:2350 Using instructions: You are the Cautious manager in this scenario titled 'Learning New Skills Quickly'. Act consistently with this role. Begin by responding naturally to the manager based on this context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.
+InteractiveAvatar.tsx:2353 Using description: Practice demonstrating adaptability and growth mindset
+InteractiveAvatar.tsx:2372 Using custom knowledge base with context, description and instructions
+InteractiveAvatar.tsx:2383 Creating avatar session with params: Object
+InteractiveAvatar.tsx:2393 DEBUG: About to call createStartAvatar with avatarId: Alessandra_Black_Suit_public
+InteractiveAvatar.tsx:2404 DEBUG: Adding knowledgeBase, length: 852
+InteractiveAvatar.tsx:2412 DEBUG: Final request params: {
+  "quality": "low",
+  "avatarName": "Alessandra_Black_Suit_public",
+  "knowledgeBase": "Context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.\n  Description: Practice demonstrating adaptability and growth mindset\n  Instructions: You are the Cautious manager in this scenario titled 'Learning New Skills Quickly'. Act consistently with this role. Begin by responding naturally to the manager based on this context: Your role is expanding to include responsibilities you have limited experience with, and you need to convince your manager you can handle the transition.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.\n  Role: Cautious manager.\n  Persona: null\n  Tone: null\n\n  Please be conversational, helpful, and stay in character based on the provided context.",
+  "language": "en"
+}
+InteractiveAvatar.tsx:2951 selectedAvatar Object
+InteractiveAvatar.tsx:2951 selectedAvatar Object
+InteractiveAvatar.tsx:175 Tab visible - resuming activity tracking
+InteractiveAvatar.tsx:1714 Stream is ready - STREAM_READY event received
+InteractiveAvatar.tsx:1715 STREAM_READY event: CustomEvent {isTrusted: false, detail: MediaStream, type: 'stream_ready', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:1720 avatar.mediaStream exists: true
+InteractiveAvatar.tsx:1726 ✅ Using avatar.mediaStream (SDK recommended approach)
+InteractiveAvatar.tsx:1748 Stream video tracks: 1 [{…}]
+InteractiveAvatar.tsx:1749 Stream audio tracks: 1 [{…}]
+InteractiveAvatar.tsx:2338 Stream is ready (duplicate handler)
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2854 Track 0 (captions/) set to showing
+InteractiveAvatar.tsx:2417 DEBUG: createStartAvatar completed successfully!
+InteractiveAvatar.tsx:2418 createStartAvatar response: {session_id: '5ef1ff35-d50b-11f0-8195-a6e3c2a63ab8', sdp: null, access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3N…1ZX19._-_cuSHRG01lDZZUphxHSCZ6CdoHdytxhLQ8AQMvWj0', livekit_agent_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3N…1ZX19.ZfiqjGHE8ZZH0uabx4GND9bnOaidP_0uSKWtYTeTGd4', url: 'wss://heygen-feapbkvq.livekit.cloud', …}
+InteractiveAvatar.tsx:2419 DEBUG: Immediately checking mediaStream: MediaStream {id: '6f40bfbb-518a-4f74-a9ab-6f433b034746', active: true, onaddtrack: null, onremovetrack: null, onactive: null, …}
+InteractiveAvatar.tsx:2424 DEBUG: Stream available immediately after createStartAvatar!
+InteractiveAvatar.tsx:2435 Session started with: {avatarId: 'Alessandra_Black_Suit_public', hasKnowledgeBase: true, sessionId: '5ef1ff35-d50b-11f0-8195-a6e3c2a63ab8'}
+InteractiveAvatar.tsx:2451 Waiting for STREAM_READY event (with fallback)...
+InteractiveAvatar.tsx:2503 Stream check complete, streamReadyRef: true
+InteractiveAvatar.tsx:1086 Speech recognition started
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:156 Started keep-alive heartbeat
+InteractiveAvatar.tsx:2854 Track 0 (captions/) set to showing
+AvatarSessionContext.tsx:221 Pre-warm: Stream is ready
+InteractiveAvatar.tsx:2804 Video playing with full volume
+InteractiveAvatar.tsx:1490 Audio analysis for speech activity detection started
+InteractiveAvatar.tsx:1491 Audio context state running
+InteractiveAvatar.tsx:219 Failed to start tracked session: {"success":false,"error":"User already has an active session","existingSessionId":10}
+startTrackedSession @ InteractiveAvatar.tsx:219
+await in startTrackedSession
+startSession @ InteractiveAvatar.tsx:2445
+InteractiveAvatar.tsx:1411 Button functionality setup complete
+AvatarSessionContext.tsx:262 Warming cancelled after createStartAvatar
+InteractiveAvatar.tsx:1411 Button functionality setup complete
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1294 Set up focused mutation observer for avatar speech on video container
+InteractiveAvatar.tsx:1305 Set up additional mutation observer on document body
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Hello! How can I help you today?"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Hello! How can I help you today?"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1149 DOM element found speech: Avatar7:59:07 PMHello! How can I help you today?
+InteractiveAvatar.tsx:959 Updated transcript entry - Avatar: "Avatar7:59:07 PMHello! How can I help you today?"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:959 Updated transcript entry - Avatar: "Avatar7:59:07 PMHello! How can I help you today?"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2158 User started talking (event triggered)
+InteractiveAvatar.tsx:2159 User has started interaction: CustomEvent {isTrusted: false, detail: {…}, type: 'user_start', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1149 DOM element found speech: ● User speaking
+InteractiveAvatar.tsx:1149 DOM element found speech: Listening to you...
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "● User speaking"
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Listening to you..."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "● User speaking"
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Listening to you..."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2460 STREAM_READY timeout - checking mediaStream directly...
+InteractiveAvatar.tsx:2463 Fallback: Found mediaStream directly on SDK instance
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - User: "hi there"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1149 DOM element found speech: You7:59:09 PMhi there
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "You7:59:09 PMhi there"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "You7:59:09 PMhi there"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2183 User stopped talking (event triggered)
+InteractiveAvatar.tsx:2184 User has stopped interaction: CustomEvent {isTrusted: false, detail: {…}, type: 'user_stop', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2228 User talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'user_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2238 User talking message: Hi there.
+InteractiveAvatar.tsx:2256 User end message: CustomEvent {isTrusted: false, detail: {…}, type: 'user_end_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2089 Avatar talking message: Hello
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2089 Avatar talking message: How
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2089 Avatar talking message: can
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2089 Avatar talking message: help
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2089 Avatar talking message: you
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2089 Avatar talking message: today
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2079 Avatar talking message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_talking_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2109 Avatar end message: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_end_message', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2139 Adding complete avatar sentence from end message: Hello How can help you today
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Hello How can help you today"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Hello How can help you today"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1149 DOM element found speech: Avatar7:59:10 PMHello How can help you today
+InteractiveAvatar.tsx:959 Updated transcript entry - Avatar: "Avatar7:59:10 PMHello How can help you today"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:959 Updated transcript entry - Avatar: "Avatar7:59:10 PMHello How can help you today"
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2909 Adding complete user sentence from effect: Hi there.
+InteractiveAvatar.tsx:959 Updated transcript entry - User: "Hi there."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:959 Updated transcript entry - User: "Hi there."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1149 DOM text change found speech: Hi there.
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Hi there."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Hi there."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1974 Avatar started talking (event triggered)
+InteractiveAvatar.tsx:1975 Avatar has started talking: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_start_talking', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1149 DOM element found speech: ● Avatar speaking
+InteractiveAvatar.tsx:1149 DOM element found speech: Avatar speaking...
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "● Avatar speaking"
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Avatar speaking..."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "● Avatar speaking"
+InteractiveAvatar.tsx:991 Added to transcript - Avatar: "Avatar speaking..."
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1464 Audio analysis: Speech activity detected
+InteractiveAvatar.tsx:2037 Avatar stopped talking (event triggered)
+InteractiveAvatar.tsx:2038 Avatar has stopped talking: CustomEvent {isTrusted: false, detail: {…}, type: 'avatar_stop_talking', target: EventTarget, currentTarget: EventTarget, …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:2951 selectedAvatar {id: 'Alessandra_Black_Suit_public', name: 'Aisha', look: 'in Black Suit', ethnicity: 'Indian', gender: 'female', …}
+InteractiveAvatar.tsx:1478 Audio analysis: Speech activity ended
