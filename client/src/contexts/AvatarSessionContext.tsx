@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useRef, useCallback, useEffect } from "react";
+import { createContext, useContext, useState, useCallback, useEffect } from "react";
 import StreamingAvatar, {
   AvatarQuality,
   StreamingEvents,
@@ -36,63 +36,39 @@ interface WarmingState {
   status: string;
 }
 
-interface QueueState {
-  isQueued: boolean;
-  position: number | null;
-  estimatedWaitMinutes: number;
-  isReady: boolean;
-  queueEntryId: number | null;
-}
-
 interface AvatarSessionContextType {
   preWarmedSession: PreWarmedSession | null;
   isWarming: boolean;
   warmingProgress: number;
   warmingStatus: string;
-  queueState: QueueState;
   startWarming: (config: PreWarmConfig) => Promise<void>;
   restartWarming: (config: PreWarmConfig) => Promise<void>;
   consumePreWarmedSession: (expectedKnowledgeBase?: string) => PreWarmedSession | null;
   cancelWarming: () => void;
   preWarmToken: () => Promise<void>;
-  cancelQueue: () => Promise<void>;
 }
 
 const TOKEN_CACHE_DURATION = 10 * 60 * 1000;
 const SESSION_MAX_AGE = 15 * 60 * 1000;
-
-const defaultQueueState: QueueState = {
-  isQueued: false,
-  position: null,
-  estimatedWaitMinutes: 0,
-  isReady: false,
-  queueEntryId: null,
-};
 
 const globalSessionState: {
   preWarmedSession: PreWarmedSession | null;
   previousSession: PreWarmedSession | null;
   cachedToken: CachedToken | null;
   warmingState: WarmingState;
-  queueState: QueueState;
   warmingRef: { current: boolean };
   avatarRef: { current: StreamingAvatar | null };
   listeners: Set<() => void>;
   tokenFetchPromise: Promise<string | null> | null;
-  queuePollingInterval: NodeJS.Timeout | null;
-  pendingWarmConfig: PreWarmConfig | null;
 } = {
   preWarmedSession: null,
   previousSession: null,
   cachedToken: null,
   warmingState: { isWarming: false, progress: 0, status: "" },
-  queueState: { ...defaultQueueState },
   warmingRef: { current: false },
   avatarRef: { current: null },
   listeners: new Set(),
   tokenFetchPromise: null,
-  queuePollingInterval: null,
-  pendingWarmConfig: null,
 };
 
 function notifyListeners() {
@@ -167,93 +143,6 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
   const updateWarmingState = (updates: Partial<WarmingState>) => {
     globalSessionState.warmingState = { ...globalSessionState.warmingState, ...updates };
     notifyListeners();
-  };
-
-  const updateQueueState = (updates: Partial<QueueState>) => {
-    globalSessionState.queueState = { ...globalSessionState.queueState, ...updates };
-    notifyListeners();
-  };
-
-  const resetQueueState = () => {
-    if (globalSessionState.queuePollingInterval) {
-      clearInterval(globalSessionState.queuePollingInterval);
-      globalSessionState.queuePollingInterval = null;
-    }
-    globalSessionState.queueState = { ...defaultQueueState };
-    globalSessionState.pendingWarmConfig = null;
-    notifyListeners();
-  };
-
-  const pollQueuePosition = async () => {
-    try {
-      const response = await fetch("/api/avatar/session/queue/position", {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-      });
-
-      if (!response.ok) {
-        console.error("Failed to poll queue position");
-        return;
-      }
-
-      const data = await response.json();
-      
-      if (data.isReady) {
-        console.log("Queue slot is ready! Consuming and starting session...");
-        updateQueueState({ isReady: true, position: 0, estimatedWaitMinutes: 0 });
-        
-        const config = globalSessionState.pendingWarmConfig;
-        
-        const consumeResponse = await fetch("/api/avatar/session/queue/consume", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-        });
-
-        if (consumeResponse.ok) {
-          const consumeData = await consumeResponse.json();
-          if (consumeData.success) {
-            if (globalSessionState.queuePollingInterval) {
-              clearInterval(globalSessionState.queuePollingInterval);
-              globalSessionState.queuePollingInterval = null;
-            }
-            globalSessionState.queueState = { ...defaultQueueState };
-            globalSessionState.pendingWarmConfig = null;
-            notifyListeners();
-            
-            if (config) {
-              console.log("Proceeding with warming after queue slot consumed");
-              globalSessionState.warmingRef.current = true;
-              updateWarmingState({ isWarming: true, progress: 20, status: "Slot available, connecting..." });
-              await proceedWithWarming(config);
-            }
-          }
-        }
-      } else if (data.inQueue) {
-        updateQueueState({
-          position: data.position,
-          estimatedWaitMinutes: data.estimatedWaitMinutes,
-          queueEntryId: data.queueEntryId || globalSessionState.queueState.queueEntryId,
-        });
-        updateWarmingState({
-          status: `Waiting in queue - Position ${data.position}`,
-          progress: 15,
-        });
-      } else {
-        console.log("No longer in queue, resetting state");
-        resetQueueState();
-      }
-    } catch (error) {
-      console.error("Error polling queue position:", error);
-    }
-  };
-
-  const startQueuePolling = () => {
-    if (globalSessionState.queuePollingInterval) {
-      return;
-    }
-    
-    globalSessionState.queuePollingInterval = setInterval(pollQueuePosition, 3000);
-    pollQueuePosition();
   };
 
   const cleanupSession = async (session: PreWarmedSession | null) => {
@@ -374,7 +263,6 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       const resolvedStream = await streamPromise;
       console.log("[AvatarSession] Stream resolved:", resolvedStream ? "MediaStream received" : "null (timeout)");
 
-      // CRITICAL FIX: If stream is null, treat it as a failure and retry
       const finalStream = resolvedStream || streamReady;
       if (!finalStream) {
         console.error("[AvatarSession] Stream initialization failed - no stream received within timeout");
@@ -439,7 +327,6 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         return proceedWithWarming(config, retryCount + 1);
       }
       
-      // After max retries, show specific error message
       const errorMessage = isStreamTimeoutError 
         ? "Connection timed out. Click Start to try again."
         : "Will connect on start";
@@ -467,11 +354,6 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       return;
     }
 
-    if (globalSessionState.queueState.isQueued) {
-      console.log("[AvatarSession] Already in queue, skipping...");
-      return;
-    }
-
     if (globalSessionState.preWarmedSession?.isReady) {
       const session = globalSessionState.preWarmedSession;
       if (session.avatarId === config.avatarId && 
@@ -483,92 +365,9 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
     }
 
     globalSessionState.warmingRef.current = true;
-    updateWarmingState({ isWarming: true, progress: 5, status: "Checking availability..." });
-
-    try {
-      console.log("[AvatarSession] Calling /api/avatar/session/request...");
-      const response = await fetch("/api/avatar/session/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          avatarId: config.avatarId,
-          mode: "voice",
-        }),
-      });
-
-      console.log("[AvatarSession] session/request response status:", response.status);
-
-      if (!response.ok) {
-        console.warn("[AvatarSession] Session request endpoint failed, proceeding with direct session creation");
-        await proceedWithWarming(config);
-        return;
-      }
-
-      const data = await response.json();
-      console.log("[AvatarSession] session/request response data:", data);
-
-      if (data.granted) {
-        console.log("[AvatarSession] Session slot granted, proceeding with warming...");
-        updateWarmingState({ progress: 20, status: "Slot available, connecting..." });
-        await proceedWithWarming(config);
-      } else if (data.queueEntry) {
-        console.log(`[AvatarSession] Added to queue at position ${data.queueEntry.position}`);
-        updateQueueState({
-          isQueued: true,
-          position: data.queueEntry.position,
-          queueEntryId: data.queueEntry.id,
-          estimatedWaitMinutes: Math.ceil(data.queueEntry.position * 2),
-          isReady: false,
-        });
-        updateWarmingState({
-          progress: 15,
-          status: `Waiting in queue - Position ${data.queueEntry.position}`,
-        });
-        globalSessionState.pendingWarmConfig = config;
-        startQueuePolling();
-        globalSessionState.warmingRef.current = false;
-      } else if (data.existingSessionId) {
-        console.log("[AvatarSession] User already has an active session");
-        updateWarmingState({ status: "You already have an active session" });
-        globalSessionState.warmingRef.current = false;
-      } else {
-        console.log("[AvatarSession] Unexpected response, proceeding with direct session creation");
-        await proceedWithWarming(config);
-      }
-    } catch (error) {
-      console.error("[AvatarSession] Error checking session availability:", error);
-      console.log("[AvatarSession] Falling back to direct session creation");
-      await proceedWithWarming(config);
-    }
-  }, []);
-
-  const cancelQueue = useCallback(async () => {
-    try {
-      const queueEntryId = globalSessionState.queueState.queueEntryId;
-      const response = await fetch("/api/avatar/session/queue/leave", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(queueEntryId ? { queueId: queueEntryId } : {}),
-      });
-
-      if (!response.ok) {
-        console.error("Failed to leave queue: HTTP", response.status);
-        return;
-      }
-
-      const data = await response.json();
-      if (!data.success) {
-        console.error("Failed to leave queue:", data.error);
-        return;
-      }
-
-      resetQueueState();
-      updateWarmingState({ isWarming: false, progress: 0, status: "" });
-      console.log("Queue cancelled successfully");
-    } catch (error) {
-      console.error("Error leaving queue:", error);
-    }
+    updateWarmingState({ isWarming: true, progress: 10, status: "Connecting..." });
+    
+    await proceedWithWarming(config);
   }, []);
 
   const consumePreWarmedSession = useCallback((expectedKnowledgeBase?: string) => {
@@ -657,13 +456,11 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         isWarming: globalSessionState.warmingState.isWarming,
         warmingProgress: globalSessionState.warmingState.progress,
         warmingStatus: globalSessionState.warmingState.status,
-        queueState: globalSessionState.queueState,
         startWarming,
         restartWarming,
         consumePreWarmedSession,
         cancelWarming,
         preWarmToken,
-        cancelQueue,
       }}
     >
       {children}
