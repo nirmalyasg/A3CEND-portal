@@ -2265,12 +2265,18 @@ Please be conversational, helpful, and stay in character based on the provided c
             disableIdleTimeout: false,
           };
           
-          // Only add knowledgeId if it's a valid HeyGen knowledge ID (not "default" or empty)
-          if (knowledgeId && knowledgeId !== "default" && knowledgeId.trim() !== "") {
+          // Only add knowledgeId if it's a valid HeyGen knowledge ID
+          // Exclude: "default", empty strings, and purely numeric values (which are scenario IDs, not HeyGen knowledge IDs)
+          const isValidHeyGenKnowledgeId = knowledgeId && 
+            knowledgeId !== "default" && 
+            knowledgeId.trim() !== "" && 
+            !/^\d+$/.test(knowledgeId);  // Exclude pure numeric values (scenario IDs)
+          
+          if (isValidHeyGenKnowledgeId) {
             avatarParams.knowledgeId = knowledgeId;
             console.log("Including knowledgeId in params:", knowledgeId);
           } else {
-            console.log("Omitting knowledgeId - value was:", knowledgeId);
+            console.log("Omitting knowledgeId - value was:", knowledgeId, "(not a valid HeyGen knowledge ID format)");
           }
           
           console.log("Final avatar params:", JSON.stringify(avatarParams, null, 2));
