@@ -1,0 +1,103 @@
+client:495 [vite] connecting...
+client:614 [vite] connected.
+chunk-RPCDYKBN.js?v=8ca53dbb:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:92 Fetching /api/user
+queryClient.ts:112 Successfully fetched JSON from /api/user
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:1089 Object
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:1089 Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+page.tsx:106 Auto-starting session with: Object
+InteractiveAvatar.tsx:2449 Component unmounting - performing silent cleanup
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+page.tsx:106 Auto-starting session with: Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+InteractiveAvatar.tsx:2616 selectedAvatar undefined
+modern-dashboard-layout.tsx:1083 /avatar/practice/session Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+page.tsx:77 Error fetching transcript ID: SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+fetchTranscriptId @ page.tsx:77
+InteractiveAvatar.tsx:1537 Starting session initialization...
+InteractiveAvatar.tsx:1543 Ending any existing HeyGen sessions...
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:1552 Existing sessions ended: Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:1636 Access token received successfully
+InteractiveAvatar.tsx:1638 Starting session with token length: 132
+InteractiveAvatar.tsx:1664 Session started at: 2025-12-09T06:20:09.967Z
+InteractiveAvatar.tsx:2181 Using context: You’ve been assigned to a project with a vague set of goals.
+InteractiveAvatar.tsx:2184 Using instructions: You are the Team member with vague project role in this scenario titled 'Unclear Project Scope'. Act consistently with this role. Begin by responding naturally to the manager based on this context: Youve been assigned to a project with a vague set of goals.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.
+InteractiveAvatar.tsx:2187 Using description: Demonstrate how to lead a project when requirements are unclear.
+InteractiveAvatar.tsx:2206 Using custom knowledge base with context, description and instructions
+InteractiveAvatar.tsx:2218 Creating avatar session with params: Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:2268 Error in createStartAvatar: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2268
+InteractiveAvatar.tsx:2269 createStartAvatar error details: Object
+InteractiveAvatar.tsx:2306 Error starting avatar session: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2306
+InteractiveAvatar.tsx:2307 Error starting session: API request failed with status 400
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:2616 selectedAvatar Object
+InteractiveAvatar.tsx:171 Tab visible - resuming activity tracking

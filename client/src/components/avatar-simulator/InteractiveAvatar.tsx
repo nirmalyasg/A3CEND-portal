@@ -2213,12 +2213,11 @@ Please be conversational, helpful, and stay in character based on the provided c
       // Start avatar session with default fallbacks (skip if using pre-warmed session)
       if (!usingPreWarmedSession) {
         const defaultAvatarId = "Monica_greeting_public";
-        const defaultKnowledgeId = "default";
 
         console.log("Creating avatar session with params:", {
           quality: AvatarQuality.Low,
           avatarName: avatarId || defaultAvatarId,
-          knowledgeId: knowledgeId || defaultKnowledgeId,
+          knowledgeId: knowledgeId || undefined,
           hasKnowledgeBase: !!knowledgeBase,
           language: language,
         });
@@ -2229,10 +2228,10 @@ Please be conversational, helpful, and stay in character based on the provided c
           // - disableIdleTimeout is deprecated and should remain false
           // - Session will auto-close after 120s of no user activity
           // Add timeout to prevent hanging indefinitely (45 seconds max)
-          const createAvatarPromise = avatar.current.createStartAvatar({
+          // Build params object - only include knowledgeId if it's a valid value
+          const avatarParams: any = {
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
-            knowledgeId: knowledgeId || defaultKnowledgeId,
             knowledgeBase: knowledgeBase,
             voice: {
               rate: 1.0,
@@ -2240,7 +2239,14 @@ Please be conversational, helpful, and stay in character based on the provided c
             },
             language: language,
             disableIdleTimeout: false,
-          });
+          };
+          
+          // Only add knowledgeId if it's a valid HeyGen knowledge ID (not "default" or empty)
+          if (knowledgeId && knowledgeId !== "default" && knowledgeId.trim() !== "") {
+            avatarParams.knowledgeId = knowledgeId;
+          }
+          
+          const createAvatarPromise = avatar.current.createStartAvatar(avatarParams);
 
           const timeoutPromise = new Promise((_, reject) => {
             setTimeout(() => reject(new Error("Avatar session creation timed out after 45 seconds. Please try again.")), 45000);
