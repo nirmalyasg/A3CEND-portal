@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { createContext, useContext, useState, useRef, useCallback, useEffect } from "react";
 import StreamingAvatar, {
   AvatarQuality,
   StreamingEvents,
@@ -159,36 +159,49 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
     await fetchAccessToken();
   }, []);
 
-  const proceedWithWarming = async (config: PreWarmConfig, retryCount = 0): Promise<void> => {
+  const startWarming = useCallback(async (config: PreWarmConfig, retryCount = 0) => {
     const MAX_RETRIES = 2;
     const RETRY_DELAY = 3000;
+    
+    if (globalSessionState.warmingRef.current) {
+      console.log("Already warming, skipping...");
+      return;
+    }
+
+    if (globalSessionState.preWarmedSession?.isReady) {
+      const session = globalSessionState.preWarmedSession;
+      if (session.avatarId === config.avatarId && 
+          session.knowledgeBase === config.knowledgeBase &&
+          Date.now() - session.createdAt < SESSION_MAX_AGE) {
+        console.log("Valid session already exists, skipping warm...");
+        return;
+      }
+    }
+
+    globalSessionState.warmingRef.current = true;
+    updateWarmingState({ isWarming: true, progress: 10, status: "Preparing AI assistant..." });
 
     let createdAvatar: StreamingAvatar | null = null;
-    
-    console.log("[AvatarSession] proceedWithWarming called, retryCount:", retryCount);
 
     try {
-      updateWarmingState({ progress: 30, status: "Getting access token..." });
+      updateWarmingState({ progress: 25, status: "Getting access token..." });
       const token = await fetchAccessToken();
-      
-      console.log("[AvatarSession] Token fetched:", token ? "success" : "failed");
       
       if (!token) {
         throw new Error("Failed to get access token");
       }
 
       if (!globalSessionState.warmingRef.current) {
-        console.log("[AvatarSession] Warming cancelled during token fetch");
+        console.log("Warming cancelled during token fetch");
         return;
       }
 
       updateWarmingState({ progress: 45, status: "Initializing avatar..." });
-      console.log("[AvatarSession] Creating StreamingAvatar instance...");
 
       const avatar = new StreamingAvatar({
         token: token,
         config: {
-          enableLog: true,
+          enableLog: false,
           videoContainerId: "avatarVideo",
         },
       });
@@ -201,14 +214,11 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       
       const streamPromise = new Promise<MediaStream | null>((resolve) => {
         streamPromiseResolve = resolve;
-        setTimeout(() => {
-          console.log("[AvatarSession] Stream timeout reached (15s), resolving with null");
-          resolve(null);
-        }, 15000);
+        setTimeout(() => resolve(null), 8000);
       });
 
       avatar.on(StreamingEvents.STREAM_READY, (event) => {
-        console.log("[AvatarSession] STREAM_READY event received");
+        console.log("Pre-warm: Stream is ready");
         streamReady = event.detail;
         if (streamPromiseResolve) {
           streamPromiseResolve(event.detail);
@@ -216,58 +226,44 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       });
 
       avatar.on(StreamingEvents.ERROR, (error) => {
-        console.error("[AvatarSession] Stream ERROR event:", error);
+        console.error("Pre-warm stream error:", error);
       });
 
       updateWarmingState({ progress: 60, status: "Starting avatar session..." });
-      console.log("[AvatarSession] Calling createStartAvatar with avatarName:", config.avatarId);
 
       if (!globalSessionState.warmingRef.current) {
-        console.log("[AvatarSession] Warming cancelled before createStartAvatar");
+        console.log("Warming cancelled before createStartAvatar");
         await avatar.stopAvatar();
         createdAvatar = null;
         return;
       }
 
-      const createAvatarPromise = avatar.createStartAvatar({
+      // Using activity_idle_timeout instead of deprecated disableIdleTimeout
+      // Per HeyGen best practices: set idle timeout based on interaction cadence
+      // Valid range: ≥30 seconds and <3600 seconds, default is 120 seconds
+      const sessionData = await avatar.createStartAvatar({
         quality: AvatarQuality.Low,
         avatarName: config.avatarId,
         knowledgeId: config.knowledgeId,
         knowledgeBase: config.knowledgeBase || "",
         voice: {
           rate: 1.0,
-          emotion: VoiceEmotion.FRIENDLY,
+          emotion: VoiceEmotion.NEUTRAL,
         },
         language: config.language || "en",
         disableIdleTimeout: false,
       });
 
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("Pre-warm session creation timed out")), 60000);
-      });
-
-      console.log("[AvatarSession] Waiting for createStartAvatar to complete...");
-      const sessionData = await Promise.race([createAvatarPromise, timeoutPromise]);
-      console.log("[AvatarSession] createStartAvatar completed, session_id:", sessionData?.session_id);
-
       if (!globalSessionState.warmingRef.current) {
-        console.log("[AvatarSession] Warming cancelled after createStartAvatar");
+        console.log("Warming cancelled after createStartAvatar");
         await avatar.stopAvatar();
         createdAvatar = null;
         return;
       }
 
       updateWarmingState({ progress: 85, status: "Waiting for stream..." });
-      console.log("[AvatarSession] Waiting for stream to be ready...");
 
       const resolvedStream = await streamPromise;
-      console.log("[AvatarSession] Stream resolved:", resolvedStream ? "MediaStream received" : "null (timeout)");
-
-      const finalStream = resolvedStream || streamReady;
-      if (!finalStream) {
-        console.error("[AvatarSession] Stream initialization failed - no stream received within timeout");
-        throw new Error("Stream initialization timeout - no video stream received");
-      }
 
       updateWarmingState({ progress: 100, status: "Ready!" });
 
@@ -280,7 +276,7 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
         token,
         avatar,
         sessionData,
-        stream: finalStream,
+        stream: resolvedStream || streamReady,
         avatarId: config.avatarId,
         knowledgeId: config.knowledgeId,
         knowledgeBase: config.knowledgeBase,
@@ -295,19 +291,15 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
     } catch (error: any) {
       console.error("Error during pre-warming:", error);
       
+      // Check for concurrent limit error (code 10004) and retry
       const isConcurrentLimitError = error?.responseText?.includes("10004") || 
                                       error?.message?.includes("Concurrent limit");
-      const isStreamTimeoutError = error?.message?.includes("Stream initialization timeout");
-      const isRetryableError = isConcurrentLimitError || isStreamTimeoutError;
       
-      if (isRetryableError && retryCount < MAX_RETRIES) {
-        const errorType = isStreamTimeoutError ? "Stream timeout" : "Concurrent limit hit";
-        console.log(`${errorType}, retrying in ${RETRY_DELAY}ms (attempt ${retryCount + 1}/${MAX_RETRIES})...`);
-        updateWarmingState({ 
-          status: isStreamTimeoutError ? "Connection slow, retrying..." : "Server busy, retrying...",
-          progress: 30
-        });
+      if (isConcurrentLimitError && retryCount < MAX_RETRIES) {
+        console.log(`Concurrent limit hit, retrying in ${RETRY_DELAY}ms (attempt ${retryCount + 1}/${MAX_RETRIES})...`);
+        updateWarmingState({ status: "Server busy, retrying..." });
         
+        // Clean up current attempt
         if (createdAvatar) {
           try {
             await createdAvatar.stopAvatar();
@@ -317,6 +309,9 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
           createdAvatar = null;
         }
         
+        globalSessionState.warmingRef.current = false;
+        
+        // Wait and retry
         await new Promise(resolve => setTimeout(resolve, RETRY_DELAY));
         
         if (globalSessionState.preWarmedSession?.isReady) {
@@ -324,13 +319,11 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
           return;
         }
         
-        return proceedWithWarming(config, retryCount + 1);
+        return startWarming(config, retryCount + 1);
       }
       
-      const errorMessage = isStreamTimeoutError 
-        ? "Connection timed out. Click Start to try again."
-        : "Will connect on start";
-      updateWarmingState({ status: errorMessage, progress: 0 });
+      // Show friendlier message for the user
+      updateWarmingState({ status: "Will connect on start" });
       globalSessionState.preWarmedSession = null;
     } finally {
       if (createdAvatar && !globalSessionState.preWarmedSession) {
@@ -344,30 +337,6 @@ export function AvatarSessionProvider({ children }: { children: React.ReactNode 
       updateWarmingState({ isWarming: false });
       globalSessionState.warmingRef.current = false;
     }
-  };
-
-  const startWarming = useCallback(async (config: PreWarmConfig) => {
-    console.log("[AvatarSession] startWarming called with config:", config.avatarId);
-    
-    if (globalSessionState.warmingRef.current) {
-      console.log("[AvatarSession] Already warming, skipping...");
-      return;
-    }
-
-    if (globalSessionState.preWarmedSession?.isReady) {
-      const session = globalSessionState.preWarmedSession;
-      if (session.avatarId === config.avatarId && 
-          session.knowledgeBase === config.knowledgeBase &&
-          Date.now() - session.createdAt < SESSION_MAX_AGE) {
-        console.log("[AvatarSession] Valid session already exists, skipping warm...");
-        return;
-      }
-    }
-
-    globalSessionState.warmingRef.current = true;
-    updateWarmingState({ isWarming: true, progress: 10, status: "Connecting..." });
-    
-    await proceedWithWarming(config);
   }, []);
 
   const consumePreWarmedSession = useCallback((expectedKnowledgeBase?: string) => {

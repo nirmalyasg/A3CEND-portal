@@ -1529,13 +1529,6 @@ export default function InteractiveAvatar({
 
   async function startSession() {
     try {
-      console.log("=== AVATAR SESSION DEBUG START ===");
-      console.log("startSession() called at:", new Date().toISOString());
-      console.log("Current avatarId:", avatarId);
-      console.log("Current knowledgeId:", knowledgeId);
-      console.log("Current language:", language);
-      console.log("Scenario available:", !!scenario);
-      
       // Prevent multiple simultaneous calls
       if (initializationRef.current && sessionInitialized) {
         console.log("Session already initialized, skipping...");
@@ -1590,10 +1583,8 @@ Please be conversational, helpful, and stay in character based on the provided c
       const preWarmedSession = avatarSession?.consumePreWarmedSession(expectedKnowledgeBase);
       let usingPreWarmedSession = false;
       
-      // CRITICAL: Only use pre-warmed session if it has a valid stream
-      if (preWarmedSession && preWarmedSession.isReady && preWarmedSession.avatarId === avatarId && preWarmedSession.stream) {
+      if (preWarmedSession && preWarmedSession.isReady && preWarmedSession.avatarId === avatarId) {
         console.log("Using pre-warmed session! Skipping token fetch and session creation.");
-        console.log("Pre-warmed session has valid stream:", !!preWarmedSession.stream);
         setUploadStatus("Using pre-warmed session...");
         usingPreWarmedSession = true;
         
@@ -1633,46 +1624,31 @@ Please be conversational, helpful, and stay in character based on the provided c
       } else {
         // Fall back to normal session initialization
         if (preWarmedSession) {
-          console.log("Pre-warmed session not usable, falling back to normal initialization");
-          console.log("  - isReady:", preWarmedSession.isReady);
-          console.log("  - avatarId match:", preWarmedSession.avatarId === avatarId);
-          console.log("  - has stream:", !!preWarmedSession.stream);
+          console.log("Pre-warmed session not usable (avatar mismatch or not ready), falling back to normal initialization");
         }
 
-        console.log("=== FETCHING ACCESS TOKEN ===");
         const token = await fetchAccessToken();
         if (!token) {
           console.error("No token received from fetchAccessToken");
           setUploadStatus("Error: Failed to get access token");
           throw new Error("Failed to get access token");
         }
-        console.log("=== ACCESS TOKEN RECEIVED ===");
-        console.log("Token length:", token.length);
-        console.log("Token preview:", token.substring(0, 20) + "...");
+        console.log("Access token received successfully");
 
-        console.log("=== INITIALIZING STREAMING AVATAR SDK ===");
+        console.log(`Starting session with token length: ${token.length}`);
 
         // Initialize avatar with the access token (SDK 2.0+ format)
-        try {
-          avatar.current = new StreamingAvatar({
-            token: token,
-          });
-          console.log("=== SDK INITIALIZED SUCCESSFULLY ===");
-        } catch (sdkError: any) {
-          console.error("=== SDK INITIALIZATION FAILED ===", sdkError);
-          setUploadStatus(`SDK Error: ${sdkError.message}`);
-          throw sdkError;
-        }
+        avatar.current = new StreamingAvatar({
+          token: token,
+        });
 
         // Add core event listeners before creating session
         avatar.current.on(StreamingEvents.STREAM_READY, (event) => {
-          console.log("=== STREAM_READY EVENT ===");
           setStream(event.detail);
           console.log("Stream is ready");
         });
 
         avatar.current.on(StreamingEvents.ERROR, (error) => {
-          console.error("=== STREAM ERROR EVENT ===", error);
           console.log(`Stream error: ${error.message}`);
           setUploadStatus(`Error: ${error.message}`);
         });
@@ -2230,13 +2206,6 @@ Please be conversational, helpful, and stay in character based on the provided c
         console.log(
           "Using custom knowledge base with context, description and instructions",
         );
-        
-        // HeyGen may have limits on knowledgeBase length - truncate if too long
-        const MAX_KNOWLEDGE_BASE_LENGTH = 2000;
-        if (knowledgeBase.length > MAX_KNOWLEDGE_BASE_LENGTH) {
-          console.log(`Truncating knowledgeBase from ${knowledgeBase.length} to ${MAX_KNOWLEDGE_BASE_LENGTH} chars`);
-          knowledgeBase = knowledgeBase.substring(0, MAX_KNOWLEDGE_BASE_LENGTH) + "...";
-        }
       } else {
         console.log("No context, description or instructions provided");
       }
@@ -2244,70 +2213,33 @@ Please be conversational, helpful, and stay in character based on the provided c
       // Start avatar session with default fallbacks (skip if using pre-warmed session)
       if (!usingPreWarmedSession) {
         const defaultAvatarId = "Monica_greeting_public";
+        const defaultKnowledgeId = "default";
 
         console.log("Creating avatar session with params:", {
           quality: AvatarQuality.Low,
           avatarName: avatarId || defaultAvatarId,
-          knowledgeId: knowledgeId || undefined,
+          knowledgeId: knowledgeId || defaultKnowledgeId,
           hasKnowledgeBase: !!knowledgeBase,
           language: language,
         });
 
         try {
-          console.log("=== CREATING AVATAR SESSION ===");
-          console.log("avatar.current exists:", !!avatar.current);
-          console.log("avatar.current type:", typeof avatar.current);
-          console.log("createStartAvatar method exists:", typeof avatar.current?.createStartAvatar);
-          
           // Session timeout configuration per HeyGen best practices:
           // - Using default activity_idle_timeout (120 seconds)
           // - disableIdleTimeout is deprecated and should remain false
           // - Session will auto-close after 120s of no user activity
-          // Add timeout to prevent hanging indefinitely (45 seconds max)
-          // Build params object - only include knowledgeId if it's a valid value
-          const avatarParams: any = {
+          const res = await avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
+            knowledgeId: knowledgeId || defaultKnowledgeId,
             knowledgeBase: knowledgeBase,
             voice: {
               rate: 1.0,
-              emotion: VoiceEmotion.FRIENDLY,
+              emotion: VoiceEmotion.NEUTRAL,
             },
             language: language,
             disableIdleTimeout: false,
-          };
-          
-          // Only add knowledgeId if it's a valid HeyGen knowledge ID
-          // Exclude: "default", empty strings, and purely numeric values (which are scenario IDs, not HeyGen knowledge IDs)
-          const isValidHeyGenKnowledgeId = knowledgeId && 
-            knowledgeId !== "default" && 
-            knowledgeId.trim() !== "" && 
-            !/^\d+$/.test(knowledgeId);  // Exclude pure numeric values (scenario IDs)
-          
-          if (isValidHeyGenKnowledgeId) {
-            avatarParams.knowledgeId = knowledgeId;
-            console.log("Including knowledgeId in params:", knowledgeId);
-          } else {
-            console.log("Omitting knowledgeId - value was:", knowledgeId, "(not a valid HeyGen knowledge ID format)");
-          }
-          
-          console.log("Final avatar params:", JSON.stringify(avatarParams, null, 2));
-          console.log("=== CALLING createStartAvatar NOW ===");
-          setUploadStatus("Connecting to avatar service...");
-          
-          const createAvatarPromise = avatar.current.createStartAvatar(avatarParams);
-          console.log("createStartAvatar promise created");
-
-          const timeoutPromise = new Promise((_, reject) => {
-            setTimeout(() => {
-              console.error("=== TIMEOUT: createStartAvatar took too long (45s) ===");
-              reject(new Error("Avatar session creation timed out after 45 seconds. Please try again."));
-            }, 45000);
           });
-
-          console.log("Waiting for createStartAvatar response (45s timeout)...");
-          const res = await Promise.race([createAvatarPromise, timeoutPromise]) as StartAvatarResponse;
-          console.log("=== AVATAR SESSION CREATED SUCCESSFULLY ===");
 
           console.log("createStartAvatar response:", res);
 
@@ -2327,45 +2259,11 @@ Please be conversational, helpful, and stay in character based on the provided c
           }
         } catch (createError: any) {
           console.error("Error in createStartAvatar:", createError);
-          // Extract detailed error info from HeyGen SDK error
-          let errorDetails: any = {
+          console.log("createStartAvatar error details:", {
             message: createError.message,
-            name: createError.name,
-          };
-          
-          // Try to extract response body for more details
-          if (createError.response) {
-            try {
-              if (typeof createError.response === 'string') {
-                errorDetails.responseBody = createError.response;
-              } else if (createError.response.body) {
-                errorDetails.responseBody = createError.response.body;
-              }
-            } catch (e) {
-              console.log("Could not parse response body");
-            }
-          }
-          
-          // Check if error has responseText (HeyGen SDK format)
-          if (createError.responseText) {
-            try {
-              errorDetails.parsedResponse = JSON.parse(createError.responseText);
-            } catch (e) {
-              errorDetails.rawResponseText = createError.responseText;
-            }
-          }
-          
-          // Log all available error properties
-          console.log("createStartAvatar error details:", errorDetails);
-          console.log("Full error object keys:", Object.keys(createError));
-          
-          // Try to get the actual HeyGen error message
-          for (const key of Object.keys(createError)) {
-            if (key !== 'message' && key !== 'stack') {
-              console.log(`Error.${key}:`, createError[key]);
-            }
-          }
-          
+            response: createError.response,
+            responseText: createError.responseText,
+          });
           throw createError;
         }
       } else {
@@ -2400,26 +2298,11 @@ Please be conversational, helpful, and stay in character based on the provided c
     } catch (error: any) {
       console.error("Error starting avatar session:", error);
       console.log(`Error starting session: ${error.message}`);
-      
-      // Parse HeyGen error response for user-friendly messages
-      let errorMessage = "Error starting session";
-      if (error.responseText) {
-        try {
-          const errorData = JSON.parse(error.responseText);
-          // Handle specific HeyGen error codes
-          if (errorData.code === 10008 || errorData.message?.includes("quota")) {
-            errorMessage = "Avatar service quota exhausted. Please contact your administrator or try again later.";
-          } else if (errorData.code === 10004 || errorData.message?.includes("Concurrent")) {
-            errorMessage = "Too many active sessions. Please wait a moment and try again.";
-          } else if (errorData.message) {
-            errorMessage = `Error: ${errorData.message}`;
-          }
-        } catch (e) {
-          errorMessage = "Error connecting to avatar service";
-        }
-      }
-      
-      setUploadStatus(errorMessage);
+      setUploadStatus(
+        error.responseText
+          ? `Error: ${JSON.parse(error.responseText).message}`
+          : "Error starting session",
+      );
     } finally {
       setIsLoadingSession(false);
     }

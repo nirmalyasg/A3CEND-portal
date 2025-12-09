@@ -3994,7 +3994,7 @@ export const heygenQueue = pgTable("heygen_queue", {
     .references(() => avatars.id),
   
   status: text("status")
-    .$type<"queued" | "ready" | "consumed" | "assigned" | "cancelled" | "expired">()
+    .$type<"queued" | "assigned" | "cancelled" | "expired">()
     .notNull()
     .default("queued"),
   
@@ -4006,7 +4006,6 @@ export const heygenQueue = pgTable("heygen_queue", {
   priority: smallint("priority").default(0), // Higher = more priority
   
   queuedAt: timestamp("queued_at").defaultNow().notNull(),
-  notifiedAt: timestamp("notified_at"), // When user was notified slot is ready
   assignedAt: timestamp("assigned_at"),
   expiresAt: timestamp("expires_at"), // Queue entry expires after X minutes
   

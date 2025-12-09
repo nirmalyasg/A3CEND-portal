@@ -273,23 +273,36 @@ avatarSimulator.post("/keep-alive", async (req, res) => {
 // HeyGen Session Management Endpoints (with 6-minute limit enforcement)
 // ===================================================================
 
-import { heygenSessionManager } from "../services/heygen-session-manager";
-
 const HEYGEN_SESSION_DURATION_SEC = 360; // 6 minutes
 const HEYGEN_MAX_CONCURRENT_SESSIONS = 100; // Paid account limit
-
-// Start the session manager background service
-heygenSessionManager.start();
 
 // Check if sessions are available (before requesting token)
 avatarSimulator.get("/session/availability", async (req, res) => {
   try {
     const userId = req.user?.id;
-    const availability = await heygenSessionManager.checkAvailability(userId);
+    
+    // Check current active session count
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    const isAvailable = activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS;
+    
+    // Check if user already has an active session
+    let userActiveSession = null;
+    if (userId) {
+      userActiveSession = await storage.getUserActiveHeygenSession(userId);
+    }
+    
+    // Get queue info
+    const queueLength = await storage.getHeygenQueueLength();
     
     res.json({
       success: true,
-      ...availability,
+      available: isAvailable && !userActiveSession,
+      activeSessionCount: activeCount,
+      maxConcurrentSessions: HEYGEN_MAX_CONCURRENT_SESSIONS,
+      queueLength,
+      userHasActiveSession: !!userActiveSession,
+      userActiveSessionId: userActiveSession?.id || null,
+      estimatedWaitMinutes: isAvailable ? 0 : Math.ceil(queueLength * 2), // ~2 min avg session
     });
   } catch (error: any) {
     console.error("Error checking session availability:", error);
@@ -298,7 +311,6 @@ avatarSimulator.get("/session/availability", async (req, res) => {
 });
 
 // Start a new tracked session (called after HeyGen SDK creates session)
-// Uses atomic transaction to prevent race conditions with concurrent session starts
 avatarSimulator.post("/session/start", async (req, res) => {
   try {
     const userId = req.user?.id;
@@ -311,37 +323,47 @@ avatarSimulator.post("/session/start", async (req, res) => {
       });
     }
     
-    // Use atomic transaction to prevent race conditions
-    const result = await storage.createHeygenSessionAtomic({
+    // Check if user already has an active session
+    if (userId) {
+      const existingSession = await storage.getUserActiveHeygenSession(userId);
+      if (existingSession) {
+        return res.status(409).json({
+          success: false,
+          error: "User already has an active session",
+          existingSessionId: existingSession.id,
+        });
+      }
+    }
+    
+    // Check concurrent session limit
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    if (activeCount >= HEYGEN_MAX_CONCURRENT_SESSIONS) {
+      return res.status(503).json({
+        success: false,
+        error: "Maximum concurrent sessions reached",
+        queueRequired: true,
+      });
+    }
+    
+    // Calculate expiry time (6 minutes from now)
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + HEYGEN_SESSION_DURATION_SEC * 1000);
+    
+    // Create the tracked session
+    const session = await storage.createHeygenSession({
       userId: userId || null,
       heygenSessionId,
       scenarioId: scenarioId ? Number(scenarioId) : null,
       avatarId: avatarId || null,
       mode: mode || "voice",
-      maxConcurrentSessions: HEYGEN_MAX_CONCURRENT_SESSIONS,
-      sessionDurationSec: HEYGEN_SESSION_DURATION_SEC,
+      status: "active",
+      maxDurationSec: HEYGEN_SESSION_DURATION_SEC,
+      startedAt: now,
+      expiresAt,
+      lastSeenAt: now,
     });
     
-    if (!result.success) {
-      if (result.error === "USER_HAS_ACTIVE_SESSION") {
-        return res.status(409).json({
-          success: false,
-          error: "User already has an active session",
-          existingSessionId: result.existingSessionId,
-        });
-      }
-      if (result.error === "MAX_SESSIONS_REACHED") {
-        return res.status(503).json({
-          success: false,
-          error: "Maximum concurrent sessions reached",
-          queueRequired: true,
-        });
-      }
-      throw new Error(result.error || "Failed to create session");
-    }
-    
-    const session = result.session!;
-    console.log(`[HeyGen Session] Started session ${session.id} for user ${userId}, expires at ${session.expiresAt}`);
+    console.log(`[HeyGen Session] Started session ${session.id} for user ${userId}, expires at ${expiresAt.toISOString()}`);
     
     res.json({
       success: true,
@@ -474,14 +496,12 @@ avatarSimulator.post("/session/heartbeat", async (req, res) => {
 });
 
 // End session (graceful end or forced termination)
-// Uses atomic transaction to ensure database update and queue notification happen together
 avatarSimulator.post("/session/end", async (req, res) => {
   const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY;
   
   try {
     const { sessionId, heygenSessionId, reason } = req.body;
     
-    // First, find the session to get the database ID and HeyGen session ID
     let session;
     if (sessionId) {
       session = await storage.getHeygenSession(Number(sessionId));
@@ -493,7 +513,7 @@ avatarSimulator.post("/session/end", async (req, res) => {
       return res.status(404).json({ success: false, error: "Session not found" });
     }
     
-    // End the session in HeyGen if we have their session ID (external API call - do before atomic transaction)
+    // End the session in HeyGen if we have their session ID
     if (session.heygenSessionId && HEYGEN_API_KEY) {
       try {
         await fetch("https://api.heygen.com/v1/streaming.stop", {
@@ -509,18 +529,13 @@ avatarSimulator.post("/session/end", async (req, res) => {
       }
     }
     
-    // Use atomic transaction to end session and check queue in one operation
-    const result = await storage.endHeygenSessionAtomic(session.id, reason || "user_ended");
+    // Update our database
+    const endedSession = await storage.endHeygenSession(session.id, reason || "user_ended");
     
-    if (!result.success) {
-      if (result.error === "SESSION_NOT_FOUND") {
-        return res.status(404).json({ success: false, error: "Session not found in database" });
-      }
-      throw new Error(result.error || "Failed to end session");
-    }
-    
-    const endedSession = result.session!;
     console.log(`[HeyGen Session] Ended session ${session.id}, reason: ${reason || "user_ended"}`);
+    
+    // Check if anyone is waiting in queue and notify
+    const nextInQueue = await storage.getNextInHeygenQueue();
     
     res.json({
       success: true,
@@ -530,10 +545,158 @@ avatarSimulator.post("/session/end", async (req, res) => {
         endReason: endedSession.endReason,
         actualDurationSec: endedSession.actualDurationSec,
       },
-      queueNotified: !!result.nextInQueue,
+      queueNotified: !!nextInQueue,
     });
   } catch (error: any) {
     console.error("Error ending session:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ===================================================================
+// Queue Management Endpoints
+// ===================================================================
+
+// Join the queue when sessions are at capacity
+avatarSimulator.post("/session/queue/join", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { scenarioId, avatarId, mode, priority } = req.body;
+    
+    if (!userId) {
+      return res.status(401).json({ success: false, error: "Authentication required" });
+    }
+    
+    // Check if user is already in queue
+    const existingEntry = await storage.getUserHeygenQueueEntry(userId);
+    if (existingEntry) {
+      const position = await storage.getHeygenQueuePosition(existingEntry.id);
+      return res.json({
+        success: true,
+        alreadyQueued: true,
+        queueEntry: {
+          id: existingEntry.id,
+          position,
+          queuedAt: existingEntry.queuedAt,
+        },
+      });
+    }
+    
+    // Check if sessions are actually at capacity
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    if (activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS) {
+      return res.json({
+        success: true,
+        queueNotRequired: true,
+        message: "Sessions are available, no queue needed",
+      });
+    }
+    
+    // Add to queue
+    const queueEntry = await storage.addToHeygenQueue({
+      userId,
+      scenarioId: scenarioId ? Number(scenarioId) : null,
+      avatarId: avatarId || null,
+      mode: mode || "voice",
+      status: "queued",
+      priority: priority || 0,
+      queuedAt: new Date(),
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000), // 30 min queue expiry
+    });
+    
+    const position = await storage.getHeygenQueuePosition(queueEntry.id);
+    const queueLength = await storage.getHeygenQueueLength();
+    
+    console.log(`[HeyGen Queue] User ${userId} joined queue at position ${position}`);
+    
+    res.json({
+      success: true,
+      queueEntry: {
+        id: queueEntry.id,
+        position,
+        queuedAt: queueEntry.queuedAt,
+        estimatedWaitMinutes: Math.ceil(position * 2),
+      },
+      totalInQueue: queueLength,
+    });
+  } catch (error: any) {
+    console.error("Error joining queue:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Check queue position
+avatarSimulator.get("/session/queue/position", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { queueId } = req.query;
+    
+    let entry;
+    if (queueId) {
+      entry = await storage.getHeygenQueueEntry(Number(queueId));
+    } else if (userId) {
+      entry = await storage.getUserHeygenQueueEntry(userId);
+    }
+    
+    if (!entry) {
+      return res.json({ success: true, inQueue: false });
+    }
+    
+    if (entry.status !== "queued") {
+      return res.json({
+        success: true,
+        inQueue: false,
+        status: entry.status,
+        assignedSessionId: entry.assignedSessionId,
+      });
+    }
+    
+    const position = await storage.getHeygenQueuePosition(entry.id);
+    const activeCount = await storage.getActiveHeygenSessionsCount();
+    const isReady = activeCount < HEYGEN_MAX_CONCURRENT_SESSIONS && position === 1;
+    
+    res.json({
+      success: true,
+      inQueue: true,
+      queueEntry: {
+        id: entry.id,
+        position,
+        queuedAt: entry.queuedAt,
+        estimatedWaitMinutes: Math.ceil(position * 2),
+      },
+      isReady,
+      activeSessionCount: activeCount,
+    });
+  } catch (error: any) {
+    console.error("Error checking queue position:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Leave the queue
+avatarSimulator.post("/session/queue/leave", async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { queueId } = req.body;
+    
+    let entry;
+    if (queueId) {
+      entry = await storage.getHeygenQueueEntry(Number(queueId));
+    } else if (userId) {
+      entry = await storage.getUserHeygenQueueEntry(userId);
+    }
+    
+    if (!entry) {
+      return res.json({ success: true, message: "Not in queue" });
+    }
+    
+    await storage.cancelHeygenQueueEntry(entry.id);
+    
+    console.log(`[HeyGen Queue] User ${userId || entry.userId} left queue`);
+    
+    res.json({ success: true, message: "Left queue successfully" });
+  } catch (error: any) {
+    console.error("Error leaving queue:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -1536,80 +1699,6 @@ avatarSimulator.post("/get-access-token", async (req, res) => {
   } catch (error: any) {
     console.error("Error generating access token:", error);
     return res.status(500).send(`Server error: ${error.message}`);
-  }
-});
-
-// Check HeyGen streaming quota - helps diagnose "quota not enough" errors
-avatarSimulator.get("/check-streaming-quota", async (req, res) => {
-  try {
-    const apiKey = process.env.HEYGEN_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({ success: false, error: "API key not configured" });
-    }
-
-    console.log("Checking HeyGen streaming quota...");
-
-    // Try the streaming quota endpoint
-    const quotaResponse = await fetch(
-      "https://api.heygen.com/v1/streaming.remaining",
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Api-Key": apiKey,
-        },
-      },
-    );
-
-    console.log(`Streaming quota response status: ${quotaResponse.status}`);
-
-    if (quotaResponse.ok) {
-      const data = await quotaResponse.json();
-      console.log("Streaming quota data:", JSON.stringify(data));
-      return res.json({ 
-        success: true, 
-        quota: data,
-        message: "Quota retrieved successfully"
-      });
-    } else {
-      const errorText = await quotaResponse.text();
-      console.warn(`Streaming quota check failed (${quotaResponse.status}):`, errorText);
-      
-      // Try alternative endpoint
-      const altResponse = await fetch(
-        "https://api.heygen.com/v1/streaming.quota",
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Api-Key": apiKey,
-          },
-        },
-      );
-      
-      if (altResponse.ok) {
-        const altData = await altResponse.json();
-        console.log("Alternative quota data:", JSON.stringify(altData));
-        return res.json({ 
-          success: true, 
-          quota: altData,
-          message: "Quota retrieved via alternative endpoint"
-        });
-      }
-      
-      return res.status(quotaResponse.status).json({ 
-        success: false, 
-        error: errorText,
-        message: "Could not retrieve streaming quota. Your HeyGen plan may not include streaming API access."
-      });
-    }
-  } catch (error: any) {
-    console.error("Error checking streaming quota:", error);
-    return res.status(500).json({ 
-      success: false, 
-      error: error.message,
-      message: "Failed to check streaming quota"
-    });
   }
 });
 
@@ -3555,36 +3644,19 @@ const saveStreamingSession = async (sessionData: {
 
     console.log("🔍 Ensuring tables exist");
 
+    // Begin transaction
+
     const sessionUuid = generateUniqueId("ss");
     console.log("🔍 Inserting or updating streaming session");
-    
-    // Use a local variable to avoid mutating the input parameter
-    let verifiedTranscriptId: string | null = null;
-    
-    // If transcriptId is provided, verify it exists in the transcripts table first
-    if (sessionData.transcriptId) {
-      console.log(`🔍 Checking if transcript ${sessionData.transcriptId} exists...`);
-      const transcriptCheck = await pool.query(
-        "SELECT id FROM transcripts WHERE id = $1",
-        [sessionData.transcriptId]
-      );
-      if (transcriptCheck.rows.length > 0) {
-        verifiedTranscriptId = sessionData.transcriptId;
-        console.log(`✅ Transcript ${sessionData.transcriptId} verified`);
-      } else {
-        console.log(`⚠️ Transcript ${sessionData.transcriptId} not found in database, will not link`);
-      }
-    }
-    
-    // Use COALESCE to preserve existing transcript_id if new value is null
     const query = `
         INSERT INTO streaming_sessions 
         (id, session_id, avatar_id, knowledge_id, start_time, end_time, transcript_id, user_id)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (session_id) DO UPDATE SET
         end_time = EXCLUDED.end_time,
-        transcript_id = COALESCE(EXCLUDED.transcript_id, streaming_sessions.transcript_id),
-        user_id = COALESCE(EXCLUDED.user_id, streaming_sessions.user_id)
+        transcript_id = EXCLUDED.transcript_id,
+        user_id = EXCLUDED.user_id
+        
         RETURNING id, session_id
       `;
 
@@ -3595,7 +3667,7 @@ const saveStreamingSession = async (sessionData: {
       sessionData.knowledgeId,
       sessionData.startTime || new Date().toISOString(),
       sessionData.endTime || new Date().toISOString(),
-      verifiedTranscriptId,
+      sessionData.transcriptId,
       sessionData.userId,
     ]);
 
@@ -3620,25 +3692,16 @@ const linkTranscriptToStreamingSession = async (
   console.log(
     `🔍 Linking transcript ${transcriptId} to streaming session ${streamingSessionId}`,
   );
+  // const client = await pool.connect();
   try {
     console.log("🔍 Getting database client");
     console.log("✅ Database client acquired");
-
-    // Verify transcript exists before linking
-    const transcriptCheck = await pool.query(
-      "SELECT id FROM transcripts WHERE id = $1",
-      [transcriptId]
-    );
-    if (transcriptCheck.rows.length === 0) {
-      console.log(`⚠️ Transcript ${transcriptId} not found, cannot link`);
-      return { success: false, error: "Transcript not found" };
-    }
 
     console.log("🔍 Updating streaming session with transcript ID");
     await pool.query(
       `UPDATE streaming_sessions 
          SET transcript_id = $1
-         WHERE id = $2 OR session_id = $2`,
+         WHERE id = $2`,
       [transcriptId, streamingSessionId],
     );
     console.log("✅ Transcript linked successfully");
@@ -3647,6 +3710,11 @@ const linkTranscriptToStreamingSession = async (
   } catch (error) {
     console.error("❌ Error linking transcript:", error);
     return { success: false, error: (error as Error).message };
+  } finally {
+    // if (client) {
+    //   client.release();
+    //   console.log("ℹ️ Database client released back to pool");
+    // }
   }
 };
 

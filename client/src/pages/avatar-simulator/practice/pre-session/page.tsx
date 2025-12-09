@@ -137,7 +137,7 @@ Please be conversational, helpful, and stay in character based on the provided c
       scenario &&
       avatarId &&
       avatarSession &&
-      (selection === "/avatar/practice/session" || selection === "/avatar/roleplay/practice")
+      selection === "/avatar/practice/session"
     ) {
       const knowledgeBase = buildKnowledgeBase();
       const configChanged = 
