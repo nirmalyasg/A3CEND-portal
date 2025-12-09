@@ -1,0 +1,43 @@
+Using instructions: You are the Resistant colleague in this scenario titled 'Standing Up for Your Ideas'. Act consistently with this role. Begin by responding naturally to the manager based on this context: You believe your team should adopt a new technology that could significantly improve efficiency, but others are resistant to change.. Reveal challenges gradually if probed. Maintain realism, emotional nuance, and stay aligned to the scenario's stakes.
+InteractiveAvatar.tsx:2297 Using description: Practice advocating for your position despite resistance
+InteractiveAvatar.tsx:2316 Using custom knowledge base with context, description and instructions
+InteractiveAvatar.tsx:2327 Creating avatar session with params: Object
+InteractiveAvatar.tsx:2343 DEBUG: About to call createStartAvatar...
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:2447 Error in createStartAvatar: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2447Understand this error
+InteractiveAvatar.tsx:2448 createStartAvatar error details: Object
+InteractiveAvatar.tsx:2510 Error starting avatar session: APIError: API request failed with status 400
+    at new APIError2 (@heygen_streaming-avatar.js?v=8ca53dbb:32114:26)
+    at StreamingAvatar2.<anonymous> (@heygen_streaming-avatar.js?v=8ca53dbb:32517:21)
+    at step (@heygen_streaming-avatar.js?v=8ca53dbb:30545:17)
+    at Object.next (@heygen_streaming-avatar.js?v=8ca53dbb:30497:14)
+    at fulfilled (@heygen_streaming-avatar.js?v=8ca53dbb:30469:24)
+startSession @ InteractiveAvatar.tsx:2510Understand this error
+InteractiveAvatar.tsx:2511 Error starting session: API request failed with status 400
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:173 Tab hidden - session may timeout if inactive too long
+InteractiveAvatar.tsx:175 Tab visible - resuming activity tracking
+InteractiveAvatar.tsx:173 Tab hidden - session may timeout if inactive too long
+InteractiveAvatar.tsx:1740 Stream timeout: Failed to connect within 30 seconds
+(anonymous) @ InteractiveAvatar.tsx:1740Understand this error
+InteractiveAvatar.tsx:1741 DEBUG: Checking avatar.mediaStream: null
+InteractiveAvatar.tsx:1742 DEBUG: avatar.current exists: true
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:175 Tab visible - resuming activity tracking
+InteractiveAvatar.tsx:173 Tab hidden - session may timeout if inactive too long
+InteractiveAvatar.tsx:1740 Stream timeout: Failed to connect within 30 seconds
+(anonymous) @ InteractiveAvatar.tsx:1740Understand this error
+InteractiveAvatar.tsx:1741 DEBUG: Checking avatar.mediaStream: null
+InteractiveAvatar.tsx:1742 DEBUG: avatar.current exists: true
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:2846 selectedAvatar Object
+InteractiveAvatar.tsx:175 Tab visible - resuming activity tracking

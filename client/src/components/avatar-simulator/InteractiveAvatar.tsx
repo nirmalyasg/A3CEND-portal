@@ -2333,26 +2333,22 @@ Please be conversational, helpful, and stay in character based on the provided c
 
         try {
           // Session timeout configuration per HeyGen best practices:
-          // HeyGen v2 API parameters:
           // - Using activityIdleTimeout (300 seconds = 5 min) per SDK 2.0.16+
           // - disableIdleTimeout is deprecated - use activityIdleTimeout instead
           // - Session will auto-close after 300s of no user activity
-          // - version:'v2' required for v2 API features
           // NOTE: Do NOT pass knowledgeId when using inline knowledgeBase content
           // HeyGen expects either a valid HeyGen knowledge base ID or none at all
           console.log("DEBUG: About to call createStartAvatar...");
           const res = await avatar.current.createStartAvatar({
             quality: AvatarQuality.Low,
             avatarName: avatarId || defaultAvatarId,
-            knowledgeBase: knowledgeBase,
+            knowledgeBase: knowledgeBase || undefined,
             voice: {
               rate: 1.0,
-              emotion: VoiceEmotion.NEUTRAL,
+              emotion: VoiceEmotion.FRIENDLY,
             },
             language: language,
             activityIdleTimeout: 300,
-            version: 'v2',
-            voiceChatTransport: VoiceChatTransport.WEBSOCKET,
           });
 
           console.log("DEBUG: createStartAvatar completed successfully!");
