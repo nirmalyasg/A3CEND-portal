@@ -56,6 +56,7 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
   const { toast } = useToast();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isMarkingComplete, setIsMarkingComplete] = useState(false);
+  const [shouldRedirectToMicro, setShouldRedirectToMicro] = useState(false);
   const navigate = useNavigate();
   
   // Fetch assessment data
@@ -117,6 +118,14 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
       setIsMarkingComplete(false);
     }
   });
+
+  // Handle micro-assessment redirect in useEffect to avoid navigation during render
+  useEffect(() => {
+    if (assessmentResponse?.success && assessmentResponse?.data?.type === "micro-assessment" && !shouldRedirectToMicro) {
+      setShouldRedirectToMicro(true);
+      navigate(`/micro-assessment/take/${assessmentId}`);
+    }
+  }, [assessmentResponse, assessmentId, navigate, shouldRedirectToMicro]);
 
   // Handle external assessment redirection using central redirect component
   const handleRedirectToExternal = () => {
@@ -188,9 +197,8 @@ export default function AssessmentTypeHandler({ assessmentId, assignmentId, stat
   const assessment = assessmentResponse.data;
   const isCompleted = status === "completed";
 
-  // Handle micro-assessment type - redirect to dedicated page with custom response options support
-  if (assessment.type === "micro-assessment") {
-    navigate(`/micro-assessment/take/${assessmentId}`);
+  // Handle micro-assessment type - redirect handled by useEffect above
+  if (assessment.type === "micro-assessment" || shouldRedirectToMicro) {
     return (
       <div className="flex items-center justify-center py-10">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
