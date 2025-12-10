@@ -276,146 +276,87 @@ export default function MicroAssessmentResults() {
   const handleGeneratePDF = async () => {
     setIsGeneratingPDF(true);
     
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
     try {
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
       const margin = 15;
+      const contentWidth = pageWidth - 2 * margin;
       let yPosition = margin;
 
-      pdf.setFontSize(20);
-      pdf.setTextColor(13, 148, 136);
-      pdf.text(resultsData.assessment.title, margin, yPosition);
-      yPosition += 10;
+      const checkPageBreak = (neededHeight: number) => {
+        if (yPosition + neededHeight > pageHeight - margin) {
+          pdf.addPage();
+          yPosition = margin;
+          return true;
+        }
+        return false;
+      };
 
+      const drawSectionHeader = (title: string, color: [number, number, number] = [0, 0, 0]) => {
+        checkPageBreak(15);
+        pdf.setFontSize(14);
+        pdf.setTextColor(...color);
+        pdf.text(title, margin, yPosition);
+        yPosition += 2;
+        pdf.setDrawColor(...color);
+        pdf.setLineWidth(0.5);
+        pdf.line(margin, yPosition, margin + 50, yPosition);
+        yPosition += 8;
+      };
+
+      pdf.setFillColor(13, 148, 136);
+      pdf.rect(0, 0, pageWidth, 35, 'F');
+      
+      pdf.setFontSize(22);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(resultsData.assessment.title, margin, 20);
+      
       pdf.setFontSize(10);
+      pdf.text(`Assessment Results Report`, margin, 28);
+      
+      yPosition = 45;
+
+      pdf.setFontSize(9);
       pdf.setTextColor(100, 100, 100);
       pdf.text(`Generated: ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`, margin, yPosition);
-      yPosition += 15;
+      pdf.text(`User: ${resultsData.config.title}`, pageWidth - margin - 60, yPosition);
+      yPosition += 12;
 
       if (dimensionScores.length > 0 && resultsData.dimensionResult && (resultsData.dimensionResult.overallScore ?? 0) > 0) {
-        pdf.setFontSize(14);
-        pdf.setTextColor(0, 0, 0);
-        pdf.text('Overall Score', margin, yPosition);
-        yPosition += 8;
-        pdf.setFontSize(24);
+        pdf.setFillColor(240, 253, 250);
+        pdf.roundedRect(margin, yPosition, contentWidth, 25, 3, 3, 'F');
+        
+        pdf.setFontSize(11);
+        pdf.setTextColor(100, 100, 100);
+        pdf.text('Overall Score', margin + 5, yPosition + 10);
+        
+        pdf.setFontSize(28);
         pdf.setTextColor(13, 148, 136);
-        pdf.text(`${Math.round(resultsData.dimensionResult.overallScore ?? 0)}%`, margin, yPosition);
-        yPosition += 15;
-      }
-
-      if (dimensionScores.length > 0 && radarChartRef.current && barChartRef.current) {
-        pdf.addPage();
-        yPosition = margin;
+        pdf.text(`${Math.round(resultsData.dimensionResult.overallScore ?? 0)}%`, margin + 5, yPosition + 22);
         
-        pdf.setFontSize(16);
-        pdf.setTextColor(0, 0, 0);
-        pdf.text('Charts & Analysis', margin, yPosition);
-        yPosition += 10;
-
-        try {
-          const radarCanvas = await html2canvas(radarChartRef.current, {
-            backgroundColor: '#ffffff',
-            scale: 2,
-            logging: false,
-          });
-          const radarImgData = radarCanvas.toDataURL('image/png');
-          const radarImgWidth = pageWidth - 2 * margin;
-          const radarImgHeight = (radarCanvas.height / radarCanvas.width) * radarImgWidth;
-          
-          pdf.addImage(radarImgData, 'PNG', margin, yPosition, radarImgWidth, Math.min(radarImgHeight, 90));
-          yPosition += Math.min(radarImgHeight, 90) + 10;
-
-          if (yPosition > pageHeight - 100) {
-            pdf.addPage();
-            yPosition = margin;
-          }
-
-          const barCanvas = await html2canvas(barChartRef.current, {
-            backgroundColor: '#ffffff',
-            scale: 2,
-            logging: false,
-          });
-          const barImgData = barCanvas.toDataURL('image/png');
-          const barImgWidth = pageWidth - 2 * margin;
-          const barImgHeight = (barCanvas.height / barCanvas.width) * barImgWidth;
-          
-          pdf.addImage(barImgData, 'PNG', margin, yPosition, barImgWidth, Math.min(barImgHeight, 90));
-          yPosition += Math.min(barImgHeight, 90) + 10;
-
-          if (dimensionDetailsRef.current) {
-            pdf.addPage();
-            yPosition = margin;
-
-            const detailsCanvas = await html2canvas(dimensionDetailsRef.current, {
-              backgroundColor: '#ffffff',
-              scale: 2,
-              logging: false,
-            });
-            const detailsImgData = detailsCanvas.toDataURL('image/png');
-            const detailsImgWidth = pageWidth - 2 * margin;
-            const detailsImgHeight = (detailsCanvas.height / detailsCanvas.width) * detailsImgWidth;
-            
-            pdf.addImage(detailsImgData, 'PNG', margin, yPosition, detailsImgWidth, Math.min(detailsImgHeight, 250));
-            yPosition += Math.min(detailsImgHeight, 250) + 10;
-          }
-        } catch (chartError) {
-          console.error('Error capturing charts:', chartError);
-        }
-      }
-
-      if (getAnalysisText()) {
-        pdf.setFontSize(14);
-        pdf.setTextColor(0, 0, 0);
-        pdf.text('Detailed Analysis', margin, yPosition);
-        yPosition += 8;
+        pdf.setFontSize(9);
+        pdf.setTextColor(100, 100, 100);
+        pdf.text(`Based on ${dimensionScores.length} dimensions`, margin + 45, yPosition + 22);
         
-        pdf.setFontSize(10);
-        pdf.setTextColor(60, 60, 60);
-        const analysisText = getAnalysisText().replace(/[#*]/g, '').trim();
-        const splitAnalysis = pdf.splitTextToSize(analysisText, pageWidth - 2 * margin);
-        
-        for (const line of splitAnalysis) {
-          if (yPosition > pageHeight - margin) {
-            pdf.addPage();
-            yPosition = margin;
-          }
-          pdf.text(line, margin, yPosition);
-          yPosition += 5;
-        }
-        yPosition += 10;
+        yPosition += 32;
       }
 
       if (dimensionScores.length > 0) {
-        if (yPosition > pageHeight - 80) {
-          pdf.addPage();
-          yPosition = margin;
-        }
+        drawSectionHeader('Dimension Scores', [13, 148, 136]);
         
-        pdf.setFontSize(14);
-        pdf.setTextColor(0, 0, 0);
-        pdf.text('Dimension Scores', margin, yPosition);
-        yPosition += 10;
-
         for (const dimension of dimensionScores) {
-          const maxNameWidth = pageWidth - 2 * margin - 40;
-          const dimensionNameLines = pdf.splitTextToSize(dimension.dimensionName, maxNameWidth);
-          const dimensionBlockHeight = (dimensionNameLines.length * 5) + 18;
+          checkPageBreak(18);
           
-          if (yPosition > pageHeight - dimensionBlockHeight) {
-            pdf.addPage();
-            yPosition = margin;
-          }
-
-          pdf.setFontSize(11);
+          pdf.setFontSize(10);
           pdf.setTextColor(40, 40, 40);
-          for (const nameLine of dimensionNameLines) {
-            pdf.text(nameLine, margin, yPosition);
-            yPosition += 5;
-          }
+          const truncatedName = dimension.dimensionName.length > 35 
+            ? dimension.dimensionName.substring(0, 32) + '...' 
+            : dimension.dimensionName;
+          pdf.text(truncatedName, margin, yPosition);
           
-          const scoreX = pageWidth - margin - 25;
-          pdf.setFontSize(11);
           if (dimension.interpretation === 'high') {
             pdf.setTextColor(16, 185, 129);
           } else if (dimension.interpretation === 'medium') {
@@ -423,14 +364,13 @@ export default function MicroAssessmentResults() {
           } else {
             pdf.setTextColor(239, 68, 68);
           }
-          pdf.text(`${Math.round(dimension.normalizedScore)}%`, scoreX, yPosition - (dimensionNameLines.length > 1 ? (dimensionNameLines.length - 1) * 5 : 0));
+          pdf.text(`${Math.round(dimension.normalizedScore)}%`, pageWidth - margin - 15, yPosition);
           
-          yPosition += 2;
+          yPosition += 5;
           
-          const barWidth = pageWidth - 2 * margin - 35;
-          const barHeight = 4;
+          const barWidth = contentWidth - 20;
           pdf.setFillColor(229, 231, 235);
-          pdf.rect(margin, yPosition, barWidth, barHeight, 'F');
+          pdf.roundedRect(margin, yPosition, barWidth, 4, 2, 2, 'F');
           
           if (dimension.interpretation === 'high') {
             pdf.setFillColor(16, 185, 129);
@@ -439,90 +379,180 @@ export default function MicroAssessmentResults() {
           } else {
             pdf.setFillColor(239, 68, 68);
           }
-          pdf.rect(margin, yPosition, (dimension.normalizedScore / 100) * barWidth, barHeight, 'F');
+          const fillWidth = (dimension.normalizedScore / 100) * barWidth;
+          if (fillWidth > 0) {
+            pdf.roundedRect(margin, yPosition, fillWidth, 4, 2, 2, 'F');
+          }
           
-          yPosition += 12;
-        }
-      }
-
-      if (analysisContent.strengths.length > 0) {
-        if (yPosition > pageHeight - 40) {
-          pdf.addPage();
-          yPosition = margin;
-        }
-        
-        pdf.setFontSize(14);
-        pdf.setTextColor(22, 163, 74);
-        pdf.text('Key Strengths', margin, yPosition);
-        yPosition += 8;
-        
-        pdf.setFontSize(10);
-        pdf.setTextColor(60, 60, 60);
-        for (const strength of analysisContent.strengths.slice(0, 5)) {
-          if (yPosition > pageHeight - margin) {
-            pdf.addPage();
-            yPosition = margin;
-          }
-          const strengthLines = pdf.splitTextToSize(`• ${strength}`, pageWidth - 2 * margin);
-          for (const line of strengthLines) {
-            pdf.text(line, margin, yPosition);
-            yPosition += 5;
-          }
+          yPosition += 10;
         }
         yPosition += 5;
       }
 
-      if (analysisContent.growthAreas.length > 0) {
-        if (yPosition > pageHeight - 40) {
-          pdf.addPage();
-          yPosition = margin;
+      if (analysisContent.strengths.length > 0 || analysisContent.growthAreas.length > 0) {
+        checkPageBreak(50);
+        
+        const colWidth = (contentWidth - 10) / 2;
+        const startY = yPosition;
+        
+        if (analysisContent.strengths.length > 0) {
+          pdf.setFontSize(11);
+          pdf.setTextColor(22, 163, 74);
+          pdf.text('Key Strengths', margin, yPosition);
+          yPosition += 7;
+          
+          pdf.setFontSize(9);
+          pdf.setTextColor(60, 60, 60);
+          for (const strength of analysisContent.strengths.slice(0, 4)) {
+            const lines = pdf.splitTextToSize(`• ${strength}`, colWidth - 5);
+            for (const line of lines.slice(0, 2)) {
+              pdf.text(line, margin, yPosition);
+              yPosition += 4;
+            }
+          }
         }
         
-        pdf.setFontSize(14);
-        pdf.setTextColor(234, 88, 12);
-        pdf.text('Growth Areas', margin, yPosition);
-        yPosition += 8;
+        const strengthEndY = yPosition;
+        yPosition = startY;
         
-        pdf.setFontSize(10);
-        pdf.setTextColor(60, 60, 60);
-        for (const area of analysisContent.growthAreas.slice(0, 5)) {
-          if (yPosition > pageHeight - margin) {
+        if (analysisContent.growthAreas.length > 0) {
+          pdf.setFontSize(11);
+          pdf.setTextColor(234, 88, 12);
+          pdf.text('Growth Areas', margin + colWidth + 10, yPosition);
+          yPosition += 7;
+          
+          pdf.setFontSize(9);
+          pdf.setTextColor(60, 60, 60);
+          for (const area of analysisContent.growthAreas.slice(0, 4)) {
+            const lines = pdf.splitTextToSize(`• ${area}`, colWidth - 5);
+            for (const line of lines.slice(0, 2)) {
+              pdf.text(line, margin + colWidth + 10, yPosition);
+              yPosition += 4;
+            }
+          }
+        }
+        
+        yPosition = Math.max(strengthEndY, yPosition) + 10;
+      }
+
+      if (dimensionScores.length > 0 && radarChartRef.current) {
+        pdf.addPage();
+        yPosition = margin;
+        
+        pdf.setFillColor(99, 102, 241);
+        pdf.rect(0, 0, pageWidth, 25, 'F');
+        pdf.setFontSize(16);
+        pdf.setTextColor(255, 255, 255);
+        pdf.text('Charts & Visual Analysis', margin, 16);
+        yPosition = 35;
+
+        try {
+          const radarCanvas = await html2canvas(radarChartRef.current, {
+            backgroundColor: '#ffffff',
+            scale: 2,
+            logging: false,
+            useCORS: true,
+          });
+          const radarImgData = radarCanvas.toDataURL('image/png');
+          const imgWidth = contentWidth;
+          const imgHeight = (radarCanvas.height / radarCanvas.width) * imgWidth;
+          
+          pdf.addImage(radarImgData, 'PNG', margin, yPosition, imgWidth, Math.min(imgHeight, 85));
+          yPosition += Math.min(imgHeight, 85) + 10;
+
+          if (barChartRef.current) {
+            checkPageBreak(90);
+            
+            const barCanvas = await html2canvas(barChartRef.current, {
+              backgroundColor: '#ffffff',
+              scale: 2,
+              logging: false,
+              useCORS: true,
+            });
+            const barImgData = barCanvas.toDataURL('image/png');
+            const barImgHeight = (barCanvas.height / barCanvas.width) * imgWidth;
+            
+            pdf.addImage(barImgData, 'PNG', margin, yPosition, imgWidth, Math.min(barImgHeight, 85));
+            yPosition += Math.min(barImgHeight, 85) + 10;
+          }
+
+          if (dimensionDetailsRef.current) {
             pdf.addPage();
             yPosition = margin;
+            
+            pdf.setFillColor(124, 58, 237);
+            pdf.rect(0, 0, pageWidth, 25, 'F');
+            pdf.setFontSize(16);
+            pdf.setTextColor(255, 255, 255);
+            pdf.text('Detailed Dimension Analysis', margin, 16);
+            yPosition = 35;
+
+            const detailsCanvas = await html2canvas(dimensionDetailsRef.current, {
+              backgroundColor: '#ffffff',
+              scale: 2,
+              logging: false,
+              useCORS: true,
+            });
+            const detailsImgData = detailsCanvas.toDataURL('image/png');
+            const detailsImgHeight = (detailsCanvas.height / detailsCanvas.width) * imgWidth;
+            
+            pdf.addImage(detailsImgData, 'PNG', margin, yPosition, imgWidth, Math.min(detailsImgHeight, 230));
+            yPosition += Math.min(detailsImgHeight, 230) + 10;
           }
-          const areaLines = pdf.splitTextToSize(`• ${area}`, pageWidth - 2 * margin);
-          for (const line of areaLines) {
-            pdf.text(line, margin, yPosition);
-            yPosition += 5;
-          }
+        } catch (chartError) {
+          console.error('Error capturing charts:', chartError);
         }
-        yPosition += 5;
+      }
+
+      if (getAnalysisText()) {
+        pdf.addPage();
+        yPosition = margin;
+        
+        pdf.setFillColor(13, 148, 136);
+        pdf.rect(0, 0, pageWidth, 25, 'F');
+        pdf.setFontSize(16);
+        pdf.setTextColor(255, 255, 255);
+        pdf.text('Detailed AI Analysis', margin, 16);
+        yPosition = 35;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(50, 50, 50);
+        const analysisText = getAnalysisText().replace(/[#*]/g, '').trim();
+        const splitAnalysis = pdf.splitTextToSize(analysisText, contentWidth);
+        
+        for (const line of splitAnalysis) {
+          checkPageBreak(6);
+          pdf.text(line, margin, yPosition);
+          yPosition += 5;
+        }
       }
 
       if (analysisContent.recommendations.length > 0) {
-        if (yPosition > pageHeight - 40) {
-          pdf.addPage();
-          yPosition = margin;
-        }
+        checkPageBreak(40);
+        yPosition += 10;
         
-        pdf.setFontSize(14);
-        pdf.setTextColor(124, 58, 237);
-        pdf.text('Recommendations', margin, yPosition);
-        yPosition += 8;
+        drawSectionHeader('Recommendations', [124, 58, 237]);
         
         pdf.setFontSize(10);
         pdf.setTextColor(60, 60, 60);
         analysisContent.recommendations.slice(0, 5).forEach((rec, idx) => {
-          if (yPosition > pageHeight - margin) {
-            pdf.addPage();
-            yPosition = margin;
-          }
-          const recLines = pdf.splitTextToSize(`${idx + 1}. ${rec}`, pageWidth - 2 * margin);
+          checkPageBreak(15);
+          const recLines = pdf.splitTextToSize(`${idx + 1}. ${rec}`, contentWidth);
           for (const line of recLines) {
             pdf.text(line, margin, yPosition);
             yPosition += 5;
           }
+          yPosition += 3;
         });
+      }
+
+      const pageCount = pdf.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setTextColor(150, 150, 150);
+        pdf.text(`Page ${i} of ${pageCount}`, pageWidth - margin - 20, pageHeight - 10);
+        pdf.text('A3cend Assessment Platform', margin, pageHeight - 10);
       }
 
       const fileName = `${resultsData.assessment.title.replace(/[^a-zA-Z0-9]/g, '_')}_Results.pdf`;
