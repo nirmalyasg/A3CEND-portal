@@ -54,6 +54,13 @@ import { ScrollArea } from "../../components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
 import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 // Import the shared admin navigation
@@ -624,18 +631,6 @@ const getEnhancedNavigationConfig = (user: any) => {
         description: "Track your growth objectives",
       });
 
-      // Add Activities tracking for learners
-      if (user?.userType === "learner") {
-        baseItems.push({
-          to: "/activities",
-          label: "My Activities",
-          icon: BarChart2,
-          description:
-            "Track all your learning activities and goal connections",
-          badge: "NEW",
-        });
-      }
-
       // Add AI Insights to Dashboard for learners
       // if (user?.userType === "learner") {
       //   baseItems.push({
@@ -1179,35 +1174,56 @@ export default function ModernDashboardLayout({
                 <Bell className="h-5 w-5" />
               </Button>
 
-              {/* User Profile and Logout */}
-              <div className="flex items-center gap-3 ml-4 pl-4 border-l border-slate-200">
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={user?.profilePicture} />
-                    <AvatarFallback className="bg-[#fa6793] text-white text-sm">
-                      {user?.firstName?.[0]}
-                      {user?.lastName?.[0]}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="text-sm">
-                    <p className="font-medium text-gray-900">
-                      {user?.firstName} {user?.lastName}
-                    </p>
-                    <p className="text-xs text-gray-500">{user?.email}</p>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    logout();
-                    navigate("/auth");
-                  }}
-                  className="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                >
-                  <LogOut className="h-4 w-4" />
-                </Button>
-              </div>
+              {/* User Profile Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="flex items-center gap-2 ml-4 pl-4 border-l border-slate-200 h-auto py-2 hover:bg-slate-50">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user?.profilePicture} />
+                      <AvatarFallback className="bg-[#fa6793] text-white text-sm">
+                        {user?.firstName?.[0]}
+                        {user?.lastName?.[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="text-sm text-left hidden sm:block">
+                      <p className="font-medium text-gray-900">
+                        {user?.firstName || user?.displayName || user?.username}
+                      </p>
+                      <p className="text-xs text-gray-500">{user?.email}</p>
+                    </div>
+                    <ChevronDown className="h-4 w-4 text-gray-500" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem 
+                    onClick={() => navigate("/user-profile")}
+                    className="cursor-pointer"
+                  >
+                    <User className="h-4 w-4 mr-2" />
+                    My Profile
+                  </DropdownMenuItem>
+                  {user?.userType === "learner" && (
+                    <DropdownMenuItem 
+                      onClick={() => navigate("/activities")}
+                      className="cursor-pointer"
+                    >
+                      <BarChart2 className="h-4 w-4 mr-2" />
+                      My Activities
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={() => {
+                      logout();
+                      navigate("/auth");
+                    }}
+                    className="cursor-pointer text-red-600 focus:text-red-600"
+                  >
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </header>
