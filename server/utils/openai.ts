@@ -1382,6 +1382,11 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
       finalPrompt = finalPrompt.replace(/\{\{assessmentTitle\}\}/g, analysisData.assessmentTitle);
     }
 
+    // Replace userName
+    if (analysisData.userName) {
+      finalPrompt = finalPrompt.replace(/\{\{userName\}\}/g, analysisData.userName);
+    }
+
     // Replace skill areas
     if (analysisData.skillAreas) {
       finalPrompt = finalPrompt.replace(/\{\{skillAreas\}\}/g, analysisData.skillAreas);
@@ -1392,6 +1397,19 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
         `${f.name} (${f.category}): ${f.description}`
       ).join('\n');
       finalPrompt = finalPrompt.replace(/\{\{frameworks\}\}/g, frameworksText);
+      
+      // Also replace frameworkName with the first framework name for simpler templates
+      if (analysisData.frameworks.length > 0) {
+        finalPrompt = finalPrompt.replace(/\{\{frameworkName\}\}/g, analysisData.frameworks[0].name);
+      }
+    }
+
+    // Replace dimensionScores with formatted text
+    if (analysisData.dimensionScores && Array.isArray(analysisData.dimensionScores)) {
+      const dimensionScoresText = analysisData.dimensionScores.map((d: any) => 
+        `- ${d.dimensionName}: ${Math.round(d.normalizedScore)}% (${d.interpretation})`
+      ).join('\n');
+      finalPrompt = finalPrompt.replace(/\{\{dimensionScores\}\}/g, dimensionScoresText || 'No dimension scores available');
     }
     
     if (analysisData.responses) {
@@ -1422,7 +1440,15 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
       messages: [
         {
           role: "system",
-          content: "You are an expert psychological assessment analyst. Provide comprehensive, actionable insights based on the assessment responses and selected psychological frameworks. Format your response as structured text that can be easily parsed and displayed."
+          content: `You are an expert psychological assessment analyst. Provide comprehensive, actionable insights based on the assessment responses and selected psychological frameworks.
+
+IMPORTANT FORMATTING RULES:
+1. Always use the ACTUAL dimension/trait names provided in the data (e.g., "Resourcefulness", "Optimism", "Adaptability") - NEVER use generic placeholders like "[Trait Name]" or "trait-specific behavior"
+2. Always use the ACTUAL user name provided - NEVER use placeholders like "{{userName}}" or "[username]"
+3. Reference specific scores and percentages from the dimension scores data
+4. Provide concrete, personalized insights based on the actual assessment results
+
+Format your response as structured text with clear sections for Summary, Key Strengths, Development Areas, and Recommendations.`
         },
         {
           role: "user",

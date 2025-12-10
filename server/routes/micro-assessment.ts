@@ -1125,9 +1125,19 @@ router.post("/responses", requireAuth, async (req, res) => {
           };
         });
 
+        // Get user's display name for personalized analysis
+        const [currentUser] = await db
+          .select({ displayName: users.displayName, username: users.username })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+        
+        const userName = currentUser?.displayName || currentUser?.username || 'the participant';
+
         // Prepare analysis data - now includes dimension scores for better AI insights
         const analysisData = {
           assessmentTitle: assessment.title,
+          userName: userName,
           skillAreas: skillAreas.join(', '),
           frameworks: selectedFrameworks.map(f => ({
             name: f.name,
