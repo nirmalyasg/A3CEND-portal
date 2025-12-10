@@ -29,6 +29,7 @@ import {
   Sparkles,
   BarChart3,
   GraduationCap,
+  BrainCircuit,
 } from "lucide-react";
 
 interface UserProfile {
@@ -266,6 +267,94 @@ export function LearnerWelcomeDashboard() {
   
   const webinars = webinarsResponse?.success ? webinarsResponse.data : [];
 
+  interface DevelopmentGoal {
+    id: number;
+    title: string;
+    skillId?: number | null;
+    competencyId?: number | null;
+    status?: string;
+    [key: string]: any;
+  }
+
+  interface DevelopmentPlan {
+    id: number;
+    title: string;
+    status?: string;
+    focusAreas?: string[];
+    goals?: DevelopmentGoal[];
+    [key: string]: any;
+  }
+
+  interface AIScenario {
+    id: number;
+    name: string;
+    description?: string;
+    skillId?: number | null;
+    skillName?: string;
+    skills?: { id: number; name: string }[];
+    difficulty?: string;
+    [key: string]: any;
+  }
+
+  const { data: developmentPlansResponse } = useQuery<DevelopmentPlan[]>({
+    queryKey: ["/api/development-plans"],
+    enabled: !!user?.id && isFeatureEnabled('AI_PRACTICE'),
+  });
+  
+  const developmentPlans = Array.isArray(developmentPlansResponse) ? developmentPlansResponse : [];
+  const activePlan = developmentPlans.find(p => p.status === "in_progress") || developmentPlans[0];
+  const planGoals: DevelopmentGoal[] = activePlan?.goals || [];
+
+  const { data: scenariosResponse } = useQuery<{ success: boolean; scenarios: AIScenario[] }>({
+    queryKey: ["/api/avatar/get-scenarios"],
+    enabled: !!user?.id && isFeatureEnabled('AI_PRACTICE'),
+  });
+  
+  const aiScenarios: AIScenario[] = scenariosResponse?.success ? scenariosResponse.scenarios : [];
+
+  const getRecommendedScenario = (): { scenario: AIScenario; matchReason: string } | null => {
+    if (aiScenarios.length === 0) return null;
+
+    const goalSkillIds = planGoals
+      .filter(g => g.skillId)
+      .map(g => g.skillId as number);
+    
+    const completedAssessments = assessments.filter(a => a.status === "completed");
+    
+    if (goalSkillIds.length > 0) {
+      for (const scenario of aiScenarios) {
+        if (scenario.skillId && goalSkillIds.includes(scenario.skillId)) {
+          const matchingGoal = planGoals.find(g => g.skillId === scenario.skillId);
+          return { 
+            scenario, 
+            matchReason: matchingGoal?.title || scenario.skillName || "your development goals"
+          };
+        }
+        if (scenario.skills && scenario.skills.length > 0) {
+          const matchedSkill = scenario.skills.find(s => goalSkillIds.includes(s.id));
+          if (matchedSkill) {
+            return { 
+              scenario, 
+              matchReason: matchedSkill.name || "your development goals"
+            };
+          }
+        }
+      }
+    }
+
+    if (completedAssessments.length > 0) {
+      return { 
+        scenario: aiScenarios[0], 
+        matchReason: "your assessment insights"
+      };
+    }
+
+    return { 
+      scenario: aiScenarios[0], 
+      matchReason: ""
+    };
+  };
+
   const pendingAssessments = assessments.filter(a => a.status === "not_started" || a.status === "in_progress");
   const upcomingSessions = coachingSessions
     .filter(s => new Date(s.startTime) > new Date())
@@ -333,6 +422,36 @@ export function LearnerWelcomeDashboard() {
         actionLabel: "Resume learning",
         onClick: () => navigate(`/learning-paths/${inProgressPaths[0].id}`),
       });
+    }
+
+    if (isFeatureEnabled('AI_PRACTICE') && aiScenarios.length > 0) {
+      const recommendation = getRecommendedScenario();
+      
+      if (recommendation && recommendation.matchReason) {
+        recs.push({
+          icon: BrainCircuit,
+          title: `Practice: ${recommendation.scenario.name}`,
+          description: `Recommended based on ${recommendation.matchReason}`,
+          actionLabel: "Start practice",
+          onClick: () => navigate(`/avatar/practice?scenarioId=${recommendation.scenario.id}`),
+        });
+      } else if (recommendation) {
+        recs.push({
+          icon: BrainCircuit,
+          title: `Try: ${recommendation.scenario.name}`,
+          description: recommendation.scenario.description || "Practice real-world conversations with AI",
+          actionLabel: "Start practice",
+          onClick: () => navigate(`/avatar/practice?scenarioId=${recommendation.scenario.id}`),
+        });
+      } else {
+        recs.push({
+          icon: BrainCircuit,
+          title: "Explore AI Practice Lab",
+          description: "Practice real-world conversations with AI-powered scenarios",
+          actionLabel: "Try now",
+          onClick: () => navigate("/avatar/practice"),
+        });
+      }
     }
     
     return recs.slice(0, 3);
@@ -449,6 +568,14 @@ export function LearnerWelcomeDashboard() {
               description="E-learning content"
               onClick={() => navigate("/courses")}
               badge={courses.length > 0 ? courses.length : undefined}
+            />
+          )}
+          {isFeatureEnabled('AI_PRACTICE') && (
+            <NavigationCard
+              icon={BrainCircuit}
+              title="AI Practice Lab"
+              description="Practice scenarios"
+              onClick={() => navigate("/avatar/practice")}
             />
           )}
         </div>
