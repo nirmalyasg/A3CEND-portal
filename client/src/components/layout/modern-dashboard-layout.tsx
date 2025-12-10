@@ -1081,12 +1081,26 @@ export default function ModernDashboardLayout({
     ) {
       return "learning";
     }
-    if (
-      pathname.startsWith("/learning-paths") ||
-      pathname.startsWith("/user-profile") ||
-      pathname.startsWith("/development-plan")
-    ) {
-      return "dashboard";
+    // For learners, these pages are in the Settings section
+    if (user?.userType === "learner") {
+      if (
+        pathname.startsWith("/user-profile") ||
+        pathname.startsWith("/development-plan") ||
+        pathname.startsWith("/learning-paths") ||
+        pathname.startsWith("/skills") ||
+        pathname.startsWith("/activities")
+      ) {
+        return "settings";
+      }
+    } else {
+      // For other user types, keep in dashboard
+      if (
+        pathname.startsWith("/learning-paths") ||
+        pathname.startsWith("/user-profile") ||
+        pathname.startsWith("/development-plan")
+      ) {
+        return "dashboard";
+      }
     }
     if (pathname.startsWith("/avatar/")) {
       return "avatar";
