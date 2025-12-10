@@ -1,0 +1,651 @@
+{
+  "$schema": "micro-assessment-template-schema",
+  "$version": "1.0",
+  "framework": {
+    "name": "Decision-Making Under Complexity",
+    "description": "Scenario-based SJT assessing decision style using the Cynefin Framework",
+    "category": "Leadership / Decision-Making",
+    "keyDimensions": [
+      "Simple",
+      "Complicated",
+      "Complex",
+      "Chaotic",
+      "Disorder"
+    ],
+    "referenceSource": "Cynefin Framework",
+    "scoringGuidelines": {
+      "method": "dimension_mapping",
+      "criteria": [
+        "Each response maps to one Cynefin domain (Simple, Complicated, Complex, Chaotic) or Disorder.",
+        "Score 1 point for the selected domain per question.",
+        "Interpret total scores using Low/Moderate/High bands per domain."
+      ]
+    }
+  },
+  "dimensions": [
+    {
+      "name": "Simple",
+      "shortCode": "SIMPLE",
+      "description": "Applies best practices to clear, stable problems",
+      "displayOrder": 1,
+      "minScore": 0,
+      "maxScore": 10,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            4
+          ],
+          "description": "Rarely uses best-practice approaches"
+        },
+        "medium": {
+          "range": [
+            5,
+            9
+          ],
+          "description": "Uses structured approaches when needed"
+        },
+        "high": {
+          "range": [
+            10,
+            20
+          ],
+          "description": "Strong preference for predictable, routine problem-solving"
+        }
+      }
+    },
+    {
+      "name": "Complicated",
+      "shortCode": "COMPLICATED",
+      "description": "Uses expert analysis and structured diagnosis",
+      "displayOrder": 2,
+      "minScore": 0,
+      "maxScore": 10,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            4
+          ],
+          "description": "Limited analytical problem-solving"
+        },
+        "medium": {
+          "range": [
+            5,
+            9
+          ],
+          "description": "Good analytical decision-making"
+        },
+        "high": {
+          "range": [
+            10,
+            20
+          ],
+          "description": "Strong expert-driven decision maker"
+        }
+      }
+    },
+    {
+      "name": "Complex",
+      "shortCode": "COMPLEX",
+      "description": "Uses experimentation and sense-making",
+      "displayOrder": 3,
+      "minScore": 0,
+      "maxScore": 10,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            4
+          ],
+          "description": "Low comfort with ambiguity and experimentation"
+        },
+        "medium": {
+          "range": [
+            5,
+            9
+          ],
+          "description": "Good adaptive problem-solving"
+        },
+        "high": {
+          "range": [
+            10,
+            20
+          ],
+          "description": "Strong sense-making, good in ambiguous systems"
+        }
+      }
+    },
+    {
+      "name": "Chaotic",
+      "shortCode": "CHAOTIC",
+      "description": "Takes decisive action to stabilize crisis situations",
+      "displayOrder": 4,
+      "minScore": 0,
+      "maxScore": 10,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            4
+          ],
+          "description": "Low crisis responsiveness"
+        },
+        "medium": {
+          "range": [
+            5,
+            9
+          ],
+          "description": "Moderately decisive in emergencies"
+        },
+        "high": {
+          "range": [
+            10,
+            20
+          ],
+          "description": "Strong crisis stabilizer, acts decisively"
+        }
+      }
+    },
+    {
+      "name": "Disorder",
+      "shortCode": "DISORDER",
+      "description": "Ambiguity; misclassification of problem context",
+      "displayOrder": 5,
+      "minScore": 0,
+      "maxScore": 10,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            4
+          ],
+          "description": "Low ambiguity tolerance"
+        },
+        "medium": {
+          "range": [
+            5,
+            9
+          ],
+          "description": "Sometimes delays decisions"
+        },
+        "high": {
+          "range": [
+            10,
+            20
+          ],
+          "description": "Strong ambiguity orientation but risk of misclassification"
+        }
+      }
+    }
+  ],
+  "assessment": {
+    "title": "Decision-Making Under Complexity",
+    "description": "Scenario-based SJT assessing decision style using the Cynefin Framework",
+    "type": "scenario",
+    "timeEstimate": "8–10 minutes",
+    "questionCount": 10
+  },
+  "config": {
+    "title": "Decision-Making Under Complexity Config",
+    "evaluationModel": {
+      "scoringMode": "dimension_mapping"
+    },
+    "autoAnalyze": true,
+    "archetypeLogic": [
+      {
+        "archetype": "Stabilizer",
+        "condition": "High Simple + High Complicated",
+        "description": "Strong in structured, predictable environments."
+      },
+      {
+        "archetype": "Analyst",
+        "condition": "High Complicated only",
+        "description": "Deep analytical strength; excels in expert-driven problems."
+      },
+      {
+        "archetype": "Sense-Maker",
+        "condition": "High Complex",
+        "description": "Thrives in ambiguity and emerging patterns."
+      },
+      {
+        "archetype": "Crisis Commander",
+        "condition": "High Chaotic",
+        "description": "Best under pressure; restores order rapidly."
+      },
+      {
+        "archetype": "Ambiguity Drifter",
+        "condition": "High Disorder",
+        "description": "Tends to misclassify problems or delay decisions."
+      },
+      {
+        "archetype": "Balanced Navigator",
+        "condition": "Moderate/High across all",
+        "description": "Adaptable leader who shifts style when needed."
+      }
+    ],
+    "analysisPromptTemplate": "Analyze responses using the Cynefin Framework. Return dimension_scores, dominant_style, archetype, and insights."
+  },
+  "questions": [
+    {
+      "questionIndex": 0,
+      "text": "A new customer escalation emerges with unclear root cause.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 1",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Follow SOPs and apply standard fixes.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Bring experts to diagnose the deeper issue.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Run small probes to identify emerging patterns.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Take immediate containment action.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Wait for more clarity before deciding.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 1,
+      "text": "You are entering a new unpredictable market.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 2",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Use the previous market playbook.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Analyse deeply before entering.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Run controlled experiments and learn rapidly.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Push emergency discounts to gain traction.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Delay market entry for more stability.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 2,
+      "text": "A cross-functional misalignment is delaying delivery.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 3",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Use the standard alignment checklist.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Run structured root-cause analysis.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Conduct group sense-making to uncover patterns.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Make an authoritative decision to end the conflict.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Wait until the disagreement resolves.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 3,
+      "text": "A competitor shocks the market with a surprise launch.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 4",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Apply the standard competitor response template.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Model implications with analysts.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Run customer-learning loops to understand shifts.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Send immediate communication to stabilize teams.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Wait until more information is gathered.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 4,
+      "text": "Employee engagement drops but causes differ across teams.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 5",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Apply last year's recommendations.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Run sentiment analysis and diagnostics.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Pilot small interventions to test what works.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Announce urgent morale-boosting actions.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Delay intervention until more clarity emerges.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 5,
+      "text": "A new technology is introduced without clarity on its impact.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 6",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Apply standard technology rollout processes.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Consult technical specialists and SMEs.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Encourage experimentation and share learnings.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Mandate immediate quick adoption.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Delay rollout until clarity emerges.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 6,
+      "text": "Complaints spike overnight with no clear pattern.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 7",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Use standard troubleshooting scripts.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Run SME-led diagnostics.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Sample cases to identify emerging themes.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Disable the affected feature immediately.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Escalate issue upward and wait.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 7,
+      "text": "Leadership team is divided on priorities.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 8",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Use standard prioritization frameworks.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Gather data and perform scenario planning.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Run collective sense-making sessions.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Make a unilateral decision.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Allow the disagreement to settle itself.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 8,
+      "text": "A long-running project is failing with varied causes.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 9",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Apply standard project rescue templates.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Bring experts to audit the project.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Explore patterns via open discussions.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Reset the project immediately.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Wait for more clarity before deciding.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 9,
+      "text": "A sudden crisis (outage/breach) erupts.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 10",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Follow crisis SOPs.",
+            "dimensionId": "SIMPLE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Consult legal/compliance experts.",
+            "dimensionId": "COMPLICATED",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Run small experiments to stabilize.",
+            "dimensionId": "COMPLEX",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Take immediate decisive containment action.",
+            "dimensionId": "CHAOTIC",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Wait for leadership direction.",
+            "dimensionId": "DISORDER",
+            "score": 1
+          }
+        ]
+      }
+    }
+  ]
+}

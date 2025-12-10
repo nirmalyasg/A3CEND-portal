@@ -1,0 +1,1071 @@
+{
+  "$schema": "micro-assessment-template-schema",
+  "$version": "1.0",
+  "framework": {
+    "name": "Conflict Mode Style Profile (Refined Version)",
+    "description": "Assessment measuring conflict-handling preferences across five modes using refined, TKI-style scenarios.",
+    "category": "Leadership / Conflict Management",
+    "keyDimensions": [
+      "Competing",
+      "Collaborating",
+      "Compromising",
+      "Avoiding",
+      "Accommodating"
+    ],
+    "referenceSource": "Assertiveness–Cooperativeness Conflict Model",
+    "scoringGuidelines": {
+      "method": "dimension_frequency",
+      "criteria": [
+        "Each response maps to exactly one conflict mode (dimension).",
+        "Higher scores indicate a stronger preference for that mode.",
+        "Interpret scores using the Low/Moderate/High bands for each mode."
+      ]
+    }
+  },
+  "dimensions": [
+    {
+      "name": "Competing",
+      "shortCode": "COMPETE",
+      "description": "Assertive, outcome-driven; prioritizes personal goals.",
+      "displayOrder": 1,
+      "minScore": 0,
+      "maxScore": 20,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            5
+          ],
+          "description": "Rarely asserts needs."
+        },
+        "medium": {
+          "range": [
+            6,
+            12
+          ],
+          "description": "Uses assertiveness situationally."
+        },
+        "high": {
+          "range": [
+            13,
+            20
+          ],
+          "description": "Dominant, outcome-driven style."
+        }
+      }
+    },
+    {
+      "name": "Collaborating",
+      "shortCode": "COLLAB",
+      "description": "High assertiveness + cooperativeness; seeks joint gains.",
+      "displayOrder": 2,
+      "minScore": 0,
+      "maxScore": 20,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            5
+          ],
+          "description": "Limited joint problem solving."
+        },
+        "medium": {
+          "range": [
+            6,
+            12
+          ],
+          "description": "Uses collaboration when needed."
+        },
+        "high": {
+          "range": [
+            13,
+            20
+          ],
+          "description": "Strong integrative conflict skills."
+        }
+      }
+    },
+    {
+      "name": "Compromising",
+      "shortCode": "COMPROM",
+      "description": "Middle-ground seeking; balances needs.",
+      "displayOrder": 3,
+      "minScore": 0,
+      "maxScore": 20,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            5
+          ],
+          "description": "Rarely seeks middle ground."
+        },
+        "medium": {
+          "range": [
+            6,
+            12
+          ],
+          "description": "Balanced approach occasionally."
+        },
+        "high": {
+          "range": [
+            13,
+            20
+          ],
+          "description": "Pragmatic negotiation style."
+        }
+      }
+    },
+    {
+      "name": "Avoiding",
+      "shortCode": "AVOID",
+      "description": "Withdraws from conflict; delays engagement.",
+      "displayOrder": 4,
+      "minScore": 0,
+      "maxScore": 20,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            5
+          ],
+          "description": "Comfortable engaging conflict."
+        },
+        "medium": {
+          "range": [
+            6,
+            12
+          ],
+          "description": "Sometimes avoids conflict."
+        },
+        "high": {
+          "range": [
+            13,
+            20
+          ],
+          "description": "Often withdraws from tension."
+        }
+      }
+    },
+    {
+      "name": "Accommodating",
+      "shortCode": "ACCOM",
+      "description": "Prioritizes harmony; yields to others.",
+      "displayOrder": 5,
+      "minScore": 0,
+      "maxScore": 20,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [
+            0,
+            5
+          ],
+          "description": "Rarely over-accommodates."
+        },
+        "medium": {
+          "range": [
+            6,
+            12
+          ],
+          "description": "Balances harmony & boundaries."
+        },
+        "high": {
+          "range": [
+            13,
+            20
+          ],
+          "description": "Prioritizes others over self."
+        }
+      }
+    }
+  ],
+  "assessment": {
+    "title": "Conflict Mode Style Profile (Refined Version)",
+    "description": "Assessment measuring conflict-handling preferences across five modes using refined, TKI-style scenarios.",
+    "type": "scenario",
+    "timeEstimate": "10–12 minutes",
+    "questionCount": 20
+  },
+  "config": {
+    "title": "Conflict Mode Style Profile (Refined Version) Config",
+    "evaluationModel": {
+      "scoringMode": "dimension_mapping"
+    },
+    "autoAnalyze": true,
+    "archetypeLogic": [
+      {
+        "archetype": "Competitive Driver",
+        "condition": "Competing highest",
+        "description": "Directive, assertive, decisive."
+      },
+      {
+        "archetype": "Collaborative Integrator",
+        "condition": "Collaborating highest",
+        "description": "Creates mutual gains; relationship-focused."
+      },
+      {
+        "archetype": "Pragmatic Negotiator",
+        "condition": "Compromising highest",
+        "description": "Balanced, fair, practical."
+      },
+      {
+        "archetype": "Avoidant Observer",
+        "condition": "Avoiding highest",
+        "description": "Prefers tension reduction, delays conflict."
+      },
+      {
+        "archetype": "Peacekeeper",
+        "condition": "Accommodating highest",
+        "description": "Prioritizes harmony, reduces friction."
+      },
+      {
+        "archetype": "Balanced Resolver",
+        "condition": "No dominant style",
+        "description": "Adapts responses flexibly."
+      }
+    ],
+    "analysisPromptTemplate": "You are analyzing results from the Conflict Mode Style Profile.\n\nUser: {{userName}}\n\nDimension Scores (0–20 each):\n{{dimensionScores}}\n\nIdentify the primary and secondary styles (highest two). Use the following interpretations per style:\n- Competing: Low [0, 5], Moderate [6, 12], High [13, 20].\n- Collaborating: Low [0, 5], Moderate [6, 12], High [13, 20].\n- Compromising: Low [0, 5], Moderate [6, 12], High [13, 20].\n- Avoiding: Low [0, 5], Moderate [6, 12], High [13, 20].\n- Accommodating: Low [0, 5], Moderate [6, 12], High [13, 20].\n\nProvide:\n## Summary\n2–3 sentences on overall conflict approach and flexibility.\n\n## Primary Style\nStrengths, risks, and ideal use cases.\n\n## Secondary Style\nHow it complements or overcorrects the primary.\n\n## Blind Spots & Triggers\nWhere the profile may misfire under stress.\n\n## Recommendations\n5 specific tactics to rebalance styles across contexts (one per key situation)."
+  },
+  "questions": [
+    {
+      "questionIndex": 0,
+      "text": "You and a colleague strongly disagree on a task approach.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 1",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Push for my approach because I believe it’s right.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Ask them to explain their thinking and explore both views.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Suggest blending parts of both ideas.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Avoid discussing it for now.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Go along with their idea to keep harmony.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 1,
+      "text": "A peer misses a deadline affecting your work.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 2",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Tell them firmly this cannot continue.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Discuss what went wrong and reset expectations together.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Negotiate a revised timeline.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Let it pass to avoid conflict.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Offer to help them complete the task.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 2,
+      "text": "Your manager gives unclear instructions.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 3",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Request clarity directly and assertively.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Ask questions to co-define expectations.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Share your understanding and seek confirmation.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Try to figure it out alone.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Accept instructions and adjust quietly.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 3,
+      "text": "Someone disagrees publicly with your idea.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 4",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Defend my idea strongly.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Explore their view and discuss openly.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Offer a middle-ground version.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Let the issue drop.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Agree with them to reduce tension.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 4,
+      "text": "Two teams you depend on are in conflict.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 5",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Push them toward a quick decision.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Facilitate joint understanding.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Encourage meeting halfway.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Stay out unless necessary.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Support whichever team seems stressed.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 5,
+      "text": "A stakeholder demands extra work without resources.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 6",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Decline firmly.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Discuss constraints and co-plan alternatives.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Offer partial adjustments.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Delay responding.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Agree to maintain relationship.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 6,
+      "text": "A teammate uses a sharp tone.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 7",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Call it out immediately.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Share impact and discuss better communication.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Suggest restarting the conversation.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Stop engaging.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Ignore it to avoid escalation.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 7,
+      "text": "You must choose between two priorities.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 8",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Choose quickly and move forward.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Evaluate both fully with others.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Split efforts to progress both.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Delay decision.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Choose whichever others prefer.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 8,
+      "text": "A customer expresses dissatisfaction.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 9",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Defend the work confidently.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Explore concerns and co-create fixes.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Offer partial improvements.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Keep conversation minimal.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Apologize and accept requests.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 9,
+      "text": "Your team disagrees on project direction.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 10",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Push for the direction I prefer.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Facilitate open discussion.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Blend elements of both ideas.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Step back and let team decide.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Support whichever direction others want.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 10,
+      "text": "A colleague is repeatedly late with inputs.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 11",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Confront them firmly.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Discuss challenges and co-plan.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Use smaller checkpoints.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Adjust on my own.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Take some of their work.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 11,
+      "text": "You must give critical feedback.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 12",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Deliver it directly and firmly.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Discuss openly and seek perspective.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Balance positive and corrective points.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Postpone the discussion.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Avoid tough points to keep harmony.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 12,
+      "text": "Your boss selects an approach you disagree with.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 13",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Assert my viewpoint strongly.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Explore their reasoning & revisit the plan.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Suggest blending approaches.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Hold back disagreement.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Support their view fully.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 13,
+      "text": "A peer takes credit for your work.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 14",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Address it forcefully.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Raise it respectfully & clarify contributions.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Suggest shared acknowledgment.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Let it pass.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Ignore it to maintain harmony.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 14,
+      "text": "A decision is needed urgently with limited information.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 15",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Decide immediately.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Gather input & decide collaboratively.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Suggest a temporary compromise.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Delay until more clarity.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Let others decide.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 15,
+      "text": "Two direct reports escalate conflict to you.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 16",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Impose a solution.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Facilitate dialogue to help them resolve.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Guide them to a midpoint.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Wait to see if conflict settles.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Side with the more affected person.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 16,
+      "text": "Team complains about workload distribution.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 17",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Enforce stricter task discipline.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Explore concerns & redesign workflow.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Shift a few tasks fairly.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Avoid emotional conversations.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Take extra work myself.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 17,
+      "text": "A partner pushes a risky approach.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 18",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Reject it outright.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Discuss reasoning & propose safer options.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Suggest a test version.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Avoid taking a stance.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Agree to maintain rapport.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 18,
+      "text": "Someone repeatedly interrupts you.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 19",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Interrupt back and assert space.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Address calmly and request turn.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Suggest structured speaking turns.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Say nothing.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Yield the floor.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 19,
+      "text": "A colleague avoids a needed difficult conversation.",
+      "type": "scenario",
+      "scenarioContext": "Scenario 20",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": "A",
+            "label": "Insist the conversation must happen.",
+            "dimensionId": "COMPETE",
+            "score": 1
+          },
+          {
+            "value": "B",
+            "label": "Explore their hesitation & find a safe way.",
+            "dimensionId": "COLLAB",
+            "score": 1
+          },
+          {
+            "value": "C",
+            "label": "Propose a short talk now and revisit later.",
+            "dimensionId": "COMPROM",
+            "score": 1
+          },
+          {
+            "value": "D",
+            "label": "Let the issue drop.",
+            "dimensionId": "AVOID",
+            "score": 1
+          },
+          {
+            "value": "E",
+            "label": "Avoid the talk to preserve peace.",
+            "dimensionId": "ACCOM",
+            "score": 1
+          }
+        ]
+      }
+    }
+  ]
+}
