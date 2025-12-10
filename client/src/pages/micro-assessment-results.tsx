@@ -1,7 +1,9 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import { useState } from "react";
 import ReactMarkdown from "react-markdown";
+import jsPDF from "jspdf";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
@@ -119,6 +121,7 @@ export default function MicroAssessmentResults() {
   const { assessmentId } = useParams<{ assessmentId: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   const { data: resultsResponse, isLoading, error } = useQuery<{
     success: boolean;
@@ -265,6 +268,207 @@ export default function MicroAssessmentResults() {
     score: Math.round(score.normalizedScore),
     interpretation: score.interpretation,
   }));
+
+  const handleGeneratePDF = async () => {
+    setIsGeneratingPDF(true);
+    
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 15;
+      let yPosition = margin;
+
+      pdf.setFontSize(20);
+      pdf.setTextColor(13, 148, 136);
+      pdf.text(resultsData.assessment.title, margin, yPosition);
+      yPosition += 10;
+
+      pdf.setFontSize(10);
+      pdf.setTextColor(100, 100, 100);
+      pdf.text(`Generated: ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`, margin, yPosition);
+      yPosition += 15;
+
+      if (dimensionScores.length > 0 && resultsData.dimensionResult && (resultsData.dimensionResult.overallScore ?? 0) > 0) {
+        pdf.setFontSize(14);
+        pdf.setTextColor(0, 0, 0);
+        pdf.text('Overall Score', margin, yPosition);
+        yPosition += 8;
+        pdf.setFontSize(24);
+        pdf.setTextColor(13, 148, 136);
+        pdf.text(`${Math.round(resultsData.dimensionResult.overallScore ?? 0)}%`, margin, yPosition);
+        yPosition += 15;
+      }
+
+      if (getAnalysisText()) {
+        pdf.setFontSize(14);
+        pdf.setTextColor(0, 0, 0);
+        pdf.text('Detailed Analysis', margin, yPosition);
+        yPosition += 8;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        const analysisText = getAnalysisText().replace(/[#*]/g, '').trim();
+        const splitAnalysis = pdf.splitTextToSize(analysisText, pageWidth - 2 * margin);
+        
+        for (const line of splitAnalysis) {
+          if (yPosition > pageHeight - margin) {
+            pdf.addPage();
+            yPosition = margin;
+          }
+          pdf.text(line, margin, yPosition);
+          yPosition += 5;
+        }
+        yPosition += 10;
+      }
+
+      if (dimensionScores.length > 0) {
+        if (yPosition > pageHeight - 80) {
+          pdf.addPage();
+          yPosition = margin;
+        }
+        
+        pdf.setFontSize(14);
+        pdf.setTextColor(0, 0, 0);
+        pdf.text('Dimension Scores', margin, yPosition);
+        yPosition += 10;
+
+        for (const dimension of dimensionScores) {
+          const maxNameWidth = pageWidth - 2 * margin - 40;
+          const dimensionNameLines = pdf.splitTextToSize(dimension.dimensionName, maxNameWidth);
+          const dimensionBlockHeight = (dimensionNameLines.length * 5) + 18;
+          
+          if (yPosition > pageHeight - dimensionBlockHeight) {
+            pdf.addPage();
+            yPosition = margin;
+          }
+
+          pdf.setFontSize(11);
+          pdf.setTextColor(40, 40, 40);
+          for (const nameLine of dimensionNameLines) {
+            pdf.text(nameLine, margin, yPosition);
+            yPosition += 5;
+          }
+          
+          const scoreX = pageWidth - margin - 25;
+          pdf.setFontSize(11);
+          if (dimension.interpretation === 'high') {
+            pdf.setTextColor(16, 185, 129);
+          } else if (dimension.interpretation === 'medium') {
+            pdf.setTextColor(245, 158, 11);
+          } else {
+            pdf.setTextColor(239, 68, 68);
+          }
+          pdf.text(`${Math.round(dimension.normalizedScore)}%`, scoreX, yPosition - (dimensionNameLines.length > 1 ? (dimensionNameLines.length - 1) * 5 : 0));
+          
+          yPosition += 2;
+          
+          const barWidth = pageWidth - 2 * margin - 35;
+          const barHeight = 4;
+          pdf.setFillColor(229, 231, 235);
+          pdf.rect(margin, yPosition, barWidth, barHeight, 'F');
+          
+          if (dimension.interpretation === 'high') {
+            pdf.setFillColor(16, 185, 129);
+          } else if (dimension.interpretation === 'medium') {
+            pdf.setFillColor(245, 158, 11);
+          } else {
+            pdf.setFillColor(239, 68, 68);
+          }
+          pdf.rect(margin, yPosition, (dimension.normalizedScore / 100) * barWidth, barHeight, 'F');
+          
+          yPosition += 12;
+        }
+      }
+
+      if (analysisContent.strengths.length > 0) {
+        if (yPosition > pageHeight - 40) {
+          pdf.addPage();
+          yPosition = margin;
+        }
+        
+        pdf.setFontSize(14);
+        pdf.setTextColor(22, 163, 74);
+        pdf.text('Key Strengths', margin, yPosition);
+        yPosition += 8;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        for (const strength of analysisContent.strengths.slice(0, 5)) {
+          if (yPosition > pageHeight - margin) {
+            pdf.addPage();
+            yPosition = margin;
+          }
+          const strengthLines = pdf.splitTextToSize(`• ${strength}`, pageWidth - 2 * margin);
+          for (const line of strengthLines) {
+            pdf.text(line, margin, yPosition);
+            yPosition += 5;
+          }
+        }
+        yPosition += 5;
+      }
+
+      if (analysisContent.growthAreas.length > 0) {
+        if (yPosition > pageHeight - 40) {
+          pdf.addPage();
+          yPosition = margin;
+        }
+        
+        pdf.setFontSize(14);
+        pdf.setTextColor(234, 88, 12);
+        pdf.text('Growth Areas', margin, yPosition);
+        yPosition += 8;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        for (const area of analysisContent.growthAreas.slice(0, 5)) {
+          if (yPosition > pageHeight - margin) {
+            pdf.addPage();
+            yPosition = margin;
+          }
+          const areaLines = pdf.splitTextToSize(`• ${area}`, pageWidth - 2 * margin);
+          for (const line of areaLines) {
+            pdf.text(line, margin, yPosition);
+            yPosition += 5;
+          }
+        }
+        yPosition += 5;
+      }
+
+      if (analysisContent.recommendations.length > 0) {
+        if (yPosition > pageHeight - 40) {
+          pdf.addPage();
+          yPosition = margin;
+        }
+        
+        pdf.setFontSize(14);
+        pdf.setTextColor(124, 58, 237);
+        pdf.text('Recommendations', margin, yPosition);
+        yPosition += 8;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        analysisContent.recommendations.slice(0, 5).forEach((rec, idx) => {
+          if (yPosition > pageHeight - margin) {
+            pdf.addPage();
+            yPosition = margin;
+          }
+          const recLines = pdf.splitTextToSize(`${idx + 1}. ${rec}`, pageWidth - 2 * margin);
+          for (const line of recLines) {
+            pdf.text(line, margin, yPosition);
+            yPosition += 5;
+          }
+        });
+      }
+
+      const fileName = `${resultsData.assessment.title.replace(/[^a-zA-Z0-9]/g, '_')}_Results.pdf`;
+      pdf.save(fileName);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
 
   return (
     <ModernDashboardLayout>
@@ -529,13 +733,23 @@ export default function MicroAssessmentResults() {
                         Retake Assessment
                       </Button>
                       <Button 
-                        onClick={() => window.print()} 
+                        onClick={handleGeneratePDF} 
                         variant="outline" 
                         className="w-full"
+                        disabled={isGeneratingPDF}
                         data-testid="button-print"
                       >
-                        <Printer className="mr-2 h-4 w-4" />
-                        Print Results
+                        {isGeneratingPDF ? (
+                          <>
+                            <LoadingSpinner size="sm" className="mr-2" />
+                            Generating PDF...
+                          </>
+                        ) : (
+                          <>
+                            <Printer className="mr-2 h-4 w-4" />
+                            Download PDF Report
+                          </>
+                        )}
                       </Button>
                       <Button 
                         onClick={() => navigate("/assessments")} 
