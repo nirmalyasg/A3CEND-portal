@@ -254,8 +254,29 @@ const PrimaryNavigation = ({
         </div>
       </ScrollArea>
 
-      {/* Spacer to push content up */}
-      {/* <div className="flex-1" /> */}
+      {/* Settings section at bottom */}
+      <div className="px-2 py-4 border-t border-[#036a79]/30">
+        <button
+          onClick={() => {
+            onSectionChange("settings");
+            navigate("/user-profile");
+          }}
+          className={cn(
+            "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
+            activeSection === "settings"
+              ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
+              : "text-white hover:bg-white/10 hover:text-white",
+          )}
+        >
+          <Settings className="h-5 w-5 flex-shrink-0" />
+          {!isCollapsed && (
+            <div className="flex-1">
+              <span className="font-medium">Settings</span>
+              <p className="text-xs mt-1 text-white/60">Profile & preferences</p>
+            </div>
+          )}
+        </button>
+      </div>
     </div>
   );
 };
@@ -609,28 +630,9 @@ const getEnhancedNavigationConfig = (user: any) => {
         icon: Home,
         description: "Your personalized homepage",
       },
-      {
-        to: "/learning-paths",
-        label: "Learning Paths",
-        icon: BookText,
-        description: "Structured learning journeys",
-      },
-      {
-        to: "/user-profile",
-        label: "My Profile",
-        icon: User,
-        description: "Manage your profile information",
-      },
     ];
 
     if (!user?.isAdmin) {
-      baseItems.push({
-        to: "/development-plan",
-        label: "Development Plan",
-        icon: Target,
-        description: "Track your growth objectives",
-      });
-
       // Add AI Insights to Dashboard for learners
       // if (user?.userType === "learner") {
       //   baseItems.push({
@@ -865,6 +867,48 @@ const getEnhancedNavigationConfig = (user: any) => {
           label: "Results",
           icon: BookCheck,
           description: "View your practice results",
+        },
+      ],
+    });
+  }
+
+  // Add settings section for learners
+  if (user?.userType === "learner") {
+    sections.push({
+      id: "settings",
+      label: "Settings",
+      icon: Settings,
+      description: "Profile & preferences",
+      items: [
+        {
+          to: "/user-profile",
+          label: "My Profile",
+          icon: User,
+          description: "Manage your profile information",
+        },
+        {
+          to: "/learning-paths",
+          label: "Learning Paths",
+          icon: BookText,
+          description: "Your learning journeys",
+        },
+        {
+          to: "/development-plan",
+          label: "Development Plan",
+          icon: Target,
+          description: "Track your growth objectives",
+        },
+        {
+          to: "/skills",
+          label: "Skills",
+          icon: Award,
+          description: "View your skill assessments",
+        },
+        {
+          to: "/activities",
+          label: "My Activities",
+          icon: BarChart2,
+          description: "Track all your learning activities",
         },
       ],
     });
@@ -1201,6 +1245,27 @@ export default function ModernDashboardLayout({
                   >
                     <User className="h-4 w-4 mr-2" />
                     My Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => navigate("/learning-paths")}
+                    className="cursor-pointer"
+                  >
+                    <BookText className="h-4 w-4 mr-2" />
+                    Learning Paths
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => navigate("/development-plan")}
+                    className="cursor-pointer"
+                  >
+                    <Target className="h-4 w-4 mr-2" />
+                    Development Plan
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => navigate("/skills")}
+                    className="cursor-pointer"
+                  >
+                    <Award className="h-4 w-4 mr-2" />
+                    Skills
                   </DropdownMenuItem>
                   {user?.userType === "learner" && (
                     <DropdownMenuItem 
