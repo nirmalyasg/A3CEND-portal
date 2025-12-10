@@ -1,0 +1,161 @@
+{
+  "$schema": "micro-assessment-template-schema",
+  "$version": "1.0",
+  "$description": "Template for creating new micro assessments with framework-specific dimensions",
+  
+  "framework": {
+    "name": "Framework Name (e.g., Five Dysfunctions of a Team)",
+    "description": "Brief description of the psychological framework and its purpose",
+    "category": "team_dynamics | leadership | personality | resilience | motivation | communication",
+    "keyDimensions": ["Dimension 1", "Dimension 2", "Dimension 3"],
+    "referenceSource": "Academic citation or source (e.g., Patrick Lencioni, 2002)",
+    "scoringGuidelines": {
+      "method": "average | sum | weighted",
+      "criteria": ["Criterion 1", "Criterion 2"],
+      "weightings": {
+        "Dimension 1": 1.0,
+        "Dimension 2": 1.0
+      }
+    }
+  },
+
+  "dimensions": [
+    {
+      "name": "Dimension Name (e.g., Absence of Trust)",
+      "shortCode": "TRUST",
+      "description": "What this dimension measures",
+      "displayOrder": 1,
+      "minScore": 1,
+      "maxScore": 5,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [1, 2.5],
+          "description": "What a low score indicates about the individual/team",
+          "recommendations": [
+            "Specific action item 1",
+            "Specific action item 2"
+          ]
+        },
+        "medium": {
+          "range": [2.5, 3.5],
+          "description": "What a medium score indicates",
+          "recommendations": [
+            "Specific action item 1",
+            "Specific action item 2"
+          ]
+        },
+        "high": {
+          "range": [3.5, 5],
+          "description": "What a high score indicates",
+          "recommendations": [
+            "Specific action item 1",
+            "Specific action item 2"
+          ]
+        }
+      }
+    }
+  ],
+
+  "assessment": {
+    "title": "Assessment Title for Display",
+    "description": "Description shown to users taking the assessment",
+    "type": "micro",
+    "timeEstimate": "5-10 minutes",
+    "questionCount": 15
+  },
+
+  "config": {
+    "title": "Configuration Title",
+    "evaluationModel": {
+      "scoringMode": "dimension_mapping | style_preference | traditional",
+      "description": "dimension_mapping: Each response option maps to a specific dimension. style_preference: User selects their preferred style. traditional: Questions map to dimensions with Likert scale responses."
+    },
+    "autoAnalyze": true,
+    "analysisPromptTemplate": "Analyze the following assessment results for {{userName}}:\n\nFramework: {{frameworkName}}\n\nDimension Scores:\n{{dimensionScores}}\n\nProvide:\n1. Overall Summary\n2. Key Strengths (top 2-3 dimensions)\n3. Development Areas (bottom 2-3 dimensions)\n4. Specific Recommendations for improvement"
+  },
+
+  "questions": [
+    {
+      "questionIndex": 0,
+      "text": "The question text shown to the user",
+      "type": "multiple_choice | likert | scenario",
+      "dimensionId": "TRUST",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "scenarioContext": "Optional: Additional context for scenario-based questions",
+      "responseOptions": {
+        "type": "likert_5 | custom_options | dimension_mapped",
+        "options": [
+          {
+            "value": 1,
+            "label": "Strongly Disagree",
+            "description": "Optional longer description"
+          },
+          {
+            "value": 2,
+            "label": "Disagree"
+          },
+          {
+            "value": 3,
+            "label": "Neutral"
+          },
+          {
+            "value": 4,
+            "label": "Agree"
+          },
+          {
+            "value": 5,
+            "label": "Strongly Agree"
+          }
+        ]
+      }
+    },
+    {
+      "questionIndex": 1,
+      "text": "Example dimension-mapped question (each option maps to a different dimension)",
+      "type": "multiple_choice",
+      "weight": 1.0,
+      "responseOptions": {
+        "type": "dimension_mapped",
+        "options": [
+          {
+            "value": 3,
+            "label": "Option A",
+            "description": "I prefer to build trust first",
+            "dimensionId": "TRUST"
+          },
+          {
+            "value": 3,
+            "label": "Option B", 
+            "description": "I prefer healthy conflict",
+            "dimensionId": "CONFLICT"
+          },
+          {
+            "value": 3,
+            "label": "Option C",
+            "description": "I focus on commitment",
+            "dimensionId": "COMMITMENT"
+          }
+        ]
+      }
+    }
+  ],
+
+  "_examples": {
+    "commonFrameworks": [
+      "Five Dysfunctions of a Team (Lencioni)",
+      "DISC Personality Assessment",
+      "Emotional Intelligence (EQ-i)",
+      "Leadership Styles (Goleman)",
+      "Conflict Resolution Styles (Thomas-Kilmann)",
+      "Learning Styles (Kolb)",
+      "Big Five Personality Traits (OCEAN)",
+      "Psychological Capital (PsyCap)"
+    ],
+    "scoringModes": {
+      "traditional": "Each question maps to one dimension, responses are Likert scale (1-5). Score = average of responses per dimension.",
+      "dimension_mapping": "Each response option maps to a specific dimension with a score value. Good for scenario-based or preference questions.",
+      "style_preference": "Used for style assessments where selecting an option indicates preference for that style (dimension)."
+    }
+  }
+}

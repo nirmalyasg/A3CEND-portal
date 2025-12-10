@@ -200,6 +200,312 @@ router.delete("/frameworks/:id", requireAuth, async (req, res) => {
 });
 
 // ===========================================
+// IMPORT FROM TEMPLATE ROUTES
+// ===========================================
+
+// POST /api/micro-assessment/import-template - Import a complete micro assessment from JSON template
+router.post("/import-template", requireAuth, async (req, res) => {
+  try {
+    const templateSchema = z.object({
+      framework: z.object({
+        name: z.string().min(1),
+        description: z.string().min(1),
+        category: z.string().min(1),
+        keyDimensions: z.array(z.string()),
+        referenceSource: z.string().optional(),
+        scoringGuidelines: z.any().optional(),
+      }),
+      dimensions: z.array(z.object({
+        name: z.string().min(1),
+        shortCode: z.string().optional(),
+        description: z.string().optional(),
+        displayOrder: z.number().optional(),
+        minScore: z.number().optional(),
+        maxScore: z.number().optional(),
+        interpretationGuidelines: z.any().optional(),
+      })).min(1, "At least one dimension is required"),
+      assessment: z.object({
+        title: z.string().min(1),
+        description: z.string().min(1),
+        type: z.string().optional(),
+        timeEstimate: z.string().optional(),
+        questionCount: z.number().optional(),
+      }),
+      config: z.object({
+        title: z.string().min(1),
+        evaluationModel: z.object({
+          scoringMode: z.enum(["traditional", "style_preference", "dimension_mapping"]).optional(),
+        }).optional(),
+        autoAnalyze: z.boolean().optional(),
+        analysisPromptTemplate: z.string().min(1),
+      }),
+      questions: z.array(z.object({
+        questionIndex: z.number(),
+        text: z.string().min(1),
+        type: z.string().optional(),
+        dimensionId: z.string().optional(),
+        weight: z.number().optional(),
+        isReverseCoded: z.boolean().optional(),
+        scenarioContext: z.string().optional(),
+        responseOptions: z.any(),
+      })).min(1, "At least one question is required"),
+    });
+
+    const template = templateSchema.parse(req.body);
+    const userId = (req as any).user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: "User authentication required",
+      });
+    }
+
+    // Build dimension shortCode set for validation
+    const validDimensionCodes = new Set<string>();
+    for (const dim of template.dimensions) {
+      const code = dim.shortCode || dim.name;
+      validDimensionCodes.add(code);
+    }
+    
+    // Validate all dimension references in questions before import
+    const invalidRefs: string[] = [];
+    for (const q of template.questions) {
+      if (q.dimensionId && !validDimensionCodes.has(q.dimensionId)) {
+        invalidRefs.push(`Question ${q.questionIndex}: dimensionId "${q.dimensionId}"`);
+      }
+      if (q.responseOptions?.options && Array.isArray(q.responseOptions.options)) {
+        for (const opt of q.responseOptions.options) {
+          if (opt.dimensionId && !validDimensionCodes.has(opt.dimensionId)) {
+            invalidRefs.push(`Question ${q.questionIndex} option "${opt.label}": dimensionId "${opt.dimensionId}"`);
+          }
+        }
+      }
+    }
+    
+    if (invalidRefs.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid dimension references found in questions",
+        details: invalidRefs,
+        validDimensionCodes: Array.from(validDimensionCodes),
+      });
+    }
+
+    // Use transaction to ensure atomicity - all or nothing
+    const result = await db.transaction(async (tx) => {
+      // Step 1: Create the psychological framework
+      const [newFramework] = await tx
+        .insert(psychologicalFrameworks)
+        .values({
+          name: template.framework.name,
+          description: template.framework.description,
+          category: template.framework.category,
+          keyDimensions: template.framework.keyDimensions,
+          referenceSource: template.framework.referenceSource || null,
+          scoringGuidelines: template.framework.scoringGuidelines || null,
+          isActive: true,
+          createdAt: new Date(),
+        })
+        .returning();
+      
+      console.log(`[ImportTemplate] Created framework: ${newFramework.name} (ID: ${newFramework.id})`);
+
+      // Step 2: Create dimensions and build shortCode -> dimensionId map
+      const dimensionMap = new Map<string, number>();
+      const createdDimensions = [];
+      
+      for (const dim of template.dimensions) {
+        const shortCode = dim.shortCode || dim.name;
+        const [newDimension] = await tx
+          .insert(microAssessmentDimensions)
+          .values({
+            frameworkId: newFramework.id,
+            name: dim.name,
+            shortCode: dim.shortCode || dim.name.substring(0, 5).toUpperCase(),
+            description: dim.description || null,
+            displayOrder: dim.displayOrder || 0,
+            minScore: dim.minScore ?? 1,
+            maxScore: dim.maxScore ?? 5,
+            interpretationGuidelines: dim.interpretationGuidelines || null,
+            isActive: true,
+            createdAt: new Date(),
+          })
+          .returning();
+        
+        createdDimensions.push(newDimension);
+        dimensionMap.set(shortCode, newDimension.id);
+        console.log(`[ImportTemplate] Created dimension: ${newDimension.name} (ID: ${newDimension.id})`);
+      }
+
+      // Step 3: Create the assessment
+      const [newAssessment] = await tx
+        .insert(assessments)
+        .values({
+          title: template.assessment.title,
+          description: template.assessment.description,
+          type: "micro-assessment",
+          createdBy: userId,
+          status: "published",
+          isTemplate: false,
+          questions: template.questions.map((q, idx) => {
+            let questionType = q.type || "multiple_choice";
+            if (!q.type && q.responseOptions?.type === "likert_5") {
+              questionType = "likert";
+            } else if (!q.type && q.responseOptions?.type === "dimension_mapped") {
+              questionType = "scenario";
+            }
+            return {
+              id: idx,
+              text: q.text,
+              type: questionType,
+              options: q.responseOptions?.options?.map((opt: any) => opt.label) || [],
+              required: true,
+            };
+          }),
+          settings: {
+            timeEstimate: template.assessment.timeEstimate || "5-10 minutes",
+            questionCount: template.questions.length,
+          },
+          createdAt: new Date(),
+        })
+        .returning();
+      
+      console.log(`[ImportTemplate] Created assessment: ${newAssessment.title} (ID: ${newAssessment.id})`);
+
+      // Step 4: Create the micro assessment config
+      const [newConfig] = await tx
+        .insert(microAssessmentConfigs)
+        .values({
+          assessmentId: newAssessment.id,
+          title: template.config.title,
+          selectedFrameworks: [newFramework.id],
+          analysisPromptTemplate: template.config.analysisPromptTemplate,
+          autoAnalyze: template.config.autoAnalyze ?? true,
+          evaluationModel: {
+            scoringMode: template.config.evaluationModel?.scoringMode || "dimension_mapping",
+            frameworkId: newFramework.id,
+          },
+          status: "active",
+          createdAt: new Date(),
+        })
+        .returning();
+      
+      console.log(`[ImportTemplate] Created config: ${newConfig.title} (ID: ${newConfig.id})`);
+
+      // Step 5: Create question mappings
+      const createdQuestions = [];
+      for (const q of template.questions) {
+        const dimensionId = q.dimensionId ? dimensionMap.get(q.dimensionId) : null;
+        
+        // Process response options to map dimensionId shortCodes to actual IDs
+        let processedOptions = q.responseOptions;
+        if (q.responseOptions?.options && Array.isArray(q.responseOptions.options)) {
+          processedOptions = {
+            ...q.responseOptions,
+            options: q.responseOptions.options.map((opt: any) => ({
+              ...opt,
+              dimensionId: opt.dimensionId ? dimensionMap.get(opt.dimensionId) : undefined,
+            })),
+          };
+        }
+
+        const [newQuestion] = await tx
+          .insert(microAssessmentQuestions)
+          .values({
+            configId: newConfig.id,
+            questionIndex: q.questionIndex,
+            dimensionId: dimensionId || null,
+            weight: q.weight ?? 1.0,
+            isReverseCoded: q.isReverseCoded ?? false,
+            scenarioContext: q.scenarioContext || null,
+            responseOptions: processedOptions,
+            createdAt: new Date(),
+          })
+          .returning();
+        
+        createdQuestions.push(newQuestion);
+      }
+      
+      console.log(`[ImportTemplate] Created ${createdQuestions.length} question mappings`);
+
+      return {
+        framework: newFramework,
+        dimensions: createdDimensions,
+        assessment: newAssessment,
+        config: newConfig,
+        questions: createdQuestions,
+      };
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `Successfully imported micro assessment: ${template.assessment.title}`,
+      data: {
+        frameworkId: result.framework.id,
+        assessmentId: result.assessment.id,
+        configId: result.config.id,
+        dimensionCount: result.dimensions.length,
+        questionCount: result.questions.length,
+      },
+    });
+  } catch (error) {
+    console.error("Error importing template:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid template format",
+        details: error.errors,
+      });
+    }
+    res.status(500).json({
+      success: false,
+      error: "Failed to import template",
+      details: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+// GET /api/micro-assessment/available-templates - List available JSON templates
+router.get("/available-templates", requireAuth, async (req, res) => {
+  try {
+    const fs = await import("fs").then(m => m.promises);
+    const path = await import("path");
+    
+    const templatesDir = path.join(process.cwd(), "server", "templates");
+    const files = await fs.readdir(templatesDir);
+    
+    const templates = [];
+    for (const file of files) {
+      if (file.endsWith(".json") && file !== "micro-assessment-template.json") {
+        try {
+          const content = await fs.readFile(path.join(templatesDir, file), "utf-8");
+          const template = JSON.parse(content);
+          templates.push({
+            filename: file,
+            name: template.framework?.name || template.assessment?.title || file,
+            description: template.framework?.description || "",
+            category: template.framework?.category || "unknown",
+            dimensionCount: template.dimensions?.length || 0,
+            questionCount: template.questions?.length || 0,
+          });
+        } catch (parseError) {
+          console.error(`Error parsing template ${file}:`, parseError);
+        }
+      }
+    }
+    
+    res.json({ success: true, data: templates });
+  } catch (error) {
+    console.error("Error listing templates:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to list available templates",
+    });
+  }
+});
+
+// ===========================================
 // QUESTIONNAIRE TEMPLATES ROUTES
 // ===========================================
 

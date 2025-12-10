@@ -1,0 +1,498 @@
+{
+  "$schema": "micro-assessment-template-schema",
+  "$version": "1.0",
+  
+  "framework": {
+    "name": "Five Dysfunctions of a Team",
+    "description": "Patrick Lencioni's model identifying five key dysfunctions that prevent teams from achieving their potential: Absence of Trust, Fear of Conflict, Lack of Commitment, Avoidance of Accountability, and Inattention to Results.",
+    "category": "team_dynamics",
+    "keyDimensions": ["Trust", "Conflict", "Commitment", "Accountability", "Results"],
+    "referenceSource": "Lencioni, P. (2002). The Five Dysfunctions of a Team: A Leadership Fable. Jossey-Bass.",
+    "scoringGuidelines": {
+      "method": "average",
+      "criteria": [
+        "Higher scores indicate stronger team functioning in that dimension",
+        "Lower scores indicate dysfunction that needs addressing",
+        "Dimensions build on each other - trust is foundational"
+      ]
+    }
+  },
+
+  "dimensions": [
+    {
+      "name": "Trust",
+      "shortCode": "TRUST",
+      "description": "The foundation of teamwork - members' willingness to be vulnerable, admit mistakes, and ask for help without fear of judgment.",
+      "displayOrder": 1,
+      "minScore": 1,
+      "maxScore": 5,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [1, 2.5],
+          "description": "Team members are reluctant to be vulnerable, hide weaknesses, and hesitate to ask for help or admit mistakes.",
+          "recommendations": [
+            "Implement personal history exercises to build connection",
+            "Practice vulnerability-based trust building activities",
+            "Leaders should model vulnerability first"
+          ]
+        },
+        "medium": {
+          "range": [2.5, 3.5],
+          "description": "Some trust exists but members still hold back on full vulnerability. Selective sharing occurs.",
+          "recommendations": [
+            "Increase opportunities for team members to share challenges",
+            "Create safe spaces for honest feedback",
+            "Address any trust breaches promptly"
+          ]
+        },
+        "high": {
+          "range": [3.5, 5],
+          "description": "Team members freely admit weaknesses, ask for help, and trust each other's intentions.",
+          "recommendations": [
+            "Continue reinforcing trust through regular check-ins",
+            "Leverage strong trust to tackle difficult conversations",
+            "Use trust as foundation for addressing other dysfunctions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Conflict",
+      "shortCode": "CONFLICT",
+      "description": "The ability to engage in productive, unfiltered debate around ideas without personal attacks or artificial harmony.",
+      "displayOrder": 2,
+      "minScore": 1,
+      "maxScore": 5,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [1, 2.5],
+          "description": "Team avoids conflict, maintains artificial harmony, and suppresses differing opinions. Important issues go unaddressed.",
+          "recommendations": [
+            "Establish norms that encourage healthy debate",
+            "Assign a 'devil's advocate' role in meetings",
+            "Practice addressing disagreements in low-stakes situations first"
+          ]
+        },
+        "medium": {
+          "range": [2.5, 3.5],
+          "description": "Some productive conflict occurs but team still avoids certain topics or pulls punches on difficult issues.",
+          "recommendations": [
+            "Identify topics that are being avoided and address them",
+            "Coach team on separating ideas from individuals",
+            "Celebrate instances of productive conflict"
+          ]
+        },
+        "high": {
+          "range": [3.5, 5],
+          "description": "Team engages in passionate, unfiltered debate around important issues while maintaining respect.",
+          "recommendations": [
+            "Continue encouraging diverse perspectives",
+            "Ensure conflict leads to clear decisions",
+            "Watch for signs of conflict avoidance creeping back"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Commitment",
+      "shortCode": "COMMIT",
+      "description": "Team members buy into decisions completely, even when they initially disagreed, and commit to clear plans of action.",
+      "displayOrder": 3,
+      "minScore": 1,
+      "maxScore": 5,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [1, 2.5],
+          "description": "Team creates ambiguous decisions, revisits discussions repeatedly, and members lack buy-in to team direction.",
+          "recommendations": [
+            "End every meeting with clear decisions and owners",
+            "Practice 'disagree and commit' approach",
+            "Set clear deadlines for decisions"
+          ]
+        },
+        "medium": {
+          "range": [2.5, 3.5],
+          "description": "Some commitment exists but ambiguity remains on certain decisions. Occasional second-guessing occurs.",
+          "recommendations": [
+            "Review past decisions to ensure clarity",
+            "Create commitment checks at end of discussions",
+            "Address underlying concerns preventing full buy-in"
+          ]
+        },
+        "high": {
+          "range": [3.5, 5],
+          "description": "Team makes clear decisions with full buy-in, moves forward confidently, and doesn't revisit decided issues.",
+          "recommendations": [
+            "Maintain decision documentation practices",
+            "Continue to ensure all voices are heard before committing",
+            "Use strong commitment to drive accountability"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Accountability",
+      "shortCode": "ACCOUNT",
+      "description": "Team members hold each other accountable to high standards and call out behaviors or performance that hurt the team.",
+      "displayOrder": 4,
+      "minScore": 1,
+      "maxScore": 5,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [1, 2.5],
+          "description": "Team avoids difficult conversations, tolerates low performance, and relies solely on leader to address issues.",
+          "recommendations": [
+            "Establish clear team standards and expectations",
+            "Practice peer-to-peer feedback in structured settings",
+            "Create regular accountability check-ins"
+          ]
+        },
+        "medium": {
+          "range": [2.5, 3.5],
+          "description": "Some peer accountability exists but members still hesitate to call out certain behaviors or individuals.",
+          "recommendations": [
+            "Identify gaps in peer accountability",
+            "Provide feedback training and frameworks",
+            "Leaders should step back to allow peer accountability"
+          ]
+        },
+        "high": {
+          "range": [3.5, 5],
+          "description": "Team members regularly hold each other accountable, provide constructive feedback, and address issues promptly.",
+          "recommendations": [
+            "Maintain high standards and regular feedback",
+            "Ensure accountability is balanced with support",
+            "Use strong accountability to drive results focus"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Results",
+      "shortCode": "RESULTS",
+      "description": "Team prioritizes collective results over individual status, ego, or departmental goals.",
+      "displayOrder": 5,
+      "minScore": 1,
+      "maxScore": 5,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [1, 2.5],
+          "description": "Team members prioritize individual goals, departments, or ego over collective team results. Stagnation and failure to grow.",
+          "recommendations": [
+            "Define clear, measurable team goals",
+            "Create shared scoreboard visible to all",
+            "Align individual incentives with team outcomes"
+          ]
+        },
+        "medium": {
+          "range": [2.5, 3.5],
+          "description": "Team is somewhat results-focused but individual or departmental interests still compete with team goals.",
+          "recommendations": [
+            "Review goal alignment across team members",
+            "Increase visibility of team results",
+            "Address areas where individual goals conflict with team goals"
+          ]
+        },
+        "high": {
+          "range": [3.5, 5],
+          "description": "Team is laser-focused on collective results, celebrates team wins, and subordinates individual goals when needed.",
+          "recommendations": [
+            "Continue celebrating team achievements",
+            "Set increasingly ambitious goals",
+            "Share results-focused culture with other teams"
+          ]
+        }
+      }
+    }
+  ],
+
+  "assessment": {
+    "title": "Five Dysfunctions of a Team Assessment",
+    "description": "Evaluate your team's health across the five key areas identified by Patrick Lencioni: Trust, Conflict, Commitment, Accountability, and Results.",
+    "type": "micro",
+    "timeEstimate": "5-10 minutes",
+    "questionCount": 15
+  },
+
+  "config": {
+    "title": "Five Dysfunctions Team Assessment Config",
+    "evaluationModel": {
+      "scoringMode": "dimension_mapping"
+    },
+    "autoAnalyze": true,
+    "analysisPromptTemplate": "You are analyzing results from the Five Dysfunctions of a Team assessment based on Patrick Lencioni's model.\n\nUser: {{userName}}\n\nDimension Scores (scale 1-5, higher is better):\n{{dimensionScores}}\n\nThe five dysfunctions form a pyramid where each builds on the one below:\n1. Absence of Trust (foundation)\n2. Fear of Conflict\n3. Lack of Commitment\n4. Avoidance of Accountability\n5. Inattention to Results (top)\n\nProvide a comprehensive analysis including:\n\n## Overall Assessment Summary\nProvide a 2-3 sentence overview of the team's overall health.\n\n## Key Strengths\nIdentify the top 2-3 dimensions where the team excels and explain why these are valuable.\n\n## Development Areas\nIdentify the 2-3 dimensions needing improvement. Remember that lower dimensions in the pyramid should typically be addressed first as they form the foundation.\n\n## Recommendations\nProvide 3-5 specific, actionable recommendations for improving team functioning. Prioritize foundational issues (Trust, Conflict) over higher-level ones."
+  },
+
+  "questions": [
+    {
+      "questionIndex": 0,
+      "text": "When mistakes are made on our team, people are comfortable admitting them openly.",
+      "type": "likert",
+      "dimensionId": "TRUST",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 1,
+      "text": "Team members feel comfortable asking each other for help.",
+      "type": "likert",
+      "dimensionId": "TRUST",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 2,
+      "text": "People on our team openly share their weaknesses with one another.",
+      "type": "likert",
+      "dimensionId": "TRUST",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 3,
+      "text": "Our team engages in passionate, unfiltered debate around ideas.",
+      "type": "likert",
+      "dimensionId": "CONFLICT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 4,
+      "text": "Team members are willing to disagree openly during discussions.",
+      "type": "likert",
+      "dimensionId": "CONFLICT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 5,
+      "text": "When we have disagreements, we resolve them rather than letting them linger.",
+      "type": "likert",
+      "dimensionId": "CONFLICT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 6,
+      "text": "After team discussions, everyone is clear about what was decided.",
+      "type": "likert",
+      "dimensionId": "COMMIT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 7,
+      "text": "Team members fully support decisions even if they initially disagreed.",
+      "type": "likert",
+      "dimensionId": "COMMIT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 8,
+      "text": "We rarely revisit decisions that have already been made.",
+      "type": "likert",
+      "dimensionId": "COMMIT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 9,
+      "text": "Team members hold each other accountable for commitments and behaviors.",
+      "type": "likert",
+      "dimensionId": "ACCOUNT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 10,
+      "text": "Team members are comfortable giving each other constructive feedback.",
+      "type": "likert",
+      "dimensionId": "ACCOUNT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 11,
+      "text": "Low performance or poor behavior is addressed quickly on our team.",
+      "type": "likert",
+      "dimensionId": "ACCOUNT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 12,
+      "text": "Team members prioritize collective team results over individual achievements.",
+      "type": "likert",
+      "dimensionId": "RESULTS",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 13,
+      "text": "Our team has clearly defined, shared goals that everyone understands.",
+      "type": "likert",
+      "dimensionId": "RESULTS",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 14,
+      "text": "Team members are willing to sacrifice personal interests for team success.",
+      "type": "likert",
+      "dimensionId": "RESULTS",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    }
+  ]
+}
