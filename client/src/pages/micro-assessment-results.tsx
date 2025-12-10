@@ -141,7 +141,7 @@ export default function MicroAssessmentResults() {
     const sections = {
       summary: "",
       strengths: [] as string[],
-      growthAreas: [] as string[],
+      developmentAreas: [] as string[],
       recommendations: [] as string[],
       frameworks: [] as string[],
     };
@@ -153,37 +153,81 @@ export default function MicroAssessmentResults() {
     
     lines.forEach(line => {
       const lowerLine = line.toLowerCase().trim();
+      const cleanLine = line.replace(/^[#*\s]+/, '').trim();
       
-      if (lowerLine.includes('summary') || lowerLine.includes('overall')) {
+      if (lowerLine.includes('summary') || lowerLine.includes('overall assessment') || lowerLine.includes('overview')) {
         currentSection = 'summary';
-      } else if (lowerLine.includes('strength') || lowerLine.includes('positive')) {
+        return;
+      } else if (lowerLine.includes('strength') || lowerLine.includes('positive') || lowerLine.includes('excels') || lowerLine.includes('high-performing')) {
         currentSection = 'strengths';
-      } else if (lowerLine.includes('growth') || lowerLine.includes('improvement') || lowerLine.includes('development')) {
-        currentSection = 'growthAreas';
-      } else if (lowerLine.includes('recommendation') || lowerLine.includes('suggestion')) {
+        return;
+      } else if (lowerLine.includes('development') || lowerLine.includes('growth') || lowerLine.includes('improvement') || lowerLine.includes('challenge') || lowerLine.includes('area for') || lowerLine.includes('weakness') || lowerLine.includes('low-scoring')) {
+        currentSection = 'developmentAreas';
+        return;
+      } else if (lowerLine.includes('recommendation') || lowerLine.includes('suggestion') || lowerLine.includes('action') || lowerLine.includes('next step')) {
         currentSection = 'recommendations';
-      } else if (lowerLine.includes('framework') || lowerLine.includes('analysis')) {
+        return;
+      } else if (lowerLine.includes('framework') || lowerLine.includes('methodology')) {
         currentSection = 'frameworks';
-      } else if (line.trim() && !line.startsWith('#') && !line.startsWith('**')) {
-        if (currentSection === 'summary' && !sections.summary) {
-          sections.summary = line.trim();
-        } else if (currentSection === 'strengths' && line.includes('•') || line.includes('-') || line.includes('1.')) {
-          sections.strengths.push(line.replace(/^[•\-\d\.\s]+/, '').trim());
-        } else if (currentSection === 'growthAreas' && (line.includes('•') || line.includes('-') || line.includes('1.'))) {
-          sections.growthAreas.push(line.replace(/^[•\-\d\.\s]+/, '').trim());
-        } else if (currentSection === 'recommendations' && (line.includes('•') || line.includes('-') || line.includes('1.'))) {
-          sections.recommendations.push(line.replace(/^[•\-\d\.\s]+/, '').trim());
-        } else if (currentSection === 'frameworks' && line.trim()) {
-          sections.frameworks.push(line.trim());
-        }
+        return;
+      }
+
+      const isBulletPoint = /^[\•\-\*\d\.]+\s/.test(line.trim()) || line.trim().startsWith('- ') || line.trim().startsWith('* ');
+      const bulletContent = line.replace(/^[\•\-\*\d\.\s]+/, '').trim();
+      
+      if (currentSection === 'summary' && cleanLine && !sections.summary) {
+        sections.summary = cleanLine;
+      } else if (currentSection === 'strengths' && (isBulletPoint || cleanLine) && bulletContent) {
+        sections.strengths.push(bulletContent);
+      } else if (currentSection === 'developmentAreas' && (isBulletPoint || cleanLine) && bulletContent) {
+        sections.developmentAreas.push(bulletContent);
+      } else if (currentSection === 'recommendations' && (isBulletPoint || cleanLine) && bulletContent) {
+        sections.recommendations.push(bulletContent);
+      } else if (currentSection === 'frameworks' && cleanLine) {
+        sections.frameworks.push(cleanLine);
       }
     });
 
-    if (!sections.summary && !sections.strengths.length && !sections.growthAreas.length) {
+    if (!sections.summary && !sections.strengths.length && !sections.developmentAreas.length) {
       sections.summary = content.substring(0, 500) + (content.length > 500 ? '...' : '');
     }
 
     return sections;
+  };
+  
+  const getBackendParsedContent = () => {
+    const analysis = resultsData?.analysis;
+    if (!analysis) return null;
+    
+    const strengths: string[] = [];
+    const developmentAreas: string[] = [];
+    const recommendations: string[] = [];
+    
+    if (analysis.strengths) {
+      if (Array.isArray(analysis.strengths)) {
+        strengths.push(...analysis.strengths);
+      } else if (typeof analysis.strengths === 'string') {
+        strengths.push(...analysis.strengths.split('\n').filter(s => s.trim()));
+      }
+    }
+    
+    if (analysis.growthAreas) {
+      if (Array.isArray(analysis.growthAreas)) {
+        developmentAreas.push(...analysis.growthAreas);
+      } else if (typeof analysis.growthAreas === 'string') {
+        developmentAreas.push(...analysis.growthAreas.split('\n').filter(s => s.trim()));
+      }
+    }
+    
+    if (analysis.recommendations) {
+      if (Array.isArray(analysis.recommendations)) {
+        recommendations.push(...analysis.recommendations);
+      } else if (typeof analysis.recommendations === 'string') {
+        recommendations.push(...analysis.recommendations.split('\n').filter(s => s.trim()));
+      }
+    }
+    
+    return { strengths, developmentAreas, recommendations };
   };
 
   if (isLoading) {
@@ -238,7 +282,58 @@ export default function MicroAssessmentResults() {
     return "";
   };
   
-  const analysisContent = parseAnalysisContent(getAnalysisText());
+  const parsedContent = parseAnalysisContent(getAnalysisText());
+  const backendContent = getBackendParsedContent();
+  const dimensionScoresData = resultsData.dimensionResult?.dimensionScores || [];
+  
+  const getDevelopmentAreasFromDimensions = () => {
+    const lowScoreDimensions = dimensionScoresData
+      .filter(d => d.interpretation === 'low' || d.normalizedScore < 50)
+      .sort((a, b) => a.normalizedScore - b.normalizedScore)
+      .slice(0, 3);
+    
+    if (lowScoreDimensions.length === 0 && dimensionScoresData.length > 0) {
+      const sorted = [...dimensionScoresData].sort((a, b) => a.normalizedScore - b.normalizedScore);
+      return sorted.slice(0, 2).map(d => 
+        `${d.dimensionName} (${Math.round(d.normalizedScore)}%) - Focus on improving this area to strengthen overall performance.`
+      );
+    }
+    
+    return lowScoreDimensions.map(d => 
+      `${d.dimensionName} (${Math.round(d.normalizedScore)}%) - This dimension shows room for significant improvement.`
+    );
+  };
+
+  const getStrengthsFromDimensions = () => {
+    const highScoreDimensions = dimensionScoresData
+      .filter(d => d.interpretation === 'high' || d.normalizedScore >= 70)
+      .sort((a, b) => b.normalizedScore - a.normalizedScore)
+      .slice(0, 3);
+    
+    return highScoreDimensions.map(d => 
+      `${d.dimensionName} (${Math.round(d.normalizedScore)}%) - Strong performance in this area.`
+    );
+  };
+  
+  const mergedStrengths = backendContent?.strengths.length 
+    ? backendContent.strengths 
+    : parsedContent.strengths.length 
+      ? parsedContent.strengths 
+      : getStrengthsFromDimensions();
+  
+  const mergedDevelopmentAreas = backendContent?.developmentAreas.length 
+    ? backendContent.developmentAreas 
+    : parsedContent.developmentAreas.length 
+      ? parsedContent.developmentAreas 
+      : getDevelopmentAreasFromDimensions();
+  
+  const analysisContent = {
+    summary: parsedContent.summary,
+    strengths: mergedStrengths,
+    developmentAreas: mergedDevelopmentAreas,
+    recommendations: backendContent?.recommendations.length ? backendContent.recommendations : parsedContent.recommendations,
+    frameworks: parsedContent.frameworks,
+  };
 
   const getInterpretationStyle = (interpretation: "low" | "medium" | "high") => {
     switch (interpretation) {
@@ -389,7 +484,7 @@ export default function MicroAssessmentResults() {
         yPosition += 5;
       }
 
-      if (analysisContent.strengths.length > 0 || analysisContent.growthAreas.length > 0) {
+      if (analysisContent.strengths.length > 0 || analysisContent.developmentAreas.length > 0) {
         checkPageBreak(50);
         
         const colWidth = (contentWidth - 10) / 2;
@@ -415,15 +510,15 @@ export default function MicroAssessmentResults() {
         const strengthEndY = yPosition;
         yPosition = startY;
         
-        if (analysisContent.growthAreas.length > 0) {
+        if (analysisContent.developmentAreas.length > 0) {
           pdf.setFontSize(11);
           pdf.setTextColor(234, 88, 12);
-          pdf.text('Growth Areas', margin + colWidth + 10, yPosition);
+          pdf.text('Development Areas', margin + colWidth + 10, yPosition);
           yPosition += 7;
           
           pdf.setFontSize(9);
           pdf.setTextColor(60, 60, 60);
-          for (const area of analysisContent.growthAreas.slice(0, 4)) {
+          for (const area of analysisContent.developmentAreas.slice(0, 4)) {
             const lines = pdf.splitTextToSize(`• ${area}`, colWidth - 5);
             for (const line of lines.slice(0, 2)) {
               pdf.text(line, margin + colWidth + 10, yPosition);
@@ -707,17 +802,17 @@ export default function MicroAssessmentResults() {
                       </Card>
                     )}
 
-                    {analysisContent.growthAreas.length > 0 && (
-                      <Card className="border-l-4 border-l-orange-500" data-testid="card-growth-areas">
+                    {analysisContent.developmentAreas.length > 0 && (
+                      <Card className="border-l-4 border-l-orange-500" data-testid="card-development-areas">
                         <CardHeader className="pb-3">
                           <CardTitle className="flex items-center gap-2 text-orange-700 text-lg">
                             <Target className="h-5 w-5" />
-                            Growth Areas
+                            Development Areas
                           </CardTitle>
                         </CardHeader>
                         <CardContent>
                           <ul className="space-y-2">
-                            {analysisContent.growthAreas.slice(0, 3).map((area, index) => (
+                            {analysisContent.developmentAreas.slice(0, 3).map((area, index) => (
                               <li key={index} className="flex items-start gap-2 text-sm">
                                 <Lightbulb className="h-4 w-4 text-orange-500 mt-0.5 flex-shrink-0" />
                                 <span className="text-gray-700">{area}</span>
