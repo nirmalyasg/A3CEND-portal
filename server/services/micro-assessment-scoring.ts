@@ -86,8 +86,8 @@ export async function calculateMicroAssessmentScores(
   const evaluationModel = config.evaluationModel as { scoringMode?: string; frameworkId?: number } | null;
   const scoringMode = evaluationModel?.scoringMode || 'traditional';
   
-  if (evaluationModel?.scoringMode === 'style_preference' || evaluationModel?.scoringMode === 'dimension_mapping') {
-    // For dimension_mapping mode, we don't set isStylePreferenceAssessment
+  if (evaluationModel?.scoringMode === 'style_preference' || evaluationModel?.scoringMode === 'dimension_mapping' || evaluationModel?.scoringMode === 'likert_sum_with_reverse') {
+    // For dimension_mapping and likert_sum_with_reverse modes, we don't set isStylePreferenceAssessment
     // But we still need to fetch all framework dimensions
     if (evaluationModel.scoringMode === 'style_preference') {
       isStylePreferenceAssessment = true;
@@ -224,10 +224,17 @@ export async function calculateMicroAssessmentScores(
       }
 
       if (scoreValue !== undefined && questionMapping.isReverseCoded) {
-        const dimension = questionMapping.dimensionId ? dimensionMap.get(questionMapping.dimensionId) : null;
-        const maxScore = dimension?.maxScore ?? 5;
-        const minScore = dimension?.minScore ?? 1;
-        scoreValue = maxScore + minScore - scoreValue;
+        // For likert_sum_with_reverse mode, use 7 - x for 6-point scale
+        // Otherwise use dimension-based reversal (maxScore + minScore - x)
+        if (scoringMode === 'likert_sum_with_reverse') {
+          // 6-point Likert scale: reverse = 7 - original
+          scoreValue = 7 - scoreValue;
+        } else {
+          const dimension = questionMapping.dimensionId ? dimensionMap.get(questionMapping.dimensionId) : null;
+          const maxScore = dimension?.maxScore ?? 5;
+          const minScore = dimension?.minScore ?? 1;
+          scoreValue = maxScore + minScore - scoreValue;
+        }
       }
 
       // Handle style preference assessment: count how many times each style was selected
@@ -315,12 +322,22 @@ export async function calculateMicroAssessmentScores(
   const dimensionScores: DimensionScore[] = [];
   
   for (const [dimensionId, agg] of dimensionAggregates) {
-    const rawScore = agg.totalWeight > 0 ? agg.totalWeightedScore / agg.totalWeight : 0;
+    // For likert_sum_with_reverse: use sum of scores (totalWeightedScore), not average
+    // For other modes: use weighted average
+    let rawScore: number;
+    if (scoringMode === 'likert_sum_with_reverse') {
+      // Sum mode: rawScore = totalWeightedScore (sum of item scores per dimension)
+      rawScore = agg.totalWeightedScore;
+    } else {
+      rawScore = agg.totalWeight > 0 ? agg.totalWeightedScore / agg.totalWeight : 0;
+    }
     const range = agg.maxScore - agg.minScore;
     const normalizedScore = range > 0 ? ((rawScore - agg.minScore) / range) * 100 : 0;
     
     // Interpretation bands depend on the scoring mode:
     // - dimension_mapping (Lencioni): 0-30% Low, 30-70% Moderate, 70-100% High (0-10 scale: 0-3, 4-6, 7-10)
+    // - likert_sum_with_reverse: 5-21 Low, 22-26 Medium (optimal), 27-30 High (5-30 scale)
+    //   Normalized: Low < 68% (rawScore < 22), Medium 68-84%, High > 84% (rawScore > 26)
     // - traditional (1-5 scale): 0-33% Low, 33-67% Moderate, 67-100% High
     // - style_preference: use 33/67 thresholds (percentage-based)
     let interpretation: "low" | "medium" | "high";
@@ -331,6 +348,12 @@ export async function calculateMicroAssessmentScores(
     if (scoringMode === 'dimension_mapping') {
       lowThreshold = 30;
       highThreshold = 70;
+    }
+    // Use Change-Readiness thresholds for likert_sum_with_reverse mode
+    // Optimal range: 22-26 out of 5-30 = normalized 68-84%
+    else if (scoringMode === 'likert_sum_with_reverse') {
+      lowThreshold = 68;  // Below 22/25 normalized
+      highThreshold = 84; // Above 26/25 normalized
     }
     
     if (normalizedScore < lowThreshold) {

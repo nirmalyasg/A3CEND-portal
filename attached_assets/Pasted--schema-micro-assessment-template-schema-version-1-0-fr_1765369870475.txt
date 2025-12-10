@@ -1,0 +1,580 @@
+{
+  "$schema": "micro-assessment-template-schema",
+  "$version": "1.0",
+
+  "framework": {
+    "name": "Change-Readiness (Seven Traits)",
+    "description": "A 35-item Likert assessment measuring seven traits of change-readiness: Resourcefulness, Optimism, Adventurousness, Passion/Drive, Adaptability, Confidence, and Tolerance for Ambiguity.",
+    "category": "change_readiness",
+    "keyDimensions": ["Resourcefulness", "Optimism", "Adventurousness", "Passion/Drive", "Adaptability", "Confidence", "Tolerance for Ambiguity"],
+    "referenceSource": "Change-Readiness Assessment developed by T.J. Jenney, Ph.D.",
+    "scoringGuidelines": {
+      "method": "likert_sum_with_reverse",
+      "scale": { "min": 1, "max": 6, "anchors": ["Not Like Me", "Exactly Like Me"] },
+      "dimensionItemMap": {
+        "Resourcefulness": { "items": [6,13,20,27,34], "reverseScored": false },
+        "Optimism": { "items": [5,12,19,26,33], "reverseScored": true },
+        "Adventurousness": { "items": [1,8,15,22,29], "reverseScored": true },
+        "Passion/Drive": { "items": [4,11,18,25,32], "reverseScored": false },
+        "Adaptability": { "items": [3,10,17,24,31], "reverseScored": true },
+        "Confidence": { "items": [2,9,16,23,30], "reverseScored": false },
+        "Tolerance for Ambiguity": { "items": [7,14,21,28,35], "reverseScored": true }
+      },
+      "optimalRangePerDimension": [22, 26],
+      "notes": [
+        "Sum item scores per dimension; if reverseScored=true, convert each item x to (7 - x) before summing.",
+        "Higher scores indicate greater presence of that change-readiness trait.",
+        "Items are numbered as presented in the original instrument (1–35)."
+      ]
+    }
+  },
+
+  "dimensions": [
+    {
+      "name": "Resourcefulness",
+      "shortCode": "RESOURCE",
+      "description": "Creates plans, contingencies, and finds unconventional solutions when faced with obstacles.",
+      "displayOrder": 1,
+      "minScore": 5,
+      "maxScore": 30,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [5, 21],
+          "description": "Tends to get stuck when facing obstacles and defaults to old methods.",
+          "recommendations": [
+            "Use structured problem-solving (e.g., 5 Whys, Fishbone).",
+            "Run ‘option generation’ sprints to surface alternatives.",
+            "Pair with a colleague known for workaround thinking."
+          ]
+        },
+        "medium": {
+          "range": [22, 26],
+          "description": "Generally resourceful and able to navigate most roadblocks.",
+          "recommendations": [
+            "Maintain a library of playbooks and templates.",
+            "Schedule post-mortems to capture new tactics.",
+            "Deliberately seek diverse inputs before deciding."
+          ]
+        },
+        "high": {
+          "range": [27, 30],
+          "description": "Highly creative in finding solutions; may over-engineer at times.",
+          "recommendations": [
+            "Set ‘simplicity checks’ before execution.",
+            "Pilot quick, low-cost tests before full rollouts."
+          ]
+        }
+      }
+    },
+    {
+      "name": "Optimism",
+      "shortCode": "OPTIMISM",
+      "description": "Sees possibilities and opportunities amidst problems and setbacks.",
+      "displayOrder": 2,
+      "minScore": 5,
+      "maxScore": 30,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [5, 21],
+          "description": "Leans pessimistic; risks overlooking opportunities.",
+          "recommendations": [
+            "Adopt ‘risk + opportunity’ framing in plans.",
+            "Track ‘wins of the week’ to counter negativity bias.",
+            "Use premortem and post-opportunity review together."
+          ]
+        },
+        "medium": {
+          "range": [22, 26],
+          "description": "Balanced outlook; acknowledges risks while spotting upsides.",
+          "recommendations": [
+            "Keep balanced scorecards (risks, mitigations, upsides).",
+            "Invite a devil’s advocate in key decisions."
+          ]
+        },
+        "high": {
+          "range": [27, 30],
+          "description": "Strong positive orientation; may underweight downside risk.",
+          "recommendations": [
+            "Institute red-team reviews to stress-test assumptions.",
+            "Document contingency triggers."
+          ]
+        }
+      }
+    },
+    {
+      "name": "Adventurousness",
+      "shortCode": "ADVENTURE",
+      "description": "Comfort with risk and the unknown; willingness to try new paths.",
+      "displayOrder": 3,
+      "minScore": 5,
+      "maxScore": 30,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [5, 21],
+          "description": "Prefers familiar approaches; may resist experimentation.",
+          "recommendations": [
+            "Use controlled experiments (A/B, pilots).",
+            "Set learning goals tied to small bets.",
+            "Create ‘sandbox’ environments for safe trials."
+          ]
+        },
+        "medium": {
+          "range": [22, 26],
+          "description": "Open to new approaches with prudent risk-taking.",
+          "recommendations": [
+            "Maintain a portfolio of small, medium, and bold bets.",
+            "Time-box experiments and define success metrics."
+          ]
+        },
+        "high": {
+          "range": [27, 30],
+          "description": "Strong appetite for novelty; could drift toward recklessness.",
+          "recommendations": [
+            "Add go/no-go gates and risk thresholds.",
+            "Involve risk owners early."
+          ]
+        }
+      }
+    },
+    {
+      "name": "Passion/Drive",
+      "shortCode": "PASSION",
+      "description": "Energy, intensity, and determination to push through change.",
+      "displayOrder": 4,
+      "minScore": 5,
+      "maxScore": 30,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [5, 21],
+          "description": "Low sustained energy; change feels depleting.",
+          "recommendations": [
+            "Set cadence rituals (daily focus, weekly wins).",
+            "Align initiatives with personal meaning and strengths.",
+            "Use recovery practices to manage energy."
+          ]
+        },
+        "medium": {
+          "range": [22, 26],
+          "description": "Consistent momentum with healthy intensity.",
+          "recommendations": [
+            "Protect deep-work blocks.",
+            "Track effort-to-impact to focus energy."
+          ]
+        },
+        "high": {
+          "range": [27, 30],
+          "description": "Very driven; may risk burnout or rigidity.",
+          "recommendations": [
+            "Schedule deload weeks post-launch.",
+            "Build feedback loops to temper overdrive."
+          ]
+        }
+      }
+    },
+    {
+      "name": "Adaptability",
+      "shortCode": "ADAPT",
+      "description": "Flexibility and resilience; ability to adjust plans and bounce back.",
+      "displayOrder": 5,
+      "minScore": 5,
+      "maxScore": 30,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [5, 21],
+          "description": "Rigid when plans change; takes longer to rebound.",
+          "recommendations": [
+            "Create Plan B/C scenarios up front.",
+            "Practice ‘assumption resets’ at milestones.",
+            "Run resilience drills (what-if rehearsals)."
+          ]
+        },
+        "medium": {
+          "range": [22, 26],
+          "description": "Adjusts plans with minimal friction.",
+          "recommendations": [
+            "Use rolling plans and shorter planning cycles.",
+            "Track lead indicators to pivot earlier."
+          ]
+        },
+        "high": {
+          "range": [27, 30],
+          "description": "Highly flexible; risk of under-committing to a course.",
+          "recommendations": [
+            "Define stick-to-it thresholds before pivoting.",
+            "Add stability anchors (OKRs, roadmaps)."
+          ]
+        }
+      }
+    },
+    {
+      "name": "Confidence",
+      "shortCode": "CONFIDENCE",
+      "description": "Belief in one’s ability to handle challenges and make situations work.",
+      "displayOrder": 6,
+      "minScore": 5,
+      "maxScore": 30,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [5, 21],
+          "description": "Self-doubt can slow action and risk-taking.",
+          "recommendations": [
+            "Use mastery logs (evidence of capability).",
+            "Run small wins to build momentum.",
+            "Seek task-specific coaching or pairings."
+          ]
+        },
+        "medium": {
+          "range": [22, 26],
+          "description": "Healthy self-belief calibrated to reality.",
+          "recommendations": [
+            "Keep feedback channels open.",
+            "Use pre-commitments to sustain confidence."
+          ]
+        },
+        "high": {
+          "range": [27, 30],
+          "description": "Very self-assured; may underweight feedback.",
+          "recommendations": [
+            "Institute feedback checkpoints.",
+            "Invite counter-arguments in reviews."
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tolerance for Ambiguity",
+      "shortCode": "AMBIGUITY",
+      "description": "Comfort operating amid uncertainty, incomplete information, and evolving goals.",
+      "displayOrder": 7,
+      "minScore": 5,
+      "maxScore": 30,
+      "interpretationGuidelines": {
+        "low": {
+          "range": [5, 21],
+          "description": "Discomfort with unclear situations; rushes to closure.",
+          "recommendations": [
+            "Set decision deadlines, not immediate answers.",
+            "Track assumptions explicitly and update weekly.",
+            "Practice hypothesis-driven work."
+          ]
+        },
+        "medium": {
+          "range": [22, 26],
+          "description": "Manages ambiguity while progressing work.",
+          "recommendations": [
+            "Define minimal viable clarity (MVC) for decisions.",
+            "Use staged commitments."
+          ]
+        },
+        "high": {
+          "range": [27, 30],
+          "description": "Very comfortable with ambiguity; risks slow closure.",
+          "recommendations": [
+            "Add ‘closure criteria’ to avoid drift.",
+            "Time-box exploration phases."
+          ]
+        }
+      }
+    }
+  ],
+
+  "assessment": {
+    "title": "Change-Readiness Assessment",
+    "description": "Rate how accurately each statement describes you on a 1–6 scale (1 = Not Like Me, 6 = Exactly Like Me).",
+    "type": "likert",
+    "timeEstimate": "8–10 minutes",
+    "questionCount": 35
+  },
+
+  "config": {
+    "title": "Change-Readiness Assessment Config",
+    "evaluationModel": {
+      "scoringMode": "likert_sum_with_reverse"
+    },
+    "autoAnalyze": true,
+    "analysisPromptTemplate": "You are analyzing results from the Change-Readiness Assessment (Seven Traits).\n\nUser: {{userName}}\n\nDimension Scores (5–30 each):\n{{dimensionScores}}\n\nThe optimal range for each trait is typically 22–26.\n\nProvide:\n\n## Overall Profile\n2–3 sentences summarizing the individual’s change-readiness strengths and risks.\n\n## Key Strengths\nList the top 2–3 highest traits and what they enable during change.\n\n## Development Areas\nList the 2–3 lowest traits and why they matter.\n\n## Recommendations\nProvide 4–6 concrete actions (habits, cadences, tools) prioritized by lowest traits."
+  },
+
+  "questions": [
+    {
+      "questionIndex": 0,
+      "number": 1,
+      "text": "I prefer the familiar to the unknown.",
+      "type": "likert",
+      "dimensionId": "ADVENTURE",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 1,
+      "number": 2,
+      "text": "I rarely second-guess myself.",
+      "type": "likert",
+      "dimensionId": "CONFIDENCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 2,
+      "number": 3,
+      "text": "I'm unlikely to change plans once they're set.",
+      "type": "likert",
+      "dimensionId": "ADAPT",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 3,
+      "number": 4,
+      "text": "I can't wait for the day to get started.",
+      "type": "likert",
+      "dimensionId": "PASSION",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 4,
+      "number": 5,
+      "text": "I believe in not getting your hopes too high.",
+      "type": "likert",
+      "dimensionId": "OPTIMISM",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 5,
+      "number": 6,
+      "text": "If something's broken, I try to find a way to fix it.",
+      "type": "likert",
+      "dimensionId": "RESOURCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 6,
+      "number": 7,
+      "text": "I get impatient when there are no clear answers.",
+      "type": "likert",
+      "dimensionId": "AMBIGUITY",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 7,
+      "number": 8,
+      "text": "I'm inclined to establish routines and stay with them.",
+      "type": "likert",
+      "dimensionId": "ADVENTURE",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 8,
+      "number": 9,
+      "text": "I can make any situation work for me.",
+      "type": "likert",
+      "dimensionId": "CONFIDENCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 9,
+      "number": 10,
+      "text": "When something important doesn't work out, it takes me time to adjust.",
+      "type": "likert",
+      "dimensionId": "ADAPT",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 10,
+      "number": 11,
+      "text": "I have a hard time relaxing and doing nothing.",
+      "type": "likert",
+      "dimensionId": "PASSION",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 11,
+      "number": 12,
+      "text": "If something can go wrong, it usually does.",
+      "type": "likert",
+      "dimensionId": "OPTIMISM",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 12,
+      "number": 13,
+      "text": "When I get stuck I'm inclined to improvise solutions.",
+      "type": "likert",
+      "dimensionId": "RESOURCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 13,
+      "number": 14,
+      "text": "I get frustrated when I can't get a grip on something.",
+      "type": "likert",
+      "dimensionId": "AMBIGUITY",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 14,
+      "number": 15,
+      "text": "I prefer work that is similar and in my comfort zone.",
+      "type": "likert",
+      "dimensionId": "ADVENTURE",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 15,
+      "number": 16,
+      "text": "I can handle anything that comes along.",
+      "type": "likert",
+      "dimensionId": "CONFIDENCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 16,
+      "number": 17,
+      "text": "Once I've made up my mind, I don't easily change it.",
+      "type": "likert",
+      "dimensionId": "ADAPT",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 17,
+      "number": 18,
+      "text": "I push myself to the max.",
+      "type": "likert",
+      "dimensionId": "PASSION",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 18,
+      "number": 19,
+      "text": "My tendency is to focus on what can go wrong.",
+      "type": "likert",
+      "dimensionId": "OPTIMISM",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 19,
+      "number": 20,
+      "text": "When people need solutions to problems, they call on me.",
+      "type": "likert",
+      "dimensionId": "RESOURCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 20,
+      "number": 21,
+      "text": "When an issue is unclear, my impulse is to clarify it right away.",
+      "type": "likert",
+      "dimensionId": "AMBIGUITY",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 21,
+      "number": 22,
+      "text": "It pays to stay with the tried and true.",
+      "type": "likert",
+      "dimensionId": "ADVENTURE",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 22,
+      "number": 23,
+      "text": "I focus on my strengths not my weaknesses.",
+      "type": "likert",
+      "dimensionId": "CONFIDENCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 23,
+      "number": 24,
+      "text": "I find it hard to give on something even if it's not working out.",
+      "type": "likert",
+      "dimensionId": "ADAPT",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 24,
+      "number": 25,
+      "text": "I'm restless and full of energy.",
+      "type": "likert",
+      "dimensionId": "PASSION",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 25,
+      "number": 26,
+      "text": "Things rarely work out the way you want them to.",
+      "type": "likert",
+      "dimensionId": "OPTIMISM",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 26,
+      "number": 27,
+      "text": "My strength is to find ways around obstacles.",
+      "type": "likert",
+      "dimensionId": "RESOURCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 27,
+      "number": 28,
+      "text": "I can't stand to leave things unfinished.",
+      "type": "likert",
+      "dimensionId": "AMBIGUITY",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 28,
+      "number": 29,
+      "text": "I prefer the main highway to the backroad.",
+      "type": "likert",
+      "dimensionId": "ADVENTURE",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 29,
+      "number": 30,
+      "text": "My faith in my abilities is unshakable.",
+      "type": "likert",
+      "dimensionId": "CONFIDENCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 30,
+      "number": 31,
+      "text": "When in Rome, do as the Romans do.",
+      "type": "likert",
+      "dimensionId": "ADAPT",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 31,
+      "number": 32,
+      "text": "I'm a vigorous and passionate person.",
+      "type": "likert",
+      "dimensionId": "PASSION",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 32,
+      "number": 33,
+      "text": "I'm more likely to see problems than opportunities.",
+      "type": "likert",
+      "dimensionId": "OPTIMISM",
+      "reverseScored": true
+    },
+    {
+      "questionIndex": 33,
+      "number": 34,
+      "text": "I look in unusual places to find solutions.",
+      "type": "likert",
+      "dimensionId": "RESOURCE",
+      "reverseScored": false
+    },
+    {
+      "questionIndex": 34,
+      "number": 35,
+      "text": "I don't perform well when there are vague expectations and goals.",
+      "type": "likert",
+      "dimensionId": "AMBIGUITY",
+      "reverseScored": true
+    }
+  ]
+}
