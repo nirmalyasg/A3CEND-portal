@@ -125,6 +125,7 @@ export default function MicroAssessmentResults() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const radarChartRef = useRef<HTMLDivElement>(null);
   const barChartRef = useRef<HTMLDivElement>(null);
+  const dimensionDetailsRef = useRef<HTMLDivElement>(null);
 
   const { data: resultsResponse, isLoading, error } = useQuery<{
     success: boolean;
@@ -322,10 +323,10 @@ export default function MicroAssessmentResults() {
           const radarImgWidth = pageWidth - 2 * margin;
           const radarImgHeight = (radarCanvas.height / radarCanvas.width) * radarImgWidth;
           
-          pdf.addImage(radarImgData, 'PNG', margin, yPosition, radarImgWidth, Math.min(radarImgHeight, 80));
-          yPosition += Math.min(radarImgHeight, 80) + 10;
+          pdf.addImage(radarImgData, 'PNG', margin, yPosition, radarImgWidth, Math.min(radarImgHeight, 90));
+          yPosition += Math.min(radarImgHeight, 90) + 10;
 
-          if (yPosition > pageHeight - 90) {
+          if (yPosition > pageHeight - 100) {
             pdf.addPage();
             yPosition = margin;
           }
@@ -339,8 +340,25 @@ export default function MicroAssessmentResults() {
           const barImgWidth = pageWidth - 2 * margin;
           const barImgHeight = (barCanvas.height / barCanvas.width) * barImgWidth;
           
-          pdf.addImage(barImgData, 'PNG', margin, yPosition, barImgWidth, Math.min(barImgHeight, 80));
-          yPosition += Math.min(barImgHeight, 80) + 10;
+          pdf.addImage(barImgData, 'PNG', margin, yPosition, barImgWidth, Math.min(barImgHeight, 90));
+          yPosition += Math.min(barImgHeight, 90) + 10;
+
+          if (dimensionDetailsRef.current) {
+            pdf.addPage();
+            yPosition = margin;
+
+            const detailsCanvas = await html2canvas(dimensionDetailsRef.current, {
+              backgroundColor: '#ffffff',
+              scale: 2,
+              logging: false,
+            });
+            const detailsImgData = detailsCanvas.toDataURL('image/png');
+            const detailsImgWidth = pageWidth - 2 * margin;
+            const detailsImgHeight = (detailsCanvas.height / detailsCanvas.width) * detailsImgWidth;
+            
+            pdf.addImage(detailsImgData, 'PNG', margin, yPosition, detailsImgWidth, Math.min(detailsImgHeight, 250));
+            yPosition += Math.min(detailsImgHeight, 250) + 10;
+          }
         } catch (chartError) {
           console.error('Error capturing charts:', chartError);
         }
@@ -835,87 +853,83 @@ export default function MicroAssessmentResults() {
                 {dimensionScores.length > 0 && (
                   <>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      <div ref={radarChartRef}>
-                        <Card data-testid="card-radar-chart">
-                          <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                              <PieChart className="h-5 w-5 text-purple-600" />
-                              Dimension Radar
-                            </CardTitle>
-                            <CardDescription>
-                              Visual representation of your scores across all dimensions
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="h-80">
-                              <ResponsiveContainer width="100%" height="100%">
-                                <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
-                                  <PolarGrid />
-                                  <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 11 }} />
-                                  <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10 }} />
-                                  <Radar
-                                    name="Score"
-                                    dataKey="score"
-                                    stroke="#0d9488"
-                                    fill="#0d9488"
-                                    fillOpacity={0.5}
-                                  />
-                                  <Tooltip 
-                                    formatter={(value: number, name: string, props: any) => [
-                                      `${value}%`, 
-                                      props.payload.fullName
-                                    ]}
-                                  />
-                                </RadarChart>
-                              </ResponsiveContainer>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
+                      <Card data-testid="card-radar-chart">
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2">
+                            <PieChart className="h-5 w-5 text-purple-600" />
+                            Dimension Radar
+                          </CardTitle>
+                          <CardDescription>
+                            Visual representation of your scores across all dimensions
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="h-80">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                                <PolarGrid />
+                                <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 11 }} />
+                                <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10 }} />
+                                <Radar
+                                  name="Score"
+                                  dataKey="score"
+                                  stroke="#0d9488"
+                                  fill="#0d9488"
+                                  fillOpacity={0.5}
+                                />
+                                <Tooltip 
+                                  formatter={(value: number, name: string, props: any) => [
+                                    `${value}%`, 
+                                    props.payload.fullName
+                                  ]}
+                                />
+                              </RadarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        </CardContent>
+                      </Card>
 
-                      <div ref={barChartRef}>
-                        <Card data-testid="card-bar-chart">
-                          <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                              <BarChart3 className="h-5 w-5 text-teal-600" />
-                              Score Distribution
-                            </CardTitle>
-                            <CardDescription>
-                              Compare your performance across dimensions
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="h-80">
-                              <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={barData} layout="vertical">
-                                  <CartesianGrid strokeDasharray="3 3" />
-                                  <XAxis type="number" domain={[0, 100]} />
-                                  <YAxis 
-                                    dataKey="name" 
-                                    type="category" 
-                                    width={100}
-                                    tick={{ fontSize: 11 }}
-                                  />
-                                  <Tooltip 
-                                    formatter={(value: number, name: string, props: any) => [
-                                      `${value}%`, 
-                                      props.payload.fullName
-                                    ]}
-                                  />
-                                  <Bar dataKey="score" radius={[0, 4, 4, 0]}>
-                                    {barData.map((entry, index) => (
-                                      <Cell 
-                                        key={`cell-${index}`} 
-                                        fill={getInterpretationStyle(entry.interpretation as any).color}
-                                      />
-                                    ))}
-                                  </Bar>
-                                </BarChart>
-                              </ResponsiveContainer>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
+                      <Card data-testid="card-bar-chart">
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2">
+                            <BarChart3 className="h-5 w-5 text-teal-600" />
+                            Score Distribution
+                          </CardTitle>
+                          <CardDescription>
+                            Compare your performance across dimensions
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="h-80">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <BarChart data={barData} layout="vertical">
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis type="number" domain={[0, 100]} />
+                                <YAxis 
+                                  dataKey="name" 
+                                  type="category" 
+                                  width={100}
+                                  tick={{ fontSize: 11 }}
+                                />
+                                <Tooltip 
+                                  formatter={(value: number, name: string, props: any) => [
+                                    `${value}%`, 
+                                    props.payload.fullName
+                                  ]}
+                                />
+                                <Bar dataKey="score" radius={[0, 4, 4, 0]}>
+                                  {barData.map((entry, index) => (
+                                    <Cell 
+                                      key={`cell-${index}`} 
+                                      fill={getInterpretationStyle(entry.interpretation as any).color}
+                                    />
+                                  ))}
+                                </Bar>
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        </CardContent>
+                      </Card>
                     </div>
 
                     <Card data-testid="card-dimension-details">
@@ -1074,6 +1088,106 @@ export default function MicroAssessmentResults() {
           </Tabs>
         </div>
       </div>
+
+      {/* Hidden section for PDF capture - always rendered */}
+      {dimensionScores.length > 0 && (
+        <div className="fixed left-[-9999px] top-0 bg-white" style={{ width: '800px' }}>
+          <div ref={radarChartRef} className="p-4 bg-white">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900">Dimension Radar</h3>
+            <div style={{ width: '100%', height: '350px' }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                  <PolarGrid />
+                  <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 11 }} />
+                  <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10 }} />
+                  <Radar
+                    name="Score"
+                    dataKey="score"
+                    stroke="#0d9488"
+                    fill="#0d9488"
+                    fillOpacity={0.5}
+                  />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div ref={barChartRef} className="p-4 bg-white mt-4">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900">Score Distribution</h3>
+            <div style={{ width: '100%', height: '300px' }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" domain={[0, 100]} />
+                  <YAxis 
+                    dataKey="name" 
+                    type="category" 
+                    width={120}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <Bar dataKey="score" radius={[0, 4, 4, 0]}>
+                    {barData.map((entry, index) => (
+                      <Cell 
+                        key={`cell-pdf-${index}`} 
+                        fill={getInterpretationStyle(entry.interpretation as any).color}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div ref={dimensionDetailsRef} className="p-4 bg-white mt-4">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900">Detailed Dimension Scores</h3>
+            <div className="grid grid-cols-2 gap-4">
+              {dimensionScores.map((dimension) => {
+                const style = getInterpretationStyle(dimension.interpretation);
+                const normalizedScore = dimension.normalizedScore ?? 0;
+                return (
+                  <div
+                    key={`pdf-dim-${dimension.dimensionId}`}
+                    className="p-3 rounded-lg border-2"
+                    style={{ 
+                      backgroundColor: dimension.interpretation === 'high' ? '#dcfce7' : dimension.interpretation === 'medium' ? '#fef3c7' : '#fee2e2',
+                      borderColor: style.color 
+                    }}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold text-gray-900 text-sm">
+                        {dimension.dimensionName}
+                      </h4>
+                      <span 
+                        className="px-2 py-0.5 rounded text-xs font-medium capitalize"
+                        style={{ 
+                          backgroundColor: style.color,
+                          color: 'white'
+                        }}
+                      >
+                        {dimension.interpretation}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full transition-all duration-500"
+                          style={{ 
+                            width: `${normalizedScore}%`,
+                            backgroundColor: style.color 
+                          }}
+                        />
+                      </div>
+                      <span className="text-sm font-bold" style={{ color: style.color }}>
+                        {normalizedScore.toFixed(0)}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </ModernDashboardLayout>
   );
 }
