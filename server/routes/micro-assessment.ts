@@ -1021,9 +1021,15 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
     }
 
     // Get the assessment questions for displaying user responses
+    // Transform questions to have consistent property names (some use 'text', frontend expects 'question')
     let assessmentQuestions: any[] = [];
-    if (assessment?.questions) {
-      assessmentQuestions = (assessment.questions as any) || [];
+    if (assessment?.questions && Array.isArray(assessment.questions)) {
+      assessmentQuestions = (assessment.questions as any[]).map((q: any, index: number) => ({
+        id: q.id ?? index,
+        question: q.question || q.text || `Question ${index + 1}`,
+        type: q.type || 'text',
+        options: q.options || [],
+      }));
     }
 
     res.json({
@@ -1033,10 +1039,10 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
         config,
         analysis: aiOutput,
         dimensionResult: dimensionResult ? {
-          dimensionScores: dimensionResult.dimensionScores,
-          overallScore: dimensionResult.overallScore,
+          dimensionScores: dimensionResult.dimensionScores || [],
+          overallScore: dimensionResult.overallScore ?? 0,
           completedAt: dimensionResult.completedAt,
-          responseData: dimensionResult.responseData,
+          responseData: dimensionResult.responseData || [],
         } : null,
         questions: assessmentQuestions,
         generatedAt: aiOutput.createdAt

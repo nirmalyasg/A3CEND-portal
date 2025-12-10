@@ -324,8 +324,9 @@ export default function MicroAssessmentResults() {
             <TabsContent value="overview">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
-                  {/* Hide Overall Score for style-preference assessments where percentage scoring doesn't apply */}
-                  {resultsData.dimensionResult && 
+                  {/* Only show Overall Score when we have valid dimension data */}
+                  {dimensionScores.length > 0 && 
+                   resultsData.dimensionResult && 
                    resultsData.config?.evaluationModel?.scoringMode !== 'style_preference' &&
                    (resultsData.dimensionResult.overallScore ?? 0) > 0 && (
                     <Card className="bg-gradient-to-br from-teal-50 to-purple-50" data-testid="card-overall-score">
