@@ -58,24 +58,15 @@ function formatDate(dateString: string | null) {
   return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
 }
 
-interface MicroAssessment {
-  id: number;
-  title: string;
-  description: string | null;
-  isActive: boolean;
-  status?: string;
-}
 
 function AssessmentRow({ 
   assignment, 
   navigate, 
   isExternal = false,
-  isMicro = false,
 }: { 
   assignment: AssessmentAssignment; 
   navigate: (path: string) => void;
   isExternal?: boolean;
-  isMicro?: boolean;
 }) {
   const externalLink = assignment.assessment?.externalLink;
 
@@ -89,8 +80,6 @@ function AssessmentRow({
             e.stopPropagation();
             if (isExternal && externalLink) {
               window.open(externalLink, "_blank");
-            } else if (isMicro) {
-              navigate(`/micro-assessment/${assignment.assessmentId}/results`);
             } else {
               navigate(`/assessment-assignments/${assignment.id}`);
             }
@@ -111,8 +100,6 @@ function AssessmentRow({
             e.stopPropagation();
             if (isExternal && externalLink) {
               window.open(externalLink, "_blank");
-            } else if (isMicro) {
-              navigate(`/micro-assessment/${assignment.assessmentId}/take`);
             } else {
               navigate(`/assessment-assignments/${assignment.id}`);
             }
@@ -132,8 +119,6 @@ function AssessmentRow({
           e.stopPropagation();
           if (isExternal && externalLink) {
             window.open(externalLink, "_blank");
-          } else if (isMicro) {
-            navigate(`/micro-assessment/${assignment.assessmentId}/take`);
           } else {
             navigate(`/assessment-assignments/${assignment.id}`);
           }
@@ -150,11 +135,7 @@ function AssessmentRow({
       className="bg-white rounded-lg border border-gray-100 p-5 hover:shadow-md transition-shadow cursor-pointer"
       onClick={() => {
         if (!(isExternal && externalLink)) {
-          if (isMicro) {
-            navigate(`/micro-assessment/${assignment.assessmentId}/take`);
-          } else {
-            navigate(`/assessment-assignments/${assignment.id}`);
-          }
+          navigate(`/assessment-assignments/${assignment.id}`);
         }
       }}
       data-testid={`card-assessment-${assignment.id}`}
@@ -279,12 +260,11 @@ export default function LearnerAssessmentsPage() {
     enabled: !!user,
   });
 
-  const { data: microAssessments, isLoading: isLoadingMicro } = useQuery<{ success: boolean; data: MicroAssessment[] }>({
-    queryKey: ["/api/micro-assessment/available"],
-    enabled: !!user,
-  });
-
   const allAssignments = assessmentAssignments?.data || [];
+
+  const isMicroAssessment = (a: AssessmentAssignment) => 
+    a.assessment?.type === "micro-assessment" ||
+    a.assessment?.assessmentVariant === "micro";
 
   const is360Assessment = (a: AssessmentAssignment) => 
     a.assessment?.is360Assessment === true || 
@@ -294,25 +274,9 @@ export default function LearnerAssessmentsPage() {
   const isExternalAssessment = (a: AssessmentAssignment) => 
     a.assessment?.type === "external";
 
+  const microAssignments = allAssignments.filter(a => isMicroAssessment(a));
   const threeSixtyAssignments = allAssignments.filter(a => is360Assessment(a));
   const externalAssignments = allAssignments.filter(a => isExternalAssessment(a));
-
-  const microAssignments: AssessmentAssignment[] = (microAssessments?.data || []).map((m) => ({
-    id: m.id,
-    assessmentId: m.id,
-    assignedToUserId: user?.id || 0,
-    assignedByUserId: 0,
-    status: (m.status as "pending" | "in_progress" | "completed" | "expired") || "pending",
-    completedAt: null,
-    expiresAt: null,
-    createdAt: null,
-    assessment: {
-      id: m.id,
-      title: m.title,
-      description: m.description,
-      type: "micro-assessment",
-    } as Assessment,
-  }));
 
   const getFilteredAssignments = (assignments: AssessmentAssignment[]) => {
     if (statusFilter === "all") return assignments;
@@ -366,7 +330,7 @@ export default function LearnerAssessmentsPage() {
               statusFilter={statusFilter} 
               setStatusFilter={setStatusFilter} 
             />
-            {isLoadingMicro ? (
+            {isLoading ? (
               <div className="flex items-center justify-center p-12">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
@@ -385,7 +349,6 @@ export default function LearnerAssessmentsPage() {
                     key={`micro-${assignment.id}`}
                     assignment={assignment}
                     navigate={navigate}
-                    isMicro
                   />
                 ))}
               </div>
