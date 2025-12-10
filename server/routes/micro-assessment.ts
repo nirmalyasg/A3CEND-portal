@@ -1020,6 +1020,12 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
         .limit(1);
     }
 
+    // Get the assessment questions for displaying user responses
+    let assessmentQuestions: any[] = [];
+    if (assessment?.questions) {
+      assessmentQuestions = (assessment.questions as any) || [];
+    }
+
     res.json({
       success: true,
       data: {
@@ -1030,7 +1036,9 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
           dimensionScores: dimensionResult.dimensionScores,
           overallScore: dimensionResult.overallScore,
           completedAt: dimensionResult.completedAt,
+          responseData: dimensionResult.responseData,
         } : null,
+        questions: assessmentQuestions,
         generatedAt: aiOutput.createdAt
       }
     });
