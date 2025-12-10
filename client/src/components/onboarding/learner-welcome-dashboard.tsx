@@ -218,6 +218,12 @@ export function LearnerWelcomeDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
   
+  const isFeatureEnabled = (featureKey: string) => {
+    if (user?.isAdmin) return true;
+    if (!user?.features) return false;
+    return !!user.features[featureKey];
+  };
+  
   const { data: profileResponse } = useQuery<{ success: boolean; data: UserProfile }>({
     queryKey: ["/api/profiles", user?.id],
     enabled: !!user?.id,
@@ -227,35 +233,35 @@ export function LearnerWelcomeDashboard() {
   
   const { data: learningPathsResponse, isLoading: learningPathsLoading } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths-assigned"],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isFeatureEnabled('LEARNING'),
   });
   
   const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
   
   const { data: coursesResponse, isLoading: coursesLoading } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses/enrolled"],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isFeatureEnabled('LEARNING'),
   });
   
   const courses = coursesResponse?.success ? coursesResponse.data : [];
   
   const { data: assessmentsResponse, isLoading: assessmentsLoading } = useQuery<{ success: boolean; data: Assessment[] }>({
     queryKey: ["/api/assessments/user"],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isFeatureEnabled('ASSESSMENT'),
   });
   
   const assessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
   
   const { data: coachingSessionsResponse, isLoading: coachingSessionsLoading } = useQuery<{ success: boolean; data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions/user"],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isFeatureEnabled('COACHING'),
   });
   
   const coachingSessions = coachingSessionsResponse?.success ? coachingSessionsResponse.data : [];
   
   const { data: webinarsResponse, isLoading: webinarsLoading } = useQuery<{ success: boolean; data: Webinar[] }>({
     queryKey: ["/api/webinars/enrolled"],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isFeatureEnabled('LEARNING'),
   });
   
   const webinars = webinarsResponse?.success ? webinarsResponse.data : [];
@@ -289,7 +295,7 @@ export function LearnerWelcomeDashboard() {
       });
     }
     
-    if (pendingAssessments.length > 0) {
+    if (isFeatureEnabled('ASSESSMENT') && pendingAssessments.length > 0) {
       recs.push({
         icon: ClipboardCheck,
         title: "Take Your Assessment",
@@ -299,7 +305,7 @@ export function LearnerWelcomeDashboard() {
       });
     }
     
-    if (learningPaths.length === 0) {
+    if (isFeatureEnabled('LEARNING') && learningPaths.length === 0) {
       recs.push({
         icon: Compass,
         title: "Explore Learning Paths",
@@ -309,7 +315,7 @@ export function LearnerWelcomeDashboard() {
       });
     }
     
-    if (upcomingSessions.length === 0 && coachingSessions.length === 0) {
+    if (isFeatureEnabled('COACHING') && upcomingSessions.length === 0 && coachingSessions.length === 0) {
       recs.push({
         icon: Users,
         title: "Book a Coaching Session",
@@ -319,7 +325,7 @@ export function LearnerWelcomeDashboard() {
       });
     }
 
-    if (inProgressPaths.length > 0) {
+    if (isFeatureEnabled('LEARNING') && inProgressPaths.length > 0) {
       recs.push({
         icon: PlayCircle,
         title: "Continue Your Learning",
@@ -335,7 +341,7 @@ export function LearnerWelcomeDashboard() {
   const getRecentActivities = () => {
     const activities = [];
     
-    if (completedPaths.length > 0) {
+    if (isFeatureEnabled('LEARNING') && completedPaths.length > 0) {
       activities.push({
         icon: CheckCircle2,
         title: `Completed "${completedPaths[0].title}"`,
@@ -344,27 +350,31 @@ export function LearnerWelcomeDashboard() {
       });
     }
     
-    const completedAssessments = assessments.filter(a => a.status === "completed");
-    if (completedAssessments.length > 0) {
-      activities.push({
-        icon: ClipboardCheck,
-        title: `Completed assessment: ${completedAssessments[0].title}`,
-        time: "Recently",
-        iconBgClass: "bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400",
-      });
+    if (isFeatureEnabled('ASSESSMENT')) {
+      const completedAssessments = assessments.filter(a => a.status === "completed");
+      if (completedAssessments.length > 0) {
+        activities.push({
+          icon: ClipboardCheck,
+          title: `Completed assessment: ${completedAssessments[0].title}`,
+          time: "Recently",
+          iconBgClass: "bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400",
+        });
+      }
     }
     
-    const pastSessions = coachingSessions.filter(s => new Date(s.startTime) < new Date());
-    if (pastSessions.length > 0) {
-      activities.push({
-        icon: Users,
-        title: `Attended coaching session`,
-        time: new Date(pastSessions[0].startTime).toLocaleDateString(),
-        iconBgClass: "bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400",
-      });
+    if (isFeatureEnabled('COACHING')) {
+      const pastSessions = coachingSessions.filter(s => new Date(s.startTime) < new Date());
+      if (pastSessions.length > 0) {
+        activities.push({
+          icon: Users,
+          title: `Attended coaching session`,
+          time: new Date(pastSessions[0].startTime).toLocaleDateString(),
+          iconBgClass: "bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400",
+        });
+      }
     }
     
-    if (inProgressPaths.length > 0) {
+    if (isFeatureEnabled('LEARNING') && inProgressPaths.length > 0) {
       activities.push({
         icon: BookOpen,
         title: `Started "${inProgressPaths[0].title}"`,
@@ -408,33 +418,39 @@ export function LearnerWelcomeDashboard() {
       <div>
         <h2 className="text-lg font-semibold mb-4">Quick Navigation</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <NavigationCard
-            icon={ClipboardCheck}
-            title="Assessments"
-            description="Skills & evaluations"
-            onClick={() => navigate("/assessments")}
-            badge={pendingAssessments.length > 0 ? pendingAssessments.length : undefined}
-          />
-          <NavigationCard
-            icon={Users}
-            title="Coaching"
-            description="Sessions & coaches"
-            onClick={() => navigate("/coaching")}
-            badge={upcomingSessions.length > 0 ? upcomingSessions.length : undefined}
-          />
+          {isFeatureEnabled('ASSESSMENT') && (
+            <NavigationCard
+              icon={ClipboardCheck}
+              title="Assessments"
+              description="Skills & evaluations"
+              onClick={() => navigate("/assessments")}
+              badge={pendingAssessments.length > 0 ? pendingAssessments.length : undefined}
+            />
+          )}
+          {isFeatureEnabled('COACHING') && (
+            <NavigationCard
+              icon={Users}
+              title="Coaching"
+              description="Sessions & coaches"
+              onClick={() => navigate("/coaching")}
+              badge={upcomingSessions.length > 0 ? upcomingSessions.length : undefined}
+            />
+          )}
           <NavigationCard
             icon={Target}
             title="Development Plan"
             description="Goals & objectives"
             onClick={() => navigate("/development-plan")}
           />
-          <NavigationCard
-            icon={GraduationCap}
-            title="Courses"
-            description="E-learning content"
-            onClick={() => navigate("/courses")}
-            badge={courses.length > 0 ? courses.length : undefined}
-          />
+          {isFeatureEnabled('LEARNING') && (
+            <NavigationCard
+              icon={GraduationCap}
+              title="Courses"
+              description="E-learning content"
+              onClick={() => navigate("/courses")}
+              badge={courses.length > 0 ? courses.length : undefined}
+            />
+          )}
         </div>
       </div>
 
@@ -464,7 +480,7 @@ export function LearnerWelcomeDashboard() {
               </div>
             ) : (
               <div className="space-y-2">
-                {pendingAssessments.slice(0, 2).map(assessment => (
+                {isFeatureEnabled('ASSESSMENT') && pendingAssessments.slice(0, 2).map(assessment => (
                   <TaskItem
                     key={`assessment-${assessment.id}`}
                     icon={ClipboardCheck}
@@ -476,7 +492,7 @@ export function LearnerWelcomeDashboard() {
                   />
                 ))}
                 
-                {upcomingSessions.slice(0, 2).map(session => (
+                {isFeatureEnabled('COACHING') && upcomingSessions.slice(0, 2).map(session => (
                   <TaskItem
                     key={`session-${session.id}`}
                     icon={Users}
@@ -487,7 +503,7 @@ export function LearnerWelcomeDashboard() {
                   />
                 ))}
                 
-                {inProgressPaths.slice(0, 2).map(path => (
+                {isFeatureEnabled('LEARNING') && inProgressPaths.slice(0, 2).map(path => (
                   <TaskItem
                     key={`path-${path.id}`}
                     icon={BookOpen}
@@ -499,7 +515,9 @@ export function LearnerWelcomeDashboard() {
                   />
                 ))}
                 
-                {pendingAssessments.length === 0 && upcomingSessions.length === 0 && inProgressPaths.length === 0 && (
+                {((!isFeatureEnabled('ASSESSMENT') || pendingAssessments.length === 0) && 
+                  (!isFeatureEnabled('COACHING') || upcomingSessions.length === 0) && 
+                  (!isFeatureEnabled('LEARNING') || inProgressPaths.length === 0)) && (
                   <div className="text-center py-8 text-muted-foreground">
                     <CheckCircle2 className="h-10 w-10 mx-auto mb-3 opacity-50" />
                     <p className="text-sm font-medium">All caught up!</p>
@@ -550,14 +568,16 @@ export function LearnerWelcomeDashboard() {
                 <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-50" />
                 <p className="text-sm font-medium">No recent activity</p>
                 <p className="text-xs mt-1">Start learning to see your progress here</p>
-                <Button 
-                  variant="link" 
-                  size="sm" 
-                  className="mt-3"
-                  onClick={() => navigate("/learning-paths")}
-                >
-                  Explore Learning Paths
-                </Button>
+                {isFeatureEnabled('LEARNING') && (
+                  <Button 
+                    variant="link" 
+                    size="sm" 
+                    className="mt-3"
+                    onClick={() => navigate("/learning-paths")}
+                  >
+                    Explore Learning Paths
+                  </Button>
+                )}
               </div>
             )}
           </CardContent>
