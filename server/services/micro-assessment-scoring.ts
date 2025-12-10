@@ -84,6 +84,7 @@ export async function calculateMicroAssessmentScores(
   
   // Method 1: Explicit config flag in evaluation_model
   const evaluationModel = config.evaluationModel as { scoringMode?: string; frameworkId?: number } | null;
+  const scoringMode = evaluationModel?.scoringMode || 'traditional';
   
   if (evaluationModel?.scoringMode === 'style_preference' || evaluationModel?.scoringMode === 'dimension_mapping') {
     // For dimension_mapping mode, we don't set isStylePreferenceAssessment
@@ -198,8 +199,10 @@ export async function calculateMicroAssessmentScores(
           scoreValue = selectedOption.value;
           
           // Check for dimension mapping mode: each option has its own dimensionId
-          if (selectedOption.dimensionId && dimensionMap.has(selectedOption.dimensionId)) {
-            selectedDimensionId = selectedOption.dimensionId;
+          // Note: dimensionId from JSON may be a string, so coerce to number for Map lookup
+          const optionDimensionId = selectedOption.dimensionId !== undefined ? Number(selectedOption.dimensionId) : undefined;
+          if (optionDimensionId !== undefined && dimensionMap.has(optionDimensionId)) {
+            selectedDimensionId = optionDimensionId;
           }
           // For style preference assessments, the value IS the dimension ID
           else if (isStylePreferenceAssessment && dimensionMap.has(scoreValue)) {
@@ -314,10 +317,23 @@ export async function calculateMicroAssessmentScores(
     const range = agg.maxScore - agg.minScore;
     const normalizedScore = range > 0 ? ((rawScore - agg.minScore) / range) * 100 : 0;
     
+    // Interpretation bands depend on the scoring mode:
+    // - dimension_mapping (Lencioni): 0-30% Low, 30-70% Moderate, 70-100% High (0-10 scale: 0-3, 4-6, 7-10)
+    // - traditional (1-5 scale): 0-33% Low, 33-67% Moderate, 67-100% High
+    // - style_preference: use 33/67 thresholds (percentage-based)
     let interpretation: "low" | "medium" | "high";
-    if (normalizedScore < 33.33) {
+    let lowThreshold = 33.33;
+    let highThreshold = 66.67;
+    
+    // Use Lencioni-specific thresholds for dimension_mapping mode
+    if (scoringMode === 'dimension_mapping') {
+      lowThreshold = 30;
+      highThreshold = 70;
+    }
+    
+    if (normalizedScore < lowThreshold) {
       interpretation = "low";
-    } else if (normalizedScore < 66.67) {
+    } else if (normalizedScore < highThreshold) {
       interpretation = "medium";
     } else {
       interpretation = "high";
