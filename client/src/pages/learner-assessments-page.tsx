@@ -296,7 +296,7 @@ export default function LearnerAssessmentsPage() {
   };
 
   return (
-    <ModernDashboardLayout>
+    <ModernDashboardLayout initialActiveSection="assessments">
       <div className="p-6 max-w-6xl mx-auto">
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
