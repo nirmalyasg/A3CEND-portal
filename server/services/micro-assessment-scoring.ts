@@ -117,7 +117,7 @@ export async function calculateMicroAssessmentScores(
     }
     
     dimensions = frameworkDimensions;
-    console.log(`[MicroAssessmentScoring] Loaded ${dimensions.length} dimensions for frameworkId ${explicitFrameworkId}`);
+    console.log(`[MicroAssessmentScoring] Loaded ${dimensions.length} dimensions for frameworkId ${explicitFrameworkId}: ${dimensions.map(d => `${d.id}=${d.name}`).join(', ')}`);
   }
   
   // Method 2: Detect via response option descriptions that explicitly reference dimension names
@@ -164,6 +164,8 @@ export async function calculateMicroAssessmentScores(
 
   const dimensionMap = new Map(dimensions.map(d => [d.id, d]));
   const questionMap = new Map(questionMappings.map(q => [q.questionIndex, q]));
+  
+  console.log(`[MicroAssessmentScoring] dimensionMap keys: ${Array.from(dimensionMap.keys()).join(', ')}, scoringMode: ${scoringMode}`);
 
   const dimensionAggregates: Map<number, { totalWeightedScore: number; totalWeight: number; count: number; name: string; minScore: number; maxScore: number }> = new Map();
 
