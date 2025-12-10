@@ -407,14 +407,7 @@ export function LearnerWelcomeDashboard() {
       {/* Quick Navigation Grid */}
       <div>
         <h2 className="text-lg font-semibold mb-4">Quick Navigation</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <NavigationCard
-            icon={BookMarked}
-            title="Learning Paths"
-            description="Your learning journeys"
-            onClick={() => navigate("/learning-paths")}
-            badge={learningPaths.length > 0 ? learningPaths.length : undefined}
-          />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <NavigationCard
             icon={ClipboardCheck}
             title="Assessments"
@@ -441,12 +434,6 @@ export function LearnerWelcomeDashboard() {
             description="E-learning content"
             onClick={() => navigate("/courses")}
             badge={courses.length > 0 ? courses.length : undefined}
-          />
-          <NavigationCard
-            icon={BarChart3}
-            title="My Progress"
-            description="Track your growth"
-            onClick={() => navigate("/skills")}
           />
         </div>
       </div>
