@@ -110,6 +110,10 @@ interface MicroAssessment {
     title: string;
     selectedFrameworks: number[];
     autoAnalyze: boolean;
+    evaluationModel?: {
+      scoringMode?: string;
+      frameworkId?: number;
+    } | null;
   } | null;
   frameworks: {
     id: number;
