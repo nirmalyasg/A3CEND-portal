@@ -1,0 +1,88 @@
+ourses/Assessment Reports'
+}
+✅ OpenAI API key is properly formatted and available
+⚡ OpenAI API Configuration Status: VALID
+🔄 Initializing OpenAI client...
+✅ OpenAI client initialized successfully
+🧪 Testing OpenAI client with a simple completion request...
+Deferring pdf-parse loading until needed
+7:33:09 AM [express] User password preservation enabled - skipping password reset
+Created direct endpoints for minimal development plans API
+7:33:09 AM [express] Starting server on port 5000...
+7:33:09 AM [express] Server is running on port 5000
+Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✅ OpenAI test successful! Response: Hello! How can I assist you today?
+[Auth] Checking authentication for path: /take/33
+[Auth] User authenticated successfully: 21 (agarcia)
+7:34:11 AM [express] GET /api/micro-assessment/take/33 200 in 193ms :: {"success":true,"data":{"asse…
+[Auth] Checking authentication for path: /results/33
+[Auth] User authenticated successfully: 21 (agarcia)
+7:34:12 AM [express] GET /api/micro-assessment/results/33 304 in 121ms :: {"success":true,"data":{"a…
+[Auth] Checking authentication for path: /take/33
+[Auth] User authenticated successfully: 21 (agarcia)
+7:34:21 AM [express] GET /api/micro-assessment/take/33 200 in 173ms :: {"success":true,"data":{"asse…
+[Auth] Checking authentication for path: /responses
+[Auth] User authenticated successfully: 21 (agarcia)
+[Micro Assessment] Processing 10 responses for config 3
+[Micro Assessment] Response 0: questionId=0 -> questionIndex=0, response="A", rating=2
+[Micro Assessment] Response 1: questionId=1 -> questionIndex=1, response="B", rating=9
+[Micro Assessment] Response 2: questionId=2 -> questionIndex=2, response="A", rating=2
+[Micro Assessment] Response 3: questionId=3 -> questionIndex=3, response="B", rating=9
+[Micro Assessment] Response 4: questionId=4 -> questionIndex=4, response="A", rating=2
+[Micro Assessment] Response 5: questionId=5 -> questionIndex=5, response="B", rating=9
+[Micro Assessment] Response 6: questionId=6 -> questionIndex=6, response="B", rating=9
+[Micro Assessment] Response 7: questionId=7 -> questionIndex=7, response="A", rating=2
+[Micro Assessment] Response 8: questionId=8 -> questionIndex=8, response="A", rating=2
+[Micro Assessment] Response 9: questionId=9 -> questionIndex=9, response="B", rating=9
+[MicroAssessmentScoring] Starting scoring for config 3 with 10 responses
+[MicroAssessmentScoring] First response sample: {"questionIndex":0,"response":"A","rating":2}
+[MicroAssessmentScoring] Found 10 question mappings for config 3
+[MicroAssessmentScoring] dimensionMap keys: , scoringMode: traditional
+[MicroAssessmentScoring] Processing response for questionIndex 0: response="A", hasMapping=true
+[MicroAssessmentScoring] Question 0: looking for "A" in options. Found: label=A, value=2, dimensionId=5
+[MicroAssessmentScoring] Question 0: scoreValue=2, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 1: response="B", hasMapping=true
+[MicroAssessmentScoring] Question 1: looking for "B" in options. Found: label=B, value=9, dimensionId=6
+[MicroAssessmentScoring] Question 1: scoreValue=9, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 2: response="A", hasMapping=true
+[MicroAssessmentScoring] Question 2: looking for "A" in options. Found: label=A, value=2, dimensionId=8
+[MicroAssessmentScoring] Question 2: scoreValue=2, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 3: response="B", hasMapping=true
+[MicroAssessmentScoring] Question 3: looking for "B" in options. Found: label=B, value=9, dimensionId=8
+[MicroAssessmentScoring] Question 3: scoreValue=9, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 4: response="A", hasMapping=true
+[MicroAssessmentScoring] Question 4: looking for "A" in options. Found: label=A, value=2, dimensionId=6
+[MicroAssessmentScoring] Question 4: scoreValue=2, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 5: response="B", hasMapping=true
+[MicroAssessmentScoring] Question 5: looking for "B" in options. Found: label=B, value=9, dimensionId=9
+[MicroAssessmentScoring] Question 5: scoreValue=9, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 6: response="B", hasMapping=true
+[MicroAssessmentScoring] Question 6: looking for "B" in options. Found: label=B, value=9, dimensionId=7
+[MicroAssessmentScoring] Question 6: scoreValue=9, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 7: response="A", hasMapping=true
+[MicroAssessmentScoring] Question 7: looking for "A" in options. Found: label=A, value=2, dimensionId=9
+[MicroAssessmentScoring] Question 7: scoreValue=2, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 8: response="A", hasMapping=true
+[MicroAssessmentScoring] Question 8: looking for "A" in options. Found: label=A, value=2, dimensionId=6
+[MicroAssessmentScoring] Question 8: scoreValue=2, selectedDimensionId=undefined
+[MicroAssessmentScoring] Processing response for questionIndex 9: response="B", hasMapping=true
+[MicroAssessmentScoring] Question 9: looking for "B" in options. Found: label=B, value=9, dimensionId=5
+[MicroAssessmentScoring] Question 9: scoreValue=9, selectedDimensionId=undefined
+[Micro Assessment] Calculated scores for user 21: { configId: 3, overallScore: 0, dimensionCount: 0 }
+🎯 Generating micro assessment analysis with OpenAI...
+📝 Final prompt preview: Analyze the user's cross-functional collaboration style based on their responses to 10 workplace scenarios. 
+      
+The 5 dimensions measured are:
+1. Trust - Openness and information sharing
+2. Health...
+✅ OpenAI micro assessment analysis generated successfully
+📊 Analysis preview: **Cross-Functional Collaboration Style Analysis**
+
+**1. Trust**
+   - **Strengths:** The individual demonstrates a high level of openness and is willin...
+7:34:55 AM [express] POST /api/micro-assessment/responses 200 in 8050ms :: {"success":true,"data":{"…
+[Auth] Checking authentication for path: /results/33
+[Auth] User authenticated successfully: 21 (agarcia)
+7:34:58 AM [express] GET /api/micro-assessment/results/33 200 in 124ms :: {"success":true,"data":{"a…

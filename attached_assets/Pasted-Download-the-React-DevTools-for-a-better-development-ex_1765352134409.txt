@@ -1,0 +1,167 @@
+Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+queryClient.ts:92 Fetching /api/user
+queryClient.ts:112 Successfully fetched JSON from /api/user
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/results/33 Object
+modern-dashboard-layout.tsx:1089 Object
+queryClient.ts:92 Fetching /api/micro-assessment/results/33
+modern-dashboard-layout.tsx:1083 /micro-assessment/results/33 Object
+modern-dashboard-layout.tsx:1089 Object
+queryClient.ts:112 Successfully fetched JSON from /api/micro-assessment/results/33
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/results/33 Object
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 Object
+modern-dashboard-layout.tsx:1089 Object
+queryClient.ts:92 Fetching /api/micro-assessment/take/33
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 Object
+modern-dashboard-layout.tsx:1089 Object
+queryClient.ts:112 Successfully fetched JSON from /api/micro-assessment/take/33
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 Object
+micro-assessment-take.tsx:193 [MicroAssessment] Retake mode - initializing fresh responses for 10 questions
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:117 user modern dashboard Array(5)
+modern-dashboard-layout.tsx:125 user Object Array(5)
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:317 currentSection Object false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 Object
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+queryClient.ts:44 /api/micro-assessment/responses method POST
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/take/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/results/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:1089 {initialActiveSection: undefined}
+queryClient.ts:92 Fetching /api/micro-assessment/results/33
+modern-dashboard-layout.tsx:1083 /micro-assessment/results/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:1089 {initialActiveSection: undefined}
+queryClient.ts:112 Successfully fetched JSON from /api/micro-assessment/results/33
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/results/33 {newActiveSection: 'assessments'}
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:117 user modern dashboard (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:125 user {id: 21, username: 'agarcia', email: 'ana.garcia@company.com', displayName: 'Ana Garcia', bio: 'Data Scientist at Analytics', …} (5) [{…}, {…}, {…}, {…}, {…}]
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:317 currentSection {id: 'assessments', label: 'Assessments', icon: {…}, description: 'Evaluate your skills', items: Array(4)} false undefined false
+modern-dashboard-layout.tsx:1083 /micro-assessment/results/33 {newActiveSection: 'assessments'}

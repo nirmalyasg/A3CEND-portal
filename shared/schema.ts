@@ -412,6 +412,10 @@ export const microAssessmentConfigs = pgTable("micro_assessment_configs", {
   }>(),
   autoAnalyze: boolean("auto_analyze").notNull().default(true),
   status: text("status").notNull().default("active"), // 'active', 'draft', 'archived'
+  evaluationModel: jsonb("evaluation_model").$type<{
+    scoringMode?: "traditional" | "style_preference" | "dimension_mapping";
+    frameworkId?: number;
+  }>(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
