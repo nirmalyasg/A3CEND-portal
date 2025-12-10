@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +38,7 @@ import {
   ChevronDown,
   ChevronUp,
   Eye,
+  RefreshCw,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -151,6 +152,8 @@ const QUESTIONS_PER_PAGE = 5;
 
 export default function MicroAssessmentTake() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const isRetake = searchParams.get('retake') === 'true';
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -162,7 +165,7 @@ export default function MicroAssessmentTake() {
   // Use local state for responses - this persists across page changes
   const [responses, setResponses] = useState<ResponseData[]>([]);
   // Track if we've loaded existing responses to prevent re-initialization issues
-  const [hasLoadedExistingResponses, setHasLoadedExistingResponses] = useState(false);
+  const [hasLoadedExistingResponses, setHasLoadedExistingResponses] = useState(isRetake);
 
   // Fetch SkillPulse assessment data
   const { data: assessmentResponse, isLoading, error } = useQuery<{
@@ -605,6 +608,26 @@ export default function MicroAssessmentTake() {
               >
                 <Brain className="mr-2 h-4 w-4" />
                 View Full Results
+              </Button>
+              <Button 
+                variant="secondary"
+                onClick={() => {
+                  setIsCompleted(false);
+                  setResponses([]);
+                  setHasLoadedExistingResponses(true);
+                  setCurrentPage(0);
+                  const totalPages = Math.ceil(assessmentData.assessment.questions.length / QUESTIONS_PER_PAGE);
+                  setCompletedPages(Array(totalPages).fill(false));
+                  const initialResponses = assessmentData.assessment.questions.map((question, index) => ({
+                    questionId: question.id !== undefined ? question.id : index,
+                    response: "",
+                    rating: undefined,
+                  }));
+                  setResponses(initialResponses);
+                }}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Retake Assessment
               </Button>
               <Button 
                 variant="outline" 

@@ -520,7 +520,7 @@ export default function MicroAssessmentResults() {
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <Button 
-                        onClick={() => navigate(`/micro-assessment/take/${assessmentId}`)} 
+                        onClick={() => navigate(`/micro-assessment/take/${assessmentId}?retake=true`)} 
                         variant="outline" 
                         className="w-full"
                         data-testid="button-retake"
