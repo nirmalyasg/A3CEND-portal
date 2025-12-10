@@ -1,0 +1,288 @@
+ni: Trust, Conflict, Commitment, Accountability, and Results.",
+    "type": "micro",
+    "timeEstimate": "5-10 minutes",
+    "questionCount": 15
+  },
+
+  "config": {
+    "title": "Five Dysfunctions Team Assessment Config",
+    "evaluationModel": {
+      "scoringMode": "dimension_mapping"
+    },
+    "autoAnalyze": true,
+    "analysisPromptTemplate": "You are analyzing results from the Five Dysfunctions of a Team assessment based on Patrick Lencioni's model.\n\nUser: {{userName}}\n\nDimension Scores (scale 1-5, higher is better):\n{{dimensionScores}}\n\nThe five dysfunctions form a pyramid where each builds on the one below:\n1. Absence of Trust (foundation)\n2. Fear of Conflict\n3. Lack of Commitment\n4. Avoidance of Accountability\n5. Inattention to Results (top)\n\nProvide a comprehensive analysis including:\n\n## Overall Assessment Summary\nProvide a 2-3 sentence overview of the team's overall health.\n\n## Key Strengths\nIdentify the top 2-3 dimensions where the team excels and explain why these are valuable.\n\n## Development Areas\nIdentify the 2-3 dimensions needing improvement. Remember that lower dimensions in the pyramid should typically be addressed first as they form the foundation.\n\n## Recommendations\nProvide 3-5 specific, actionable recommendations for improving team functioning. Prioritize foundational issues (Trust, Conflict) over higher-level ones."
+  },
+
+  "questions": [
+    {
+      "questionIndex": 0,
+      "text": "When mistakes are made on our team, people are comfortable admitting them openly.",
+      "type": "likert",
+      "dimensionId": "TRUST",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 1,
+      "text": "Team members feel comfortable asking each other for help.",
+      "type": "likert",
+      "dimensionId": "TRUST",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 2,
+      "text": "People on our team openly share their weaknesses with one another.",
+      "type": "likert",
+      "dimensionId": "TRUST",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 3,
+      "text": "Our team engages in passionate, unfiltered debate around ideas.",
+      "type": "likert",
+      "dimensionId": "CONFLICT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 4,
+      "text": "Team members are willing to disagree openly during discussions.",
+      "type": "likert",
+      "dimensionId": "CONFLICT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 5,
+      "text": "When we have disagreements, we resolve them rather than letting them linger.",
+      "type": "likert",
+      "dimensionId": "CONFLICT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 6,
+      "text": "After team discussions, everyone is clear about what was decided.",
+      "type": "likert",
+      "dimensionId": "COMMIT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 7,
+      "text": "Team members fully support decisions even if they initially disagreed.",
+      "type": "likert",
+      "dimensionId": "COMMIT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 8,
+      "text": "We rarely revisit decisions that have already been made.",
+      "type": "likert",
+      "dimensionId": "COMMIT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 9,
+      "text": "Team members hold each other accountable for commitments and behaviors.",
+      "type": "likert",
+      "dimensionId": "ACCOUNT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 10,
+      "text": "Team members are comfortable giving each other constructive feedback.",
+      "type": "likert",
+      "dimensionId": "ACCOUNT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 11,
+      "text": "Low performance or poor behavior is addressed quickly on our team.",
+      "type": "likert",
+      "dimensionId": "ACCOUNT",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 12,
+      "text": "Team members prioritize collective team results over individual achievements.",
+      "type": "likert",
+      "dimensionId": "RESULTS",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 13,
+      "text": "Our team has clearly defined, shared goals that everyone understands.",
+      "type": "likert",
+      "dimensionId": "RESULTS",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    },
+    {
+      "questionIndex": 14,
+      "text": "Team members are willing to sacrifice personal interests for team success.",
+      "type": "likert",
+      "dimensionId": "RESULTS",
+      "weight": 1.0,
+      "isReverseCoded": false,
+      "responseOptions": {
+        "type": "likert_5",
+        "options": [
+          { "value": 1, "label": "Strongly Disagree" },
+          { "value": 2, "label": "Disagree" },
+          { "value": 3, "label": "Neutral" },
+          { "value": 4, "label": "Agree" },
+          { "value": 5, "label": "Strongly Agree" }
+        ]
+      }
+    }
+  ]
+}
