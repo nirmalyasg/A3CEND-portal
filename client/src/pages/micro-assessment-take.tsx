@@ -467,6 +467,46 @@ export default function MicroAssessmentTake() {
               </CardHeader>
             </Card>
 
+            {/* Action Buttons - At Top */}
+            <div className="flex justify-center gap-4">
+              <Button 
+                onClick={() => navigate(`/micro-assessment/results/${id}`)}
+                className="bg-teal-600 hover:bg-teal-700"
+                data-testid="button-view-full-results"
+              >
+                <Eye className="mr-2 h-4 w-4" />
+                View Full Results
+              </Button>
+              <Button 
+                variant="secondary"
+                onClick={() => {
+                  setIsCompleted(false);
+                  setResponses([]);
+                  setHasLoadedExistingResponses(true);
+                  setCurrentPage(0);
+                  const totalPages = Math.ceil(assessmentData.assessment.questions.length / QUESTIONS_PER_PAGE);
+                  setCompletedPages(Array(totalPages).fill(false));
+                  const initialResponses = assessmentData.assessment.questions.map((question, index) => ({
+                    questionId: question.id !== undefined ? question.id : index,
+                    response: "",
+                    rating: undefined,
+                  }));
+                  setResponses(initialResponses);
+                }}
+                data-testid="button-retake-assessment"
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Retake Assessment
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => navigate("/assessments")}
+                data-testid="button-back-to-assessments"
+              >
+                Back to Assessments
+              </Button>
+            </div>
+
             {/* Overall Score - Hide for style-preference assessments where percentage scoring doesn't apply */}
             {overallScore !== null && overallScore !== undefined && overallScore > 0 && 
              assessmentData.config?.evaluationModel?.scoringMode !== 'style_preference' && (
@@ -623,42 +663,6 @@ export default function MicroAssessmentTake() {
               </Card>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex justify-center gap-4">
-              <Button 
-                onClick={() => navigate(`/micro-assessment/results/${id}`)}
-                className="bg-teal-600 hover:bg-teal-700"
-              >
-                <Brain className="mr-2 h-4 w-4" />
-                View Full Results
-              </Button>
-              <Button 
-                variant="secondary"
-                onClick={() => {
-                  setIsCompleted(false);
-                  setResponses([]);
-                  setHasLoadedExistingResponses(true);
-                  setCurrentPage(0);
-                  const totalPages = Math.ceil(assessmentData.assessment.questions.length / QUESTIONS_PER_PAGE);
-                  setCompletedPages(Array(totalPages).fill(false));
-                  const initialResponses = assessmentData.assessment.questions.map((question, index) => ({
-                    questionId: question.id !== undefined ? question.id : index,
-                    response: "",
-                    rating: undefined,
-                  }));
-                  setResponses(initialResponses);
-                }}
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Retake Assessment
-              </Button>
-              <Button 
-                variant="outline" 
-                onClick={() => navigate("/assessments")}
-              >
-                Back to Assessments
-              </Button>
-            </div>
           </div>
         </div>
       </ModernDashboardLayout>
