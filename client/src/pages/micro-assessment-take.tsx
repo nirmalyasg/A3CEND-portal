@@ -178,12 +178,35 @@ export default function MicroAssessmentTake() {
 
   const assessmentData = assessmentResponse?.data;
 
+  // Track if retake initialization is done
+  const [retakeInitialized, setRetakeInitialized] = useState(false);
+
   // Initialize responses when data loads - including existing responses for completed assessments
   useEffect(() => {
     if (!assessmentData?.assessment?.questions) return;
     
     const questions = assessmentData.assessment.questions;
     const existingResponseData = assessmentData.existingResult?.responseData;
+    
+    // If retake mode, initialize fresh responses
+    if (isRetake && !retakeInitialized) {
+      console.log("[MicroAssessment] Retake mode - initializing fresh responses for", questions.length, "questions");
+      
+      const initialResponses = questions.map((question, index) => ({
+        questionId: question.id !== undefined ? question.id : index,
+        response: "",
+        rating: undefined,
+      }));
+      
+      setResponses(initialResponses);
+      setRetakeInitialized(true);
+      setIsCompleted(false);
+      
+      // Initialize pagination
+      const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
+      setCompletedPages(Array(totalPages).fill(false));
+      return;
+    }
     
     // If we have existing responses from a completed assessment and haven't loaded them yet
     if (existingResponseData && existingResponseData.length > 0 && !hasLoadedExistingResponses) {
@@ -233,7 +256,7 @@ export default function MicroAssessmentTake() {
       const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
       setCompletedPages(Array(totalPages).fill(false));
     }
-  }, [assessmentData, hasLoadedExistingResponses, responses.length]);
+  }, [assessmentData, hasLoadedExistingResponses, responses.length, isRetake, retakeInitialized]);
 
   // Update a single response - defensive to handle uninitialized state
   const updateResponse = useCallback((index: number, response: string, rating?: number, questionId?: number) => {
