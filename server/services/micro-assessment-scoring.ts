@@ -85,8 +85,12 @@ export async function calculateMicroAssessmentScores(
   // Method 1: Explicit config flag in evaluation_model
   const evaluationModel = config.evaluationModel as { scoringMode?: string; frameworkId?: number } | null;
   
-  if (evaluationModel?.scoringMode === 'style_preference') {
-    isStylePreferenceAssessment = true;
+  if (evaluationModel?.scoringMode === 'style_preference' || evaluationModel?.scoringMode === 'dimension_mapping') {
+    // For dimension_mapping mode, we don't set isStylePreferenceAssessment
+    // But we still need to fetch all framework dimensions
+    if (evaluationModel.scoringMode === 'style_preference') {
+      isStylePreferenceAssessment = true;
+    }
     
     // Fetch all framework dimensions if explicitly flagged
     const explicitFrameworkId = evaluationModel.frameworkId ?? frameworkId ?? 
@@ -94,7 +98,7 @@ export async function calculateMicroAssessmentScores(
     
     if (explicitFrameworkId === null) {
       throw new Error(
-        `Style preference assessment config ${configId} requires a valid frameworkId. ` +
+        `Assessment config ${configId} with scoringMode "${evaluationModel.scoringMode}" requires a valid frameworkId. ` +
         `Set evaluationModel.frameworkId, selectedFrameworks, or ensure questions have dimensionId mappings.`
       );
     }
@@ -106,12 +110,13 @@ export async function calculateMicroAssessmentScores(
     
     if (frameworkDimensions.length === 0) {
       throw new Error(
-        `Style preference assessment config ${configId} has frameworkId ${explicitFrameworkId} ` +
+        `Assessment config ${configId} has frameworkId ${explicitFrameworkId} ` +
         `but no dimensions were found for this framework. Ensure dimensions are seeded.`
       );
     }
     
     dimensions = frameworkDimensions;
+    console.log(`[MicroAssessmentScoring] Loaded ${dimensions.length} dimensions for frameworkId ${explicitFrameworkId}`);
   }
   
   // Method 2: Detect via response option descriptions that explicitly reference dimension names
@@ -178,7 +183,7 @@ export async function calculateMicroAssessmentScores(
     
     if (questionMapping) {
       if (questionMapping.responseOptions) {
-        const options = questionMapping.responseOptions as { options: { value: number; label: string; description?: string }[] };
+        const options = questionMapping.responseOptions as { options: { value: number; label: string; description?: string; dimensionId?: number }[] };
         
         // Match by label, value, OR description (some assessments use description as the displayed option text)
         const selectedOption = options.options.find(
@@ -187,12 +192,17 @@ export async function calculateMicroAssessmentScores(
                  opt.description === response.response
         );
         
-        console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: looking for "${response.response}" in options. Found: ${selectedOption ? `label=${selectedOption.label}, value=${selectedOption.value}` : 'NO MATCH'}`);
+        console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: looking for "${response.response}" in options. Found: ${selectedOption ? `label=${selectedOption.label}, value=${selectedOption.value}, dimensionId=${selectedOption.dimensionId}` : 'NO MATCH'}`);
         
         if (selectedOption) {
           scoreValue = selectedOption.value;
+          
+          // Check for dimension mapping mode: each option has its own dimensionId
+          if (selectedOption.dimensionId && dimensionMap.has(selectedOption.dimensionId)) {
+            selectedDimensionId = selectedOption.dimensionId;
+          }
           // For style preference assessments, the value IS the dimension ID
-          if (isStylePreferenceAssessment && dimensionMap.has(scoreValue)) {
+          else if (isStylePreferenceAssessment && dimensionMap.has(scoreValue)) {
             selectedDimensionId = scoreValue;
           }
           console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: scoreValue=${scoreValue}, selectedDimensionId=${selectedDimensionId}`);
@@ -222,6 +232,29 @@ export async function calculateMicroAssessmentScores(
         stylePreferenceCounts.set(selectedDimensionId, currentCount + weight);
         totalAppliedWeight += weight;
       } 
+      // Handle dimension mapping mode: each response option maps to a dimension with a score value
+      else if (scoreValue !== undefined && selectedDimensionId !== undefined && !isStylePreferenceAssessment) {
+        const dimension = dimensionMap.get(selectedDimensionId);
+        if (dimension) {
+          const weight = questionMapping.weight ?? 1.0;
+          
+          if (!dimensionAggregates.has(dimension.id)) {
+            dimensionAggregates.set(dimension.id, {
+              totalWeightedScore: 0,
+              totalWeight: 0,
+              count: 0,
+              name: dimension.name,
+              minScore: dimension.minScore ?? 0,
+              maxScore: dimension.maxScore ?? 10,
+            });
+          }
+          
+          const agg = dimensionAggregates.get(dimension.id)!;
+          agg.totalWeightedScore += scoreValue * weight;
+          agg.totalWeight += weight;
+          agg.count += 1;
+        }
+      }
       // Handle traditional scoring: aggregate scores to the question's dimension
       else if (scoreValue !== undefined && questionMapping.dimensionId && !isStylePreferenceAssessment) {
         const dimension = dimensionMap.get(questionMapping.dimensionId);
