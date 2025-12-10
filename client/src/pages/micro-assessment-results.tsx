@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import ReactMarkdown from "react-markdown";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Brain,
   Target,
@@ -23,10 +25,37 @@ import {
   Calendar,
   CheckCircle,
   BarChart3,
+  ClipboardList,
+  PieChart,
+  Lightbulb,
+  RefreshCw,
+  Printer,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import {
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  Cell,
+} from "recharts";
 
-// Types
+interface ResponseData {
+  questionIndex: number;
+  response: string | number;
+  dimensionId?: number;
+  scoreValue?: number;
+}
+
 interface DimensionScore {
   dimensionId: number;
   dimensionName: string;
@@ -40,6 +69,14 @@ interface DimensionResult {
   dimensionScores: DimensionScore[];
   overallScore: number;
   completedAt: string;
+  responseData?: ResponseData[];
+}
+
+interface AssessmentQuestion {
+  id: number;
+  question: string;
+  type: string;
+  options?: string[];
 }
 
 interface MicroAssessmentResults {
@@ -47,6 +84,7 @@ interface MicroAssessmentResults {
     id: number;
     title: string;
     description: string;
+    questions?: AssessmentQuestion[];
   };
   config: {
     id: number;
@@ -71,15 +109,17 @@ interface MicroAssessmentResults {
     recommendations: any;
   };
   dimensionResult: DimensionResult | null;
+  questions: AssessmentQuestion[];
   generatedAt: string;
 }
+
+const COLORS = ['#0d9488', '#6366f1', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#06b6d4', '#f97316'];
 
 export default function MicroAssessmentResults() {
   const { assessmentId } = useParams<{ assessmentId: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Fetch assessment results
   const { data: resultsResponse, isLoading, error } = useQuery<{
     success: boolean;
     data: MicroAssessmentResults;
@@ -90,9 +130,7 @@ export default function MicroAssessmentResults() {
 
   const resultsData = resultsResponse?.data;
 
-  // Parse the analysis content for better display
   const parseAnalysisContent = (content: string) => {
-    // Try to extract structured sections from the AI response
     const sections = {
       summary: "",
       strengths: [] as string[],
@@ -103,7 +141,6 @@ export default function MicroAssessmentResults() {
 
     if (!content) return sections;
 
-    // Split content into sections based on common patterns
     const lines = content.split('\n').filter(line => line.trim());
     let currentSection = '';
     
@@ -121,7 +158,6 @@ export default function MicroAssessmentResults() {
       } else if (lowerLine.includes('framework') || lowerLine.includes('analysis')) {
         currentSection = 'frameworks';
       } else if (line.trim() && !line.startsWith('#') && !line.startsWith('**')) {
-        // This is content, add to appropriate section
         if (currentSection === 'summary' && !sections.summary) {
           sections.summary = line.trim();
         } else if (currentSection === 'strengths' && line.includes('•') || line.includes('-') || line.includes('1.')) {
@@ -136,7 +172,6 @@ export default function MicroAssessmentResults() {
       }
     });
 
-    // If no structured content found, put everything in summary
     if (!sections.summary && !sections.strengths.length && !sections.growthAreas.length) {
       sections.summary = content.substring(0, 500) + (content.length > 500 ? '...' : '');
     }
@@ -185,13 +220,11 @@ export default function MicroAssessmentResults() {
     );
   }
 
-  // Extract the raw analysis text from the analysisResult field
   const getAnalysisText = () => {
     const result = resultsData.analysis.analysisResult;
     if (!result) return resultsData.analysis.insightsSummary || "";
     if (typeof result === "string") return result;
     if (typeof result === "object") {
-      // analysisResult might be a JSON object with the analysis inside
       if (result.overallProfile) return result.overallProfile;
       return JSON.stringify(result, null, 2);
     }
@@ -203,24 +236,46 @@ export default function MicroAssessmentResults() {
   const getInterpretationStyle = (interpretation: "low" | "medium" | "high") => {
     switch (interpretation) {
       case "high":
-        return { bg: "bg-green-100", text: "text-green-700", bar: "bg-green-500" };
+        return { bg: "bg-green-100", text: "text-green-700", bar: "bg-green-500", color: "#10b981" };
       case "medium":
-        return { bg: "bg-yellow-100", text: "text-yellow-700", bar: "bg-yellow-500" };
+        return { bg: "bg-yellow-100", text: "text-yellow-700", bar: "bg-yellow-500", color: "#f59e0b" };
       case "low":
-        return { bg: "bg-red-100", text: "text-red-700", bar: "bg-red-500" };
+        return { bg: "bg-red-100", text: "text-red-700", bar: "bg-red-500", color: "#ef4444" };
     }
   };
+
+  const dimensionScores = resultsData.dimensionResult?.dimensionScores || [];
+  const responseData = resultsData.dimensionResult?.responseData || [];
+  const questions = resultsData.questions || resultsData.assessment.questions || [];
+
+  const radarData = dimensionScores.map(score => ({
+    dimension: score.dimensionName.length > 15 
+      ? score.dimensionName.substring(0, 12) + '...' 
+      : score.dimensionName,
+    fullName: score.dimensionName,
+    score: Math.round(score.normalizedScore),
+    fullMark: 100,
+  }));
+
+  const barData = dimensionScores.map(score => ({
+    name: score.dimensionName.length > 20 
+      ? score.dimensionName.substring(0, 17) + '...' 
+      : score.dimensionName,
+    fullName: score.dimensionName,
+    score: Math.round(score.normalizedScore),
+    interpretation: score.interpretation,
+  }));
 
   return (
     <ModernDashboardLayout>
       <div className="p-8">
         <div className="max-w-6xl mx-auto">
-          {/* Header */}
           <div className="mb-6">
             <Button 
               variant="ghost" 
               onClick={() => navigate("/assessments")}
               className="mb-4"
+              data-testid="button-back-assessments"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Assessments
@@ -237,7 +292,7 @@ export default function MicroAssessmentResults() {
                 </p>
               </div>
               <div className="text-right">
-                <Badge className="bg-green-100 text-green-800">
+                <Badge className="bg-green-100 text-green-800" data-testid="badge-status">
                   <CheckCircle className="mr-1 h-3 w-3" />
                   {resultsData.analysis.processingStatus}
                 </Badge>
@@ -250,308 +305,508 @@ export default function MicroAssessmentResults() {
             </div>
           </div>
 
-          {/* Dimension Scores Section */}
-          {resultsData.dimensionResult && resultsData.dimensionResult.dimensionScores.length > 0 && (
-            <Card className="mb-6" data-testid="card-dimension-scores">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5 text-purple-600" />
-                  Dimension Scores
-                </CardTitle>
-                <CardDescription>
-                  Your performance across key psychological dimensions
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-teal-50 rounded-lg">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Overall Score</p>
-                      <p className="text-3xl font-bold text-purple-700" data-testid="text-overall-score">
-                        {(resultsData.dimensionResult.overallScore ?? 0).toFixed(1)}%
-                      </p>
-                    </div>
-                    <div className="w-24 h-24 relative" data-testid="chart-overall-progress">
-                      <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 100 100">
-                        <circle
-                          cx="50"
-                          cy="50"
-                          r="40"
-                          stroke="#e5e7eb"
-                          strokeWidth="8"
-                          fill="none"
-                        />
-                        <circle
-                          cx="50"
-                          cy="50"
-                          r="40"
-                          stroke="#7c3aed"
-                          strokeWidth="8"
-                          fill="none"
-                          strokeLinecap="round"
-                          strokeDasharray={`${(resultsData.dimensionResult.overallScore ?? 0) * 2.51} 251`}
-                        />
-                      </svg>
-                      <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold text-purple-700">
-                        {Math.round(resultsData.dimensionResult.overallScore ?? 0)}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
+          <Tabs defaultValue="overview" className="w-full">
+            <TabsList className="grid w-full grid-cols-3 mb-6">
+              <TabsTrigger value="overview" className="flex items-center gap-2" data-testid="tab-overview">
+                <PieChart className="h-4 w-4" />
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value="charts" className="flex items-center gap-2" data-testid="tab-charts">
+                <BarChart3 className="h-4 w-4" />
+                Charts & Analysis
+              </TabsTrigger>
+              <TabsTrigger value="responses" className="flex items-center gap-2" data-testid="tab-responses">
+                <ClipboardList className="h-4 w-4" />
+                Your Responses
+              </TabsTrigger>
+            </TabsList>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {resultsData.dimensionResult.dimensionScores.map((dimension) => {
-                    const style = getInterpretationStyle(dimension.interpretation);
-                    const normalizedScore = dimension.normalizedScore ?? 0;
-                    const rawScore = dimension.rawScore ?? 0;
-                    return (
-                      <div
-                        key={dimension.dimensionId}
-                        className={`p-4 rounded-lg border ${style.bg}`}
-                        data-testid={`card-dimension-${dimension.dimensionId}`}
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <h4 className="font-medium text-gray-900" data-testid={`text-dimension-name-${dimension.dimensionId}`}>
-                            {dimension.dimensionName}
-                          </h4>
-                          <Badge className={`${style.bg} ${style.text} capitalize`} data-testid={`badge-interpretation-${dimension.dimensionId}`}>
-                            {dimension.interpretation}
-                          </Badge>
-                        </div>
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                              <div
-                                className={`h-full ${style.bar} transition-all duration-500`}
-                                style={{ width: `${normalizedScore}%` }}
+            <TabsContent value="overview">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  {/* Hide Overall Score for style-preference assessments where percentage scoring doesn't apply */}
+                  {resultsData.dimensionResult && 
+                   resultsData.config?.evaluationModel?.scoringMode !== 'style_preference' &&
+                   (resultsData.dimensionResult.overallScore ?? 0) > 0 && (
+                    <Card className="bg-gradient-to-br from-teal-50 to-purple-50" data-testid="card-overall-score">
+                      <CardContent className="pt-6">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-gray-600 mb-1">Overall Score</p>
+                            <p className="text-5xl font-bold text-teal-700" data-testid="text-overall-score">
+                              {Math.round(resultsData.dimensionResult.overallScore ?? 0)}%
+                            </p>
+                            <p className="text-sm text-gray-500 mt-2">
+                              Based on {dimensionScores.length} dimension{dimensionScores.length !== 1 ? 's' : ''}
+                            </p>
+                          </div>
+                          <div className="w-32 h-32 relative" data-testid="chart-circular-progress">
+                            <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
+                              <circle
+                                cx="50"
+                                cy="50"
+                                r="40"
+                                stroke="#e5e7eb"
+                                strokeWidth="10"
+                                fill="none"
                               />
-                            </div>
-                            <span className="text-sm font-semibold text-gray-700 min-w-[3rem] text-right" data-testid={`text-normalized-score-${dimension.dimensionId}`}>
-                              {normalizedScore.toFixed(1)}%
+                              <circle
+                                cx="50"
+                                cy="50"
+                                r="40"
+                                stroke="#0d9488"
+                                strokeWidth="10"
+                                fill="none"
+                                strokeLinecap="round"
+                                strokeDasharray={`${(resultsData.dimensionResult.overallScore ?? 0) * 2.51} 251`}
+                              />
+                            </svg>
+                            <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-teal-700">
+                              {Math.round(resultsData.dimensionResult.overallScore ?? 0)}%
                             </span>
                           </div>
-                          <div className="flex justify-between text-xs text-gray-500">
-                            <span data-testid={`text-raw-score-${dimension.dimensionId}`}>Raw: {rawScore.toFixed(2)}</span>
-                            <span data-testid={`text-questions-count-${dimension.dimensionId}`}>{dimension.questionsAnswered ?? 0} questions</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {analysisContent.summary && (
+                    <Card data-testid="card-summary">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="h-5 w-5 text-teal-600" />
+                          Overall Assessment Summary
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed">
+                          <ReactMarkdown>{analysisContent.summary}</ReactMarkdown>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {analysisContent.strengths.length > 0 && (
+                      <Card className="border-l-4 border-l-green-500" data-testid="card-strengths">
+                        <CardHeader className="pb-3">
+                          <CardTitle className="flex items-center gap-2 text-green-700 text-lg">
+                            <TrendingUp className="h-5 w-5" />
+                            Key Strengths
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <ul className="space-y-2">
+                            {analysisContent.strengths.slice(0, 3).map((strength, index) => (
+                              <li key={index} className="flex items-start gap-2 text-sm">
+                                <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                                <span className="text-gray-700">{strength}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {analysisContent.growthAreas.length > 0 && (
+                      <Card className="border-l-4 border-l-orange-500" data-testid="card-growth-areas">
+                        <CardHeader className="pb-3">
+                          <CardTitle className="flex items-center gap-2 text-orange-700 text-lg">
+                            <Target className="h-5 w-5" />
+                            Growth Areas
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <ul className="space-y-2">
+                            {analysisContent.growthAreas.slice(0, 3).map((area, index) => (
+                              <li key={index} className="flex items-start gap-2 text-sm">
+                                <Lightbulb className="h-4 w-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                                <span className="text-gray-700">{area}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+
+                  {analysisContent.recommendations.length > 0 && (
+                    <Card data-testid="card-recommendations">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-purple-700">
+                          <Users className="h-5 w-5" />
+                          Actionable Recommendations
+                        </CardTitle>
+                        <CardDescription>
+                          Specific steps for development and growth
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <ul className="space-y-3">
+                          {analysisContent.recommendations.map((recommendation, index) => (
+                            <li key={index} className="flex items-start gap-3">
+                              <div className="w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <span className="text-xs font-semibold text-purple-700">{index + 1}</span>
+                              </div>
+                              <span className="text-gray-700">{recommendation}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {!analysisContent.summary && analysisContent.strengths.length === 0 && (
+                    <Card data-testid="card-raw-analysis">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Brain className="h-5 w-5 text-teal-600" />
+                          Complete Analysis
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="prose prose-sm max-w-none text-gray-700">
+                          <ReactMarkdown>{getAnalysisText()}</ReactMarkdown>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+
+                <div className="space-y-6">
+                  <Card data-testid="card-assessment-details">
+                    <CardHeader>
+                      <CardTitle className="text-lg">Assessment Details</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Assessment</p>
+                        <p className="text-sm text-gray-900">{resultsData.assessment.title}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Configuration</p>
+                        <p className="text-sm text-gray-900">{resultsData.config.title}</p>
+                      </div>
+                      <Separator />
+                      {resultsData.analysis.llmModel && (
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">AI Model</p>
+                          <p className="text-sm text-gray-900">{resultsData.analysis.llmModel}</p>
+                        </div>
+                      )}
+                      {resultsData.analysis.confidenceScore != null && (
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Confidence Score</p>
+                          <div className="flex items-center gap-2">
+                            <div className="w-16 bg-gray-200 rounded-full h-2">
+                              <div 
+                                className="bg-teal-600 h-2 rounded-full" 
+                                style={{ width: `${(resultsData.analysis.confidenceScore ?? 0) * 100}%` }}
+                              />
+                            </div>
+                            <span className="text-sm text-gray-900">
+                              {Math.round((resultsData.analysis.confidenceScore ?? 0) * 100)}%
+                            </span>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                      )}
+                    </CardContent>
+                  </Card>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Main Analysis Content */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Summary */}
-              {analysisContent.summary && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <FileText className="h-5 w-5 text-teal-600" />
-                      Overall Assessment Summary
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-700 leading-relaxed">
-                      {analysisContent.summary}
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
+                  <Card data-testid="card-actions">
+                    <CardHeader>
+                      <CardTitle className="text-lg">Actions</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <Button 
+                        onClick={() => navigate(`/micro-assessment/take/${assessmentId}`)} 
+                        variant="outline" 
+                        className="w-full"
+                        data-testid="button-retake"
+                      >
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Retake Assessment
+                      </Button>
+                      <Button 
+                        onClick={() => window.print()} 
+                        variant="outline" 
+                        className="w-full"
+                        data-testid="button-print"
+                      >
+                        <Printer className="mr-2 h-4 w-4" />
+                        Print Results
+                      </Button>
+                      <Button 
+                        onClick={() => navigate("/assessments")} 
+                        className="w-full bg-teal-600 hover:bg-teal-700"
+                        data-testid="button-view-all"
+                      >
+                        View All Assessments
+                      </Button>
+                    </CardContent>
+                  </Card>
 
-              {/* Strengths */}
-              {analysisContent.strengths.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-green-700">
-                      <TrendingUp className="h-5 w-5" />
-                      Key Strengths
-                    </CardTitle>
-                    <CardDescription>
-                      Positive attributes and capabilities identified
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-3">
-                      {analysisContent.strengths.map((strength, index) => (
-                        <li key={index} className="flex items-start gap-3">
-                          <div className="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0" />
-                          <span className="text-gray-700">{strength}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Growth Areas */}
-              {analysisContent.growthAreas.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-blue-700">
-                      <Target className="h-5 w-5" />
-                      Development Areas
-                    </CardTitle>
-                    <CardDescription>
-                      Opportunities for growth and improvement
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-3">
-                      {analysisContent.growthAreas.map((area, index) => (
-                        <li key={index} className="flex items-start gap-3">
-                          <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0" />
-                          <span className="text-gray-700">{area}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Recommendations */}
-              {analysisContent.recommendations.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-purple-700">
-                      <Users className="h-5 w-5" />
-                      Actionable Recommendations
-                    </CardTitle>
-                    <CardDescription>
-                      Specific steps for development and growth
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-3">
-                      {analysisContent.recommendations.map((recommendation, index) => (
-                        <li key={index} className="flex items-start gap-3">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full mt-2 flex-shrink-0" />
-                          <span className="text-gray-700">{recommendation}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Raw Analysis (fallback) */}
-              {!analysisContent.summary && analysisContent.strengths.length === 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Brain className="h-5 w-5 text-teal-600" />
-                      Complete Analysis
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="prose prose-sm max-w-none">
-                      <pre className="whitespace-pre-wrap text-gray-700 font-sans">
-                        {getAnalysisText()}
-                      </pre>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-
-            {/* Sidebar */}
-            <div className="space-y-6">
-              {/* Assessment Info */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Assessment Details</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Assessment</p>
-                    <p className="text-sm text-gray-900">{resultsData.assessment.title}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Configuration</p>
-                    <p className="text-sm text-gray-900">{resultsData.config.title}</p>
-                  </div>
-                  <Separator />
-                  {resultsData.analysis.llmModel && (
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">AI Model</p>
-                      <p className="text-sm text-gray-900">{resultsData.analysis.llmModel}</p>
-                    </div>
-                  )}
-                  {resultsData.analysis.confidenceScore != null && (
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Confidence Score</p>
-                      <div className="flex items-center gap-2">
-                        <div className="w-16 bg-gray-200 rounded-full h-2">
-                          <div 
-                            className="bg-teal-600 h-2 rounded-full" 
-                            style={{ width: `${(resultsData.analysis.confidenceScore ?? 0) * 100}%` }}
-                          />
+                  {analysisContent.frameworks.length > 0 && (
+                    <Card data-testid="card-frameworks">
+                      <CardHeader>
+                        <CardTitle className="text-lg">Analysis Frameworks</CardTitle>
+                        <CardDescription>
+                          Psychological frameworks used in this analysis
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex flex-wrap gap-2">
+                          {analysisContent.frameworks.map((framework, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
+                              {framework}
+                            </Badge>
+                          ))}
                         </div>
-                        <span className="text-sm text-gray-900">
-                          {Math.round((resultsData.analysis.confidenceScore ?? 0) * 100)}%
-                        </span>
-                      </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="charts">
+              <div className="space-y-6">
+                {dimensionScores.length > 0 && (
+                  <>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <Card data-testid="card-radar-chart">
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2">
+                            <PieChart className="h-5 w-5 text-purple-600" />
+                            Dimension Radar
+                          </CardTitle>
+                          <CardDescription>
+                            Visual representation of your scores across all dimensions
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="h-80">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                                <PolarGrid />
+                                <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 11 }} />
+                                <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10 }} />
+                                <Radar
+                                  name="Score"
+                                  dataKey="score"
+                                  stroke="#0d9488"
+                                  fill="#0d9488"
+                                  fillOpacity={0.5}
+                                />
+                                <Tooltip 
+                                  formatter={(value: number, name: string, props: any) => [
+                                    `${value}%`, 
+                                    props.payload.fullName
+                                  ]}
+                                />
+                              </RadarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        </CardContent>
+                      </Card>
+
+                      <Card data-testid="card-bar-chart">
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2">
+                            <BarChart3 className="h-5 w-5 text-teal-600" />
+                            Score Distribution
+                          </CardTitle>
+                          <CardDescription>
+                            Compare your performance across dimensions
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="h-80">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <BarChart data={barData} layout="vertical">
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis type="number" domain={[0, 100]} />
+                                <YAxis 
+                                  dataKey="name" 
+                                  type="category" 
+                                  width={100}
+                                  tick={{ fontSize: 11 }}
+                                />
+                                <Tooltip 
+                                  formatter={(value: number, name: string, props: any) => [
+                                    `${value}%`, 
+                                    props.payload.fullName
+                                  ]}
+                                />
+                                <Bar dataKey="score" radius={[0, 4, 4, 0]}>
+                                  {barData.map((entry, index) => (
+                                    <Cell 
+                                      key={`cell-${index}`} 
+                                      fill={getInterpretationStyle(entry.interpretation as any).color}
+                                    />
+                                  ))}
+                                </Bar>
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    <Card data-testid="card-dimension-details">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <BarChart3 className="h-5 w-5 text-purple-600" />
+                          Detailed Dimension Scores
+                        </CardTitle>
+                        <CardDescription>
+                          Your performance across key psychological dimensions
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {dimensionScores.map((dimension, index) => {
+                            const style = getInterpretationStyle(dimension.interpretation);
+                            const normalizedScore = dimension.normalizedScore ?? 0;
+                            return (
+                              <div
+                                key={dimension.dimensionId}
+                                className={`p-4 rounded-lg border-2 ${style.bg} border-opacity-50`}
+                                style={{ borderColor: style.color }}
+                                data-testid={`card-dimension-${dimension.dimensionId}`}
+                              >
+                                <div className="flex items-center justify-between mb-3">
+                                  <h4 className="font-semibold text-gray-900 text-sm" data-testid={`text-dimension-name-${dimension.dimensionId}`}>
+                                    {dimension.dimensionName}
+                                  </h4>
+                                  <Badge className={`${style.bg} ${style.text} capitalize text-xs`} data-testid={`badge-interpretation-${dimension.dimensionId}`}>
+                                    {dimension.interpretation}
+                                  </Badge>
+                                </div>
+                                <div className="space-y-2">
+                                  <div className="flex items-center gap-2">
+                                    <div className="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
+                                      <div
+                                        className={`h-full ${style.bar} transition-all duration-500`}
+                                        style={{ width: `${normalizedScore}%` }}
+                                      />
+                                    </div>
+                                    <span className="text-lg font-bold min-w-[3.5rem] text-right" style={{ color: style.color }} data-testid={`text-normalized-score-${dimension.dimensionId}`}>
+                                      {normalizedScore.toFixed(0)}%
+                                    </span>
+                                  </div>
+                                  <div className="flex justify-between text-xs text-gray-500">
+                                    <span data-testid={`text-raw-score-${dimension.dimensionId}`}>Raw: {dimension.rawScore?.toFixed(2) || 'N/A'}</span>
+                                    <span data-testid={`text-questions-count-${dimension.dimensionId}`}>{dimension.questionsAnswered ?? 0} questions</span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </>
+                )}
+
+                {dimensionScores.length === 0 && (
+                  <Card>
+                    <CardContent className="py-12 text-center">
+                      <BarChart3 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">Charts Not Available</h3>
+                      <p className="text-gray-600 max-w-md mx-auto">
+                        This assessment uses AI-powered analysis without dimension scoring. 
+                        View the <span className="text-teal-600 font-medium">Overview</span> tab to see your personalized insights and recommendations.
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        className="mt-4"
+                        onClick={() => {
+                          const overviewTab = document.querySelector('[value="overview"]') as HTMLElement;
+                          if (overviewTab) overviewTab.click();
+                        }}
+                      >
+                        Go to Overview
+                      </Button>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="responses">
+              <Card data-testid="card-responses">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ClipboardList className="h-5 w-5 text-teal-600" />
+                    Your Assessment Responses
+                  </CardTitle>
+                  <CardDescription>
+                    Review all your answers from this assessment
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {responseData.length > 0 ? (
+                    <div className="space-y-4">
+                      {responseData.map((response, index) => {
+                        const questionText = questions[response.questionIndex]?.question || 
+                                           questions[index]?.question || 
+                                           null;
+                        
+                        return (
+                          <div 
+                            key={index} 
+                            className="border rounded-lg p-4 bg-gray-50 hover:bg-gray-100 transition-colors"
+                            data-testid={`response-item-${index}`}
+                          >
+                            <p className="font-medium text-gray-900 mb-2">
+                              <span className="text-teal-600 mr-2">Q{response.questionIndex + 1}.</span>
+                              {questionText || "Assessment question"}
+                            </p>
+                            <div className="mt-2 pl-6">
+                              <div className="flex items-center gap-2">
+                                <CheckCircle className="h-4 w-4 text-teal-600 flex-shrink-0" />
+                                <span className="text-teal-700 font-medium">
+                                  {response.response ?? "No response recorded"}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : questions.length > 0 ? (
+                    <div className="space-y-4">
+                      {questions.map((question, index) => (
+                        <div 
+                          key={question.id || index} 
+                          className="border rounded-lg p-4 bg-gray-50"
+                          data-testid={`response-item-${index}`}
+                        >
+                          <p className="font-medium text-gray-900 mb-2">
+                            <span className="text-teal-600 mr-2">Q{index + 1}.</span>
+                            {question.question}
+                          </p>
+                          <div className="mt-2 pl-6 text-gray-500 italic">
+                            Response not recorded
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="py-12 text-center">
+                      <ClipboardList className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">No Response Data Available</h3>
+                      <p className="text-gray-600">
+                        Your individual responses are not available for this assessment. 
+                        This may be because the assessment was completed before response tracking was enabled.
+                      </p>
                     </div>
                   )}
                 </CardContent>
               </Card>
-
-              {/* Actions */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Button 
-                    onClick={() => navigate(`/micro-assessment/take/${assessmentId}`)} 
-                    variant="outline" 
-                    className="w-full"
-                  >
-                    Retake Assessment
-                  </Button>
-                  <Button 
-                    onClick={() => window.print()} 
-                    variant="outline" 
-                    className="w-full"
-                  >
-                    <FileText className="mr-2 h-4 w-4" />
-                    Print Results
-                  </Button>
-                  <Button 
-                    onClick={() => navigate("/assessments")} 
-                    className="w-full bg-teal-600 hover:bg-teal-700"
-                  >
-                    View All Assessments
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* Framework Info */}
-              {analysisContent.frameworks.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Analysis Frameworks</CardTitle>
-                    <CardDescription>
-                      Psychological frameworks used in this analysis
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      {analysisContent.frameworks.map((framework, index) => (
-                        <Badge key={index} variant="outline" className="text-xs">
-                          {framework}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </ModernDashboardLayout>

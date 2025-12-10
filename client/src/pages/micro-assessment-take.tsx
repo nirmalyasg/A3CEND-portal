@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import ReactMarkdown from "react-markdown";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -26,6 +32,12 @@ import {
   Brain,
   Target,
   Clock,
+  BarChart3,
+  TrendingUp,
+  Lightbulb,
+  ChevronDown,
+  ChevronUp,
+  Eye,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -504,7 +516,9 @@ export default function MicroAssessmentTake() {
                   {existingAiOutput.insightsSummary && (
                     <div>
                       <h4 className="font-medium text-gray-700 mb-2">Summary</h4>
-                      <p className="text-gray-600">{existingAiOutput.insightsSummary}</p>
+                      <div className="prose prose-sm max-w-none text-gray-600">
+                        <ReactMarkdown>{existingAiOutput.insightsSummary}</ReactMarkdown>
+                      </div>
                     </div>
                   )}
                   
@@ -545,12 +559,12 @@ export default function MicroAssessmentTake() {
                   {existingAiOutput.analysisResult && 
                    !existingAiOutput.insightsSummary && 
                    (!existingAiOutput.strengths || !Array.isArray(existingAiOutput.strengths) || existingAiOutput.strengths.length === 0) && (
-                    <div className="prose prose-sm max-w-none">
-                      <div className="whitespace-pre-wrap text-gray-700">
+                    <div className="prose prose-sm max-w-none text-gray-700">
+                      <ReactMarkdown>
                         {typeof existingAiOutput.analysisResult === 'string' 
                           ? existingAiOutput.analysisResult.replace(/\\n/g, '\n').replace(/^"|"$/g, '')
                           : JSON.stringify(existingAiOutput.analysisResult, null, 2)}
-                      </div>
+                      </ReactMarkdown>
                     </div>
                   )}
                 </CardContent>
