@@ -28,6 +28,7 @@ import {
   Clock,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import ReactMarkdown from "react-markdown";
 
 // Types
 interface Dimension {
@@ -110,6 +111,10 @@ interface MicroAssessment {
     title: string;
     selectedFrameworks: number[];
     autoAnalyze: boolean;
+    evaluationModel?: {
+      scoringMode?: string;
+      frameworkId?: number;
+    };
   } | null;
   frameworks: {
     id: number;
@@ -425,8 +430,9 @@ export default function MicroAssessmentTake() {
               </CardHeader>
             </Card>
 
-            {/* Overall Score */}
-            {overallScore !== null && overallScore !== undefined && (
+            {/* Overall Score - Hide for style-preference assessments where percentage scoring doesn't apply */}
+            {overallScore !== null && overallScore !== undefined && overallScore > 0 && 
+             assessmentData.config?.evaluationModel?.scoringMode !== 'style_preference' && (
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -536,16 +542,16 @@ export default function MicroAssessmentTake() {
                     </div>
                   )}
                   
-                  {/* Fallback: Show raw analysis result if no structured data */}
+                  {/* Fallback: Show raw analysis result if no structured data - render as markdown */}
                   {existingAiOutput.analysisResult && 
                    !existingAiOutput.insightsSummary && 
                    (!existingAiOutput.strengths || !Array.isArray(existingAiOutput.strengths) || existingAiOutput.strengths.length === 0) && (
-                    <div className="prose prose-sm max-w-none">
-                      <div className="whitespace-pre-wrap text-gray-700">
+                    <div className="prose prose-sm max-w-none prose-headings:text-gray-800 prose-p:text-gray-600 prose-li:text-gray-600">
+                      <ReactMarkdown>
                         {typeof existingAiOutput.analysisResult === 'string' 
                           ? existingAiOutput.analysisResult.replace(/\\n/g, '\n').replace(/^"|"$/g, '')
                           : JSON.stringify(existingAiOutput.analysisResult, null, 2)}
-                      </div>
+                      </ReactMarkdown>
                     </div>
                   )}
                 </CardContent>

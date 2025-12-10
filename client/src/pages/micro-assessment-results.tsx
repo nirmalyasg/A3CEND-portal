@@ -25,6 +25,22 @@ import {
   BarChart3,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import ReactMarkdown from "react-markdown";
+import {
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
 
 // Types
 interface DimensionScore {
@@ -53,6 +69,10 @@ interface MicroAssessmentResults {
     title: string;
     selectedFrameworks: number[];
     autoAnalyze: boolean;
+    evaluationModel?: {
+      scoringMode?: string;
+      frameworkId?: number;
+    };
   };
   analysis: {
     id: number;
@@ -252,47 +272,102 @@ export default function MicroAssessmentResults() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <BarChart3 className="h-5 w-5 text-purple-600" />
-                  Dimension Scores
+                  {resultsData.config?.evaluationModel?.scoringMode === 'style_preference' 
+                    ? 'Collaboration Style Profile' 
+                    : 'Dimension Scores'}
                 </CardTitle>
                 <CardDescription>
-                  Your performance across key psychological dimensions
+                  {resultsData.config?.evaluationModel?.scoringMode === 'style_preference'
+                    ? 'Your collaboration tendencies across the 5 Dysfunctions framework'
+                    : 'Your performance across key psychological dimensions'}
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-teal-50 rounded-lg">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Overall Score</p>
-                      <p className="text-3xl font-bold text-purple-700" data-testid="text-overall-score">
-                        {(resultsData.dimensionResult.overallScore ?? 0).toFixed(1)}%
-                      </p>
-                    </div>
-                    <div className="w-24 h-24 relative" data-testid="chart-overall-progress">
-                      <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 100 100">
-                        <circle
-                          cx="50"
-                          cy="50"
-                          r="40"
-                          stroke="#e5e7eb"
-                          strokeWidth="8"
-                          fill="none"
-                        />
-                        <circle
-                          cx="50"
-                          cy="50"
-                          r="40"
-                          stroke="#7c3aed"
-                          strokeWidth="8"
-                          fill="none"
-                          strokeLinecap="round"
-                          strokeDasharray={`${(resultsData.dimensionResult.overallScore ?? 0) * 2.51} 251`}
-                        />
-                      </svg>
-                      <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold text-purple-700">
-                        {Math.round(resultsData.dimensionResult.overallScore ?? 0)}%
-                      </span>
+                {/* Only show Overall Score for non-style-preference assessments */}
+                {resultsData.config?.evaluationModel?.scoringMode !== 'style_preference' && 
+                 (resultsData.dimensionResult.overallScore ?? 0) > 0 && (
+                  <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-teal-50 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Overall Score</p>
+                        <p className="text-3xl font-bold text-purple-700" data-testid="text-overall-score">
+                          {(resultsData.dimensionResult.overallScore ?? 0).toFixed(1)}%
+                        </p>
+                      </div>
+                      <div className="w-24 h-24 relative" data-testid="chart-overall-progress">
+                        <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 100 100">
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            stroke="#e5e7eb"
+                            strokeWidth="8"
+                            fill="none"
+                          />
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            stroke="#7c3aed"
+                            strokeWidth="8"
+                            fill="none"
+                            strokeLinecap="round"
+                            strokeDasharray={`${(resultsData.dimensionResult.overallScore ?? 0) * 2.51} 251`}
+                          />
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold text-purple-700">
+                          {Math.round(resultsData.dimensionResult.overallScore ?? 0)}%
+                        </span>
+                      </div>
                     </div>
                   </div>
+                )}
+
+                {/* Radar Chart for Visual Representation */}
+                {resultsData.dimensionResult.dimensionScores.length >= 3 && (
+                  <div className="mb-6">
+                    <ResponsiveContainer width="100%" height={300}>
+                      <RadarChart 
+                        data={resultsData.dimensionResult.dimensionScores.map(d => ({
+                          dimension: d.dimensionName.replace(' Style', '').substring(0, 12),
+                          score: d.normalizedScore,
+                          fullScore: 100,
+                        }))}
+                      >
+                        <PolarGrid />
+                        <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 11 }} />
+                        <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 10 }} />
+                        <Radar
+                          name="Your Profile"
+                          dataKey="score"
+                          stroke="#0d9488"
+                          fill="#0d9488"
+                          fillOpacity={0.5}
+                        />
+                        <Tooltip />
+                        <Legend />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+
+                {/* Bar Chart for Dimension Comparison */}
+                <div className="mb-6">
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart 
+                      data={resultsData.dimensionResult.dimensionScores.map(d => ({
+                        name: d.dimensionName.replace(' Style', '').substring(0, 15),
+                        score: d.normalizedScore,
+                      }))}
+                      layout="vertical"
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis type="number" domain={[0, 100]} />
+                      <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 11 }} />
+                      <Tooltip formatter={(value: number) => `${value.toFixed(1)}%`} />
+                      <Bar dataKey="score" fill="#0d9488" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -434,7 +509,7 @@ export default function MicroAssessmentResults() {
                 </Card>
               )}
 
-              {/* Raw Analysis (fallback) */}
+              {/* Raw Analysis (fallback) - render as markdown */}
               {!analysisContent.summary && analysisContent.strengths.length === 0 && (
                 <Card>
                   <CardHeader>
@@ -444,10 +519,10 @@ export default function MicroAssessmentResults() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="prose prose-sm max-w-none">
-                      <pre className="whitespace-pre-wrap text-gray-700 font-sans">
-                        {getAnalysisText()}
-                      </pre>
+                    <div className="prose prose-sm max-w-none prose-headings:text-gray-800 prose-p:text-gray-600 prose-li:text-gray-600 prose-strong:text-gray-800">
+                      <ReactMarkdown>
+                        {getAnalysisText().replace(/\\n/g, '\n').replace(/^"|"$/g, '')}
+                      </ReactMarkdown>
                     </div>
                   </CardContent>
                 </Card>
