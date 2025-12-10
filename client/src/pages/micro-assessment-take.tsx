@@ -429,8 +429,9 @@ export default function MicroAssessmentTake() {
               </CardHeader>
             </Card>
 
-            {/* Overall Score */}
-            {overallScore !== null && overallScore !== undefined && (
+            {/* Overall Score - Hide for style-preference assessments where percentage scoring doesn't apply */}
+            {overallScore !== null && overallScore !== undefined && overallScore > 0 && 
+             assessmentData.config?.evaluationModel?.scoringMode !== 'style_preference' && (
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
