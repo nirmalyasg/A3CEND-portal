@@ -43,6 +43,7 @@ import {
   Medal,
   Library,
   ExternalLink,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   Avatar,
@@ -682,22 +683,10 @@ const getEnhancedNavigationConfig = (user: any) => {
       description: "Evaluate your skills",
       items: [
         {
-          to: "/360-assessments",
-          label: "360 Degree",
-          icon: Users2,
-          description: "360 degree feedback assessments",
-        },
-        {
-          to: "/external-assessments",
-          label: "External Assessments",
-          icon: ExternalLink,
-          description: "16Personalities, Big5 and more",
-        },
-        {
-          to: "/micro-assessments",
-          label: "SkillPulse",
-          icon: Medal,
-          description: "Quick skill pulse checks",
+          to: "/assessments",
+          label: "Assessments",
+          icon: ClipboardCheck,
+          description: "All your assessments",
         },
         {
           to: "/assessment-analysis",

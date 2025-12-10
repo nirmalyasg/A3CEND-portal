@@ -73,6 +73,7 @@ import CustomizeLearningPath from "@/pages/learning-paths/CustomizeLearningPath"
 import LearningPathComponentDetails from "@/pages/LearningPathComponentDetails";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
+import LearnerAssessmentsPage from "@/pages/learner-assessments-page";
 import MicroAssessmentsPage from "@/pages/micro-assessments-page";
 import ThreeSixtyAssessmentsPage from "@/pages/360-assessments-page";
 import ExternalAssessmentsPage from "@/pages/external-assessments-page";
@@ -377,12 +378,20 @@ function AppRoutes() {
         path="/assessments"
         element={
           <ProtectedRoute>
-            <AssessmentsPage />
+            <LearnerAssessmentsPage />
           </ProtectedRoute>
         }
       />
       <Route
         path="/my-assessments"
+        element={
+          <ProtectedRoute>
+            <LearnerAssessmentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin-assessments"
         element={
           <ProtectedRoute>
             <AssessmentsPage />
