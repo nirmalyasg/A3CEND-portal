@@ -1,0 +1,79 @@
+Scenario 1 — Withholding Information
+A cross-functional partner asks for data that impacts their deliverable. You have the information but worry it may make your team look slow.
+A. Delay sharing the data until you “clean it up.” → Low Trust
+B. Share full data transparently, including risks. → High Trust
+C. Ask your manager whether to share it. → Low Accountability
+D. Share only partial data to protect your team. → Inattention to Results
+E. Ask the partner why they need it instead of sharing. → Fear of Conflict
+________________________________________
+Scenario 2 — Meeting Avoidance
+Two teams disagree on approach, and meetings keep ending without decisions.
+A. Avoid raising concerns to keep discussions smooth. → Fear of Conflict
+B. Facilitate an open discussion about disagreements. → Healthy Conflict
+C. Ask for leadership to decide for the group. → Low Commitment
+D. Agree publicly but follow your own plan anyway. → Inattention to Results
+E. Hold a separate 1:1 to influence privately. → Low Trust
+________________________________________
+Scenario 3 — Post-Meeting Misalignment
+A cross-functional meeting ends with an aligned plan, but afterward, a partner says they "don’t really agree" and will follow their team’s priorities.
+A. Ignore it; people will do what they want. → Low Accountability
+B. Bring the issue back to the group to reaffirm commitment. → High Commitment
+C. Encourage them to escalate to leadership. → Low Commitment
+D. Create a workaround to protect your team only. → Inattention to Results
+E. Avoid addressing the misalignment to prevent conflict. → Fear of Conflict
+________________________________________
+Scenario 4 — Finger-Pointing
+A key project deliverable is delayed. Teams begin blaming each other.
+A. Defend your team and highlight others' mistakes. → Low Trust
+B. Facilitate a root-cause review without blame. → High Accountability
+C. Allow leaders to handle the conflict. → Fear of Conflict
+D. Shift focus to your team's priorities only. → Inattention to Results
+E. Avoid acknowledging your team’s contribution to the delay. → Avoidance of Accountability
+________________________________________
+Scenario 5 — Not Speaking Up
+In a cross-functional meeting, you notice a flaw in another team’s plan, but no one raises it.
+A. Stay silent; not your role to challenge others. → Fear of Conflict
+B. Point out the flaw respectfully and explain risks. → Healthy Conflict
+C. Tell them afterward privately. → Low Trust
+D. Let them proceed; their mistake isn’t your problem. → Inattention to Results
+E. Wait for a manager to bring it up. → Low Accountability
+________________________________________
+Scenario 6 — Competing Priorities
+Two teams need the same resource. Both feel their work is the priority.
+A. Fight strongly for your team’s needs. → Inattention to Results
+B. Work together to clarify shared goals and trade-offs. → Shared Results
+C. Ask leadership to choose sides. → Low Commitment
+D. Agree outwardly but continue pushing your agenda privately. → Low Trust
+E. Avoid discussing the conflict head-on. → Fear of Conflict
+________________________________________
+Scenario 7 — Silent Disagreement
+The team agrees to a direction, but you notice an important partner looks unconvinced.
+A. Let it go; they’ll adapt later. → Low Commitment
+B. Invite them to share concerns before closing the decision. → High Commitment
+C. Assume their leader will handle alignment. → Low Accountability
+D. Push forward; time is short. → Inattention to Results
+E. Follow up privately to avoid public tension. → Fear of Conflict
+________________________________________
+Scenario 8 — Protecting Department Interests
+Your department head wants you to prioritize a departmental goal over a cross-team program goal.
+A. Do what benefits your department only. → Inattention to Results
+B. Share concerns and negotiate alignment across goals. → Shared Results
+C. Push back lightly but follow the departmental request anyway. → Low Trust
+D. Keep silent to avoid conflict. → Fear of Conflict
+E. Escalate immediately. → Low Commitment
+________________________________________
+Scenario 9 — Team Member Not Delivering
+A cross-functional partner repeatedly misses deliverables, impacting outcomes.
+A. Avoid bringing it up to preserve the relationship. → Fear of Conflict
+B. Raise the issue directly and collaboratively. → High Accountability
+C. Do the work yourself to avoid delays. → Low Accountability
+D. Complain to leadership privately. → Low Trust
+E. Adjust your team’s work to avoid depending on them. → Inattention to Results
+________________________________________
+Scenario 10 — Siloing
+You notice teams hoarding information until leadership meetings rather than sharing earlier.
+A. Do the same to protect your team’s position. → Inattention to Results
+B. Promote transparent, early sharing of information. → High Trust
+C. Accept this as “how things work.” → Low Commitment
+D. Raise concerns only with your manager. → Low Accountability
+E. Encourage offline cliques instead. → Low Trust
