@@ -75,7 +75,7 @@ function AssessmentRow({
       return (
         <Button
           size="sm"
-          className="bg-[#F97316] hover:bg-[#EA580C] text-white rounded-full px-4"
+          className="bg-[#04aac4] hover:bg-[#039db5] text-white rounded-full px-4"
           onClick={(e) => {
             e.stopPropagation();
             if (isExternal && externalLink) {
@@ -95,7 +95,7 @@ function AssessmentRow({
       return (
         <Button
           size="sm"
-          className="bg-[#F97316] hover:bg-[#EA580C] text-white rounded-full px-4"
+          className="bg-[#fa6793] hover:bg-[#e9587f] text-white rounded-full px-4"
           onClick={(e) => {
             e.stopPropagation();
             if (isExternal && externalLink) {
@@ -114,7 +114,7 @@ function AssessmentRow({
     return (
       <Button
         size="sm"
-        className="bg-[#F97316] hover:bg-[#EA580C] text-white rounded-full px-4"
+        className="bg-[#04aac4] hover:bg-[#039db5] text-white rounded-full px-4"
         onClick={(e) => {
           e.stopPropagation();
           if (isExternal && externalLink) {

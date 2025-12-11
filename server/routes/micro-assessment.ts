@@ -1272,6 +1272,12 @@ router.post("/responses", requireAuth, async (req, res) => {
             .where(eq(microAssessmentResults.id, savedResult.id));
         }
 
+        // Update assignment status to completed
+        await db
+          .update(assessmentAssignments)
+          .set({ status: "completed", completedAt: new Date() })
+          .where(eq(assessmentAssignments.id, assignment.id));
+
         res.json({
           success: true,
           data: {
@@ -1288,6 +1294,12 @@ router.post("/responses", requireAuth, async (req, res) => {
       } catch (analysisError) {
         console.error("Error generating AI analysis:", analysisError);
         
+        // Update assignment status to completed even if AI failed
+        await db
+          .update(assessmentAssignments)
+          .set({ status: "completed", completedAt: new Date() })
+          .where(eq(assessmentAssignments.id, assignment.id));
+        
         // Still return dimension scores even if AI analysis fails
         res.json({
           success: true,
@@ -1303,7 +1315,24 @@ router.post("/responses", requireAuth, async (req, res) => {
         });
       }
     } else {
-      // No auto-analysis, return dimension scores only
+      // No auto-analysis - still update assignment status to completed
+      const [assignment] = await db
+        .select()
+        .from(assessmentAssignments)
+        .where(and(
+          eq(assessmentAssignments.assessmentId, validatedData.assessmentId),
+          eq(assessmentAssignments.assignedToUserId, userId)
+        ))
+        .orderBy(desc(assessmentAssignments.createdAt))
+        .limit(1);
+
+      if (assignment) {
+        await db
+          .update(assessmentAssignments)
+          .set({ status: "completed", completedAt: new Date() })
+          .where(eq(assessmentAssignments.id, assignment.id));
+      }
+      
       res.json({
         success: true,
         data: {
