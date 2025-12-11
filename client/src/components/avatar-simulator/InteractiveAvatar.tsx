@@ -19,7 +19,25 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useAvatarById } from "@/hooks/use-avatars";
 import { Separator } from "@/components/ui/separator";
-import { Loader2 } from "lucide-react";
+import { Loader2, Globe } from "lucide-react";
+
+const languageNames: Record<string, string> = {
+  en: "English",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  it: "Italian",
+  pt: "Portuguese",
+  zh: "Mandarin",
+  ja: "Japanese",
+  ko: "Korean",
+  hi: "Hindi",
+  ar: "Arabic",
+  ru: "Russian",
+  nl: "Dutch",
+  pl: "Polish",
+  tr: "Turkish",
+};
 import { Label } from "@/components/ui/label";
 import { useEffect, useRef, useState } from "react";
 import { useMemoizedFn } from "ahooks";
@@ -3202,13 +3220,19 @@ Please be conversational, helpful, and stay in character based on the provided c
           <Card className="h-full w-full bg-white">
             <CardContent className="p-4">
               <div className="flex justify-between mb-4 items-center">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-xl text-black">
                     Live Transcript
                   </span>
                   <Badge className="bg-blue-500 text-white">
                     {transcript.length} lines
                   </Badge>
+                  {language && language !== "en" && (
+                    <div className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full text-xs font-medium" data-testid="transcript-language-indicator">
+                      <Globe className="w-3 h-3" />
+                      <span>{languageNames[language] || language.toUpperCase()}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               {transcript?.length ? (

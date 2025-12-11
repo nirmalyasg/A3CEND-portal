@@ -5,6 +5,25 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import InteractiveAvatar from '@/components/avatar-simulator/InteractiveAvatar';
 import ModernDashboardLayout from '@/components/layout/modern-dashboard-layout';
 import { useAuth } from "@/hooks/use-auth";
+import { Globe } from "lucide-react";
+
+const languageNames: Record<string, string> = {
+  en: "English",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  it: "Italian",
+  pt: "Portuguese",
+  zh: "Mandarin",
+  ja: "Japanese",
+  ko: "Korean",
+  hi: "Hindi",
+  ar: "Arabic",
+  ru: "Russian",
+  nl: "Dutch",
+  pl: "Polish",
+  tr: "Turkish",
+};
 
 export default function SessionPage() {
   const { user } = useAuth();
@@ -20,6 +39,7 @@ export default function SessionPage() {
 
   const scenarioId = searchParams.get('scenarioId');
   const avatarId = searchParams.get('avatarId');
+  const languageParam = searchParams.get('language') || 'en';
 
   useEffect(() => {
     if (user&&!user.isAIAvatarEnabled) {
@@ -157,9 +177,17 @@ export default function SessionPage() {
             >
               ← End Practice Session
             </Link>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {scenario?.name || 'Practice Session'}
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-gray-900">
+                {scenario?.name || 'Practice Session'}
+              </h1>
+              {languageParam && languageParam !== "en" && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium" data-testid="language-indicator">
+                  <Globe className="w-4 h-4" />
+                  <span>{languageNames[languageParam] || languageParam.toUpperCase()}</span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Error Display */}
