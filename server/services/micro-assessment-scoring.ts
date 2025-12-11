@@ -341,21 +341,57 @@ export async function calculateMicroAssessmentScores(
       });
     }
   }
+  
+  // For dimension_mapping mode, ensure ALL framework dimensions are included
+  // (even those with 0 selections) for complete reporting
+  if (scoringMode === 'dimension_mapping') {
+    for (const dimension of dimensions) {
+      const dimId = Number(dimension.id);
+      if (!dimensionAggregates.has(dimId)) {
+        dimensionAggregates.set(dimId, {
+          totalWeightedScore: 0,
+          totalWeight: 0,
+          count: 0,
+          name: dimension.name,
+          minScore: 0,
+          maxScore: responses.length,
+        });
+      }
+    }
+  }
 
   const dimensionScores: DimensionScore[] = [];
   
+  // For dimension_mapping with per-option dimensionIds (like Conflict Mode/Lencioni), 
+  // normalize against total responses since we're counting selections per dimension
+  const totalResponses = responses.length;
+  
   for (const [dimensionId, agg] of dimensionAggregates) {
     // For likert_sum_with_reverse: use sum of scores (totalWeightedScore), not average
+    // For dimension_mapping: use COUNT of selections (agg.count), normalize against total questions
     // For other modes: use weighted average
     let rawScore: number;
+    let effectiveMin: number;
+    let effectiveMax: number;
+    
     if (scoringMode === 'likert_sum_with_reverse') {
       // Sum mode: rawScore = totalWeightedScore (sum of item scores per dimension)
       rawScore = agg.totalWeightedScore;
+      effectiveMin = agg.minScore;
+      effectiveMax = agg.maxScore;
+    } else if (scoringMode === 'dimension_mapping') {
+      // Count mode: rawScore = count of times this dimension was selected
+      // Normalize against total number of questions/responses
+      rawScore = agg.count;
+      effectiveMin = 0;
+      effectiveMax = totalResponses;
     } else {
       rawScore = agg.totalWeight > 0 ? agg.totalWeightedScore / agg.totalWeight : 0;
+      effectiveMin = agg.minScore;
+      effectiveMax = agg.maxScore;
     }
-    const range = agg.maxScore - agg.minScore;
-    const normalizedScore = range > 0 ? ((rawScore - agg.minScore) / range) * 100 : 0;
+    const range = effectiveMax - effectiveMin;
+    const normalizedScore = range > 0 ? ((rawScore - effectiveMin) / range) * 100 : 0;
     
     // Interpretation bands depend on the scoring mode:
     // - dimension_mapping (Lencioni): 0-30% Low, 30-70% Moderate, 70-100% High (0-10 scale: 0-3, 4-6, 7-10)
