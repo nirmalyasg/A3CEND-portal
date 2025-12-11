@@ -1370,6 +1370,97 @@ export async function analyzeCourseContentRelevance(
 }
 
 /**
+ * Creates a stateful formatter for AI analysis text that maintains indices across multiple calls.
+ * This ensures different dimension names are used for different items in arrays.
+ */
+export function createMicroAssessmentFormatter(
+  dimensionScores: Array<{
+    dimensionName: string;
+    normalizedScore: number;
+    interpretation: 'low' | 'medium' | 'high';
+  }>,
+  userName: string
+) {
+  const actualUserName = userName || 'the participant';
+  
+  // Sort dimensions by score for proper assignment (normalize interpretation to lowercase)
+  const highScoreDimensions = dimensionScores
+    .filter(d => (d.interpretation?.toLowerCase?.() === 'high') || d.normalizedScore >= 70)
+    .sort((a, b) => b.normalizedScore - a.normalizedScore);
+  
+  const lowScoreDimensions = dimensionScores
+    .filter(d => (d.interpretation?.toLowerCase?.() === 'low') || d.normalizedScore < 50)
+    .sort((a, b) => a.normalizedScore - b.normalizedScore);
+  
+  const allDimensions = dimensionScores.map(d => d.dimensionName);
+  
+  // Track indices for cycling through dimensions - shared across all format calls
+  let strengthIdx = 0;
+  let developmentIdx = 0;
+  let generalIdx = 0;
+  
+  return function format(text: string, context?: 'strength' | 'development' | 'general'): string {
+    if (!text) return text;
+    
+    let result = text;
+    
+    // Replace username placeholders
+    result = result.replace(/\{\{userName\}\}/gi, actualUserName);
+    result = result.replace(/\{userName\}/gi, actualUserName);
+    result = result.replace(/\{\{username\}\}/gi, actualUserName);
+    result = result.replace(/\{username\}/gi, actualUserName);
+    result = result.replace(/\[userName\]/gi, actualUserName);
+    result = result.replace(/\[username\]/gi, actualUserName);
+    result = result.replace(/\[user name\]/gi, actualUserName);
+    
+    // Determine context from text if not provided
+    const isStrengthContext = context === 'strength' || /strength|high|strong|excels|positive/i.test(text);
+    const isDevelopmentContext = context === 'development' || /development|growth|improvement|challenge|weakness|low|below/i.test(text);
+    
+    // Replace [Trait Name] placeholders
+    result = result.replace(/\[Trait Name\]\*?\*?:?/gi, () => {
+      let dimensionName = 'This dimension';
+      
+      if (isStrengthContext && highScoreDimensions.length > 0) {
+        dimensionName = highScoreDimensions[strengthIdx % highScoreDimensions.length]?.dimensionName || 'This dimension';
+        strengthIdx++;
+      } else if (isDevelopmentContext && lowScoreDimensions.length > 0) {
+        dimensionName = lowScoreDimensions[developmentIdx % lowScoreDimensions.length]?.dimensionName || 'This dimension';
+        developmentIdx++;
+      } else if (allDimensions.length > 0) {
+        dimensionName = allDimensions[generalIdx % allDimensions.length] || 'This dimension';
+        generalIdx++;
+      }
+      
+      return dimensionName + ':';
+    });
+    
+    // Replace [trait-specific behavior] placeholders
+    result = result.replace(/\[trait-specific behavior\]/gi, 'performance in this area');
+    result = result.replace(/\[trait specific behavior\]/gi, 'performance in this area');
+    
+    return result;
+  };
+}
+
+/**
+ * Post-process AI analysis to replace placeholders with actual dimension names
+ * This ensures all placeholders are replaced with real data from dimension scores
+ */
+export function formatMicroAssessmentAnalysis(
+  analysisText: string, 
+  dimensionScores: Array<{
+    dimensionName: string;
+    normalizedScore: number;
+    interpretation: 'low' | 'medium' | 'high';
+  }>,
+  userName: string
+): string {
+  const formatter = createMicroAssessmentFormatter(dimensionScores, userName);
+  return formatter(analysisText);
+}
+
+/**
  * Generate OpenAI analysis for micro assessments using custom prompt templates
  */
 export async function generateOpenAIAnalysis(promptTemplate: string, analysisData: any): Promise<any> {

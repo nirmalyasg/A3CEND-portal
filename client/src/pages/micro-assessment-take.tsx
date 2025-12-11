@@ -443,6 +443,7 @@ export default function MicroAssessmentTake() {
     const dimensionScores = existingResult?.dimensionScores || [];
     const overallScore = existingResult?.overallScore;
 
+    // Simple placeholder fallback for legacy data (new assessments are pre-formatted server-side)
     const replacePlaceholders = (text: string): string => {
       if (!text) return text;
       
@@ -450,43 +451,14 @@ export default function MicroAssessmentTake() {
       
       let result = text;
       
+      // Replace username placeholders
       result = result.replace(/\{\{userName\}\}/gi, userName);
       result = result.replace(/\{userName\}/gi, userName);
       result = result.replace(/\{\{username\}\}/gi, userName);
       result = result.replace(/\{username\}/gi, userName);
       
-      const highScores = dimensionScores.filter(d => d.interpretation === 'high' || d.normalizedScore >= 70);
-      const lowScores = dimensionScores.filter(d => d.interpretation === 'low' || d.normalizedScore < 50);
-      const allDimensions = dimensionScores.map(d => d.dimensionName);
-      
-      let strengthIndex = 0;
-      let developmentIndex = 0;
-      let generalIndex = 0;
-      
-      const lines = result.split('\n');
-      const processedLines = lines.map(line => {
-        const isStrengthLine = /strength|high|strong|excels|positive/i.test(line);
-        const isDevelopmentLine = /development|growth|improvement|challenge|weakness|low|below/i.test(line);
-        
-        return line.replace(/\[Trait Name\]\*?\*?:?/gi, () => {
-          let dimensionName = 'This dimension';
-          
-          if (isStrengthLine && highScores.length > 0) {
-            dimensionName = highScores[strengthIndex % highScores.length]?.dimensionName || 'This dimension';
-            strengthIndex++;
-          } else if (isDevelopmentLine && lowScores.length > 0) {
-            dimensionName = lowScores[developmentIndex % lowScores.length]?.dimensionName || 'This dimension';
-            developmentIndex++;
-          } else if (allDimensions.length > 0) {
-            dimensionName = allDimensions[generalIndex % allDimensions.length] || 'This dimension';
-            generalIndex++;
-          }
-          
-          return dimensionName + ':';
-        });
-      });
-      
-      result = processedLines.join('\n');
+      // Replace trait placeholders with generic fallback (legacy data only)
+      result = result.replace(/\[Trait Name\]\*?\*?:?/gi, 'This trait:');
       result = result.replace(/\[trait-specific behavior\]/gi, 'performance in this area');
       
       return result;

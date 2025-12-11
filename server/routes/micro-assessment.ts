@@ -15,7 +15,7 @@ import {
 import { eq, desc, and, inArray } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 import { z } from "zod";
-import { generateOpenAIAnalysis } from "../utils/openai";
+import { generateOpenAIAnalysis, createMicroAssessmentFormatter } from "../utils/openai";
 import {
   calculateMicroAssessmentScores,
   saveMicroAssessmentResult,
@@ -1153,10 +1153,79 @@ router.post("/responses", requireAuth, async (req, res) => {
         };
 
         // Generate AI analysis
-        const analysisResult = await generateOpenAIAnalysis(
+        const rawAnalysisResult = await generateOpenAIAnalysis(
           config.analysisPromptTemplate,
           analysisData
         );
+
+        // Post-process the analysis to replace any remaining placeholders with actual dimension names
+        // Use stateful formatter to ensure different dimensions are used for different items
+        const dimensionScoresForFormatting = scoringResult?.dimensionScores || [];
+        const formatter = createMicroAssessmentFormatter(dimensionScoresForFormatting, userName);
+        let analysisResult: any = rawAnalysisResult;
+        
+        if (typeof rawAnalysisResult === 'string') {
+          // Format string-based analysis
+          analysisResult = formatter(rawAnalysisResult);
+        } else if (typeof rawAnalysisResult === 'object' && rawAnalysisResult) {
+          // Format each text field in object-based analysis with context hints
+          analysisResult = { ...rawAnalysisResult };
+          
+          if (analysisResult.summary) {
+            analysisResult.summary = formatter(String(analysisResult.summary), 'general');
+          }
+          
+          if (Array.isArray(analysisResult.strengths)) {
+            // Use 'strength' context to ensure high-scoring dimensions are used
+            analysisResult.strengths = analysisResult.strengths.map((item: any) => {
+              if (typeof item === 'string') {
+                return formatter(item, 'strength');
+              } else if (typeof item === 'object' && item !== null) {
+                // Handle object format: format text fields, preserve structure
+                const formatted = { ...item };
+                if (formatted.text) formatted.text = formatter(String(formatted.text), 'strength');
+                if (formatted.description) formatted.description = formatter(String(formatted.description), 'strength');
+                if (formatted.title) formatted.title = formatter(String(formatted.title), 'strength');
+                return formatted;
+              }
+              return item;
+            });
+          }
+          
+          if (Array.isArray(analysisResult.growthAreas)) {
+            // Use 'development' context to ensure low-scoring dimensions are used
+            analysisResult.growthAreas = analysisResult.growthAreas.map((item: any) => {
+              if (typeof item === 'string') {
+                return formatter(item, 'development');
+              } else if (typeof item === 'object' && item !== null) {
+                const formatted = { ...item };
+                if (formatted.text) formatted.text = formatter(String(formatted.text), 'development');
+                if (formatted.description) formatted.description = formatter(String(formatted.description), 'development');
+                if (formatted.title) formatted.title = formatter(String(formatted.title), 'development');
+                return formatted;
+              }
+              return item;
+            });
+          }
+          
+          if (Array.isArray(analysisResult.recommendations)) {
+            analysisResult.recommendations = analysisResult.recommendations.map((item: any) => {
+              if (typeof item === 'string') {
+                return formatter(item, 'general');
+              } else if (typeof item === 'object' && item !== null) {
+                const formatted = { ...item };
+                if (formatted.text) formatted.text = formatter(String(formatted.text), 'general');
+                if (formatted.description) formatted.description = formatter(String(formatted.description), 'general');
+                return formatted;
+              }
+              return item;
+            });
+          }
+          
+          if (analysisResult.overallProfile) {
+            analysisResult.overallProfile = formatter(String(analysisResult.overallProfile), 'general');
+          }
+        }
 
         // Store AI output with correct column names matching schema
         const [aiOutput] = await db
