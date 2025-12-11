@@ -988,12 +988,12 @@ router.post("/responses", requireAuth, async (req, res) => {
     const userId = (req as any).user.id;
     
     const responseSchema = z.object({
-      assessmentId: z.number(),
+      assessmentId: z.coerce.number(),
       responses: z.array(z.object({
-        questionId: z.number(),
-        questionIndex: z.number().optional(),
+        questionId: z.coerce.number(),
+        questionIndex: z.coerce.number().optional(),
         response: z.string(),
-        rating: z.number().optional(),
+        rating: z.coerce.number().optional(),
       })),
     });
 
