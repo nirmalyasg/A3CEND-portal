@@ -366,10 +366,25 @@ export async function calculateMicroAssessmentScores(
   // normalize against total responses since we're counting selections per dimension
   const totalResponses = responses.length;
   
+  // Detect if this is a "weighted" dimension_mapping (options have varying score values)
+  // vs "uniform" dimension_mapping (all options have score=1)
+  // We detect this by checking if any dimension has totalWeightedScore != count
+  let isWeightedDimensionMapping = false;
+  if (scoringMode === 'dimension_mapping') {
+    for (const [, agg] of dimensionAggregates) {
+      if (agg.count > 0 && Math.abs(agg.totalWeightedScore - agg.count) > 0.01) {
+        isWeightedDimensionMapping = true;
+        break;
+      }
+    }
+  }
+  
   for (const [dimensionId, agg] of dimensionAggregates) {
-    // For likert_sum_with_reverse: use sum of scores (totalWeightedScore), not average
-    // For dimension_mapping: use COUNT of selections (agg.count), normalize against total questions
-    // For other modes: use weighted average
+    // Scoring modes:
+    // 1. likert_sum_with_reverse: Sum scores per dimension (Change-Readiness)
+    // 2. dimension_mapping (uniform): Count selections per dimension (Conflict Mode - all score=1)
+    // 3. dimension_mapping (weighted): Average scores per dimension (Cross-Functional - varying scores)
+    // 4. traditional: Weighted average of likert scores per dimension (Five Dysfunctions)
     let rawScore: number;
     let effectiveMin: number;
     let effectiveMax: number;
@@ -379,13 +394,21 @@ export async function calculateMicroAssessmentScores(
       rawScore = agg.totalWeightedScore;
       effectiveMin = agg.minScore;
       effectiveMax = agg.maxScore;
+    } else if (scoringMode === 'dimension_mapping' && isWeightedDimensionMapping) {
+      // Weighted dimension mapping: Average the score values per dimension
+      // e.g., Cross-Functional with options having values 2-9
+      rawScore = agg.count > 0 ? agg.totalWeightedScore / agg.count : 0;
+      // Use the min/max from options (typically 1-10 or similar)
+      effectiveMin = agg.minScore;
+      effectiveMax = agg.maxScore;
     } else if (scoringMode === 'dimension_mapping') {
-      // Count mode: rawScore = count of times this dimension was selected
-      // Normalize against total number of questions/responses
+      // Uniform dimension mapping: Count selections per dimension
+      // e.g., Conflict Mode where all options have score=1
       rawScore = agg.count;
       effectiveMin = 0;
       effectiveMax = totalResponses;
     } else {
+      // Traditional: weighted average (likert scales)
       rawScore = agg.totalWeight > 0 ? agg.totalWeightedScore / agg.totalWeight : 0;
       effectiveMin = agg.minScore;
       effectiveMax = agg.maxScore;
