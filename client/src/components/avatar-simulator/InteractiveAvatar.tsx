@@ -97,9 +97,6 @@ export default function InteractiveAvatar({
   const router = useRouter();
   const [knowledgeId, setKnowledgeId] = useState<string>(initialKnowledgeId);
   const [avatarId, setAvatarId] = useState<string>(initialAvatarId);
-  // Read language from URL params, default to 'en'
-  const languageParam = searchParams.get("language") || "en";
-  const [language, setLanguage] = useState<string>(languageParam);
   const [data, setData] = useState<StartAvatarResponse>();
   const [text, setText] = useState<string>("");
   const mediaStream = useRef<HTMLVideoElement>(null);
@@ -117,6 +114,9 @@ export default function InteractiveAvatar({
   const { user } = useAuth();
   const avatarSession = useAvatarSession();
   const [searchParams] = useSearchParams();
+  // Read language from URL params, default to 'en'
+  const languageParam = searchParams.get("language") || "en";
+  const [language, setLanguage] = useState<string>(languageParam);
   // Transcript state
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
   const transcriptRef = useRef<TranscriptLine[]>([]);
