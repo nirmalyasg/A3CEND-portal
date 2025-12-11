@@ -443,6 +443,55 @@ export default function MicroAssessmentTake() {
     const dimensionScores = existingResult?.dimensionScores || [];
     const overallScore = existingResult?.overallScore;
 
+    const replacePlaceholders = (text: string): string => {
+      if (!text) return text;
+      
+      const userName = user?.firstName || user?.fullName || user?.email?.split('@')[0] || 'the user';
+      
+      let result = text;
+      
+      result = result.replace(/\{\{userName\}\}/gi, userName);
+      result = result.replace(/\{userName\}/gi, userName);
+      result = result.replace(/\{\{username\}\}/gi, userName);
+      result = result.replace(/\{username\}/gi, userName);
+      
+      const highScores = dimensionScores.filter(d => d.interpretation === 'high' || d.normalizedScore >= 70);
+      const lowScores = dimensionScores.filter(d => d.interpretation === 'low' || d.normalizedScore < 50);
+      const allDimensions = dimensionScores.map(d => d.dimensionName);
+      
+      let strengthIndex = 0;
+      let developmentIndex = 0;
+      let generalIndex = 0;
+      
+      const lines = result.split('\n');
+      const processedLines = lines.map(line => {
+        const isStrengthLine = /strength|high|strong|excels|positive/i.test(line);
+        const isDevelopmentLine = /development|growth|improvement|challenge|weakness|low|below/i.test(line);
+        
+        return line.replace(/\[Trait Name\]\*?\*?:?/gi, () => {
+          let dimensionName = 'This dimension';
+          
+          if (isStrengthLine && highScores.length > 0) {
+            dimensionName = highScores[strengthIndex % highScores.length]?.dimensionName || 'This dimension';
+            strengthIndex++;
+          } else if (isDevelopmentLine && lowScores.length > 0) {
+            dimensionName = lowScores[developmentIndex % lowScores.length]?.dimensionName || 'This dimension';
+            developmentIndex++;
+          } else if (allDimensions.length > 0) {
+            dimensionName = allDimensions[generalIndex % allDimensions.length] || 'This dimension';
+            generalIndex++;
+          }
+          
+          return dimensionName + ':';
+        });
+      });
+      
+      result = processedLines.join('\n');
+      result = result.replace(/\[trait-specific behavior\]/gi, 'performance in this area');
+      
+      return result;
+    };
+
     return (
       <ModernDashboardLayout>
         <div className="p-8">
@@ -583,7 +632,7 @@ export default function MicroAssessmentTake() {
                     <div>
                       <h4 className="font-medium text-gray-700 mb-2">Summary</h4>
                       <div className="prose prose-sm max-w-none text-gray-600">
-                        <ReactMarkdown>{existingAiOutput.insightsSummary}</ReactMarkdown>
+                        <ReactMarkdown>{replacePlaceholders(existingAiOutput.insightsSummary)}</ReactMarkdown>
                       </div>
                     </div>
                   )}
@@ -593,7 +642,7 @@ export default function MicroAssessmentTake() {
                       <h4 className="font-medium text-green-700 mb-2">Strengths</h4>
                       <ul className="list-disc list-inside space-y-1">
                         {existingAiOutput.strengths.map((s: string, i: number) => (
-                          <li key={i} className="text-gray-600">{s}</li>
+                          <li key={i} className="text-gray-600">{replacePlaceholders(s)}</li>
                         ))}
                       </ul>
                     </div>
@@ -604,7 +653,7 @@ export default function MicroAssessmentTake() {
                       <h4 className="font-medium text-orange-700 mb-2">Growth Areas</h4>
                       <ul className="list-disc list-inside space-y-1">
                         {existingAiOutput.growthAreas.map((g: string, i: number) => (
-                          <li key={i} className="text-gray-600">{g}</li>
+                          <li key={i} className="text-gray-600">{replacePlaceholders(g)}</li>
                         ))}
                       </ul>
                     </div>
@@ -615,7 +664,7 @@ export default function MicroAssessmentTake() {
                       <h4 className="font-medium text-blue-700 mb-2">Recommendations</h4>
                       <ul className="list-disc list-inside space-y-1">
                         {existingAiOutput.recommendations.map((r: string, i: number) => (
-                          <li key={i} className="text-gray-600">{r}</li>
+                          <li key={i} className="text-gray-600">{replacePlaceholders(r)}</li>
                         ))}
                       </ul>
                     </div>
@@ -627,9 +676,9 @@ export default function MicroAssessmentTake() {
                    (!existingAiOutput.strengths || !Array.isArray(existingAiOutput.strengths) || existingAiOutput.strengths.length === 0) && (
                     <div className="prose prose-sm max-w-none text-gray-700">
                       <ReactMarkdown>
-                        {typeof existingAiOutput.analysisResult === 'string' 
+                        {replacePlaceholders(typeof existingAiOutput.analysisResult === 'string' 
                           ? existingAiOutput.analysisResult.replace(/\\n/g, '\n').replace(/^"|"$/g, '')
-                          : JSON.stringify(existingAiOutput.analysisResult, null, 2)}
+                          : JSON.stringify(existingAiOutput.analysisResult, null, 2))}
                       </ReactMarkdown>
                     </div>
                   )}

@@ -286,6 +286,55 @@ export default function MicroAssessmentResults() {
   const backendContent = getBackendParsedContent();
   const dimensionScoresData = resultsData.dimensionResult?.dimensionScores || [];
   
+  const replacePlaceholders = (text: string): string => {
+    if (!text) return text;
+    
+    const userName = user?.firstName || user?.fullName || user?.email?.split('@')[0] || 'the user';
+    
+    let result = text;
+    
+    result = result.replace(/\{\{userName\}\}/gi, userName);
+    result = result.replace(/\{userName\}/gi, userName);
+    result = result.replace(/\{\{username\}\}/gi, userName);
+    result = result.replace(/\{username\}/gi, userName);
+    
+    const highScores = dimensionScoresData.filter(d => d.interpretation === 'high' || d.normalizedScore >= 70);
+    const lowScores = dimensionScoresData.filter(d => d.interpretation === 'low' || d.normalizedScore < 50);
+    const allDimensions = dimensionScoresData.map(d => d.dimensionName);
+    
+    let strengthIndex = 0;
+    let developmentIndex = 0;
+    let generalIndex = 0;
+    
+    const lines = result.split('\n');
+    const processedLines = lines.map(line => {
+      const isStrengthLine = /strength|high|strong|excels|positive/i.test(line);
+      const isDevelopmentLine = /development|growth|improvement|challenge|weakness|low|below/i.test(line);
+      
+      return line.replace(/\[Trait Name\]\*?\*?:?/gi, () => {
+        let dimensionName = 'This dimension';
+        
+        if (isStrengthLine && highScores.length > 0) {
+          dimensionName = highScores[strengthIndex % highScores.length]?.dimensionName || 'This dimension';
+          strengthIndex++;
+        } else if (isDevelopmentLine && lowScores.length > 0) {
+          dimensionName = lowScores[developmentIndex % lowScores.length]?.dimensionName || 'This dimension';
+          developmentIndex++;
+        } else if (allDimensions.length > 0) {
+          dimensionName = allDimensions[generalIndex % allDimensions.length] || 'This dimension';
+          generalIndex++;
+        }
+        
+        return dimensionName + ':';
+      });
+    });
+    
+    result = processedLines.join('\n');
+    result = result.replace(/\[trait-specific behavior\]/gi, 'performance in this area');
+    
+    return result;
+  };
+
   const getDevelopmentAreasFromDimensions = () => {
     const lowScoreDimensions = dimensionScoresData
       .filter(d => d.interpretation === 'low' || d.normalizedScore < 50)
@@ -328,10 +377,10 @@ export default function MicroAssessmentResults() {
       : getDevelopmentAreasFromDimensions();
   
   const analysisContent = {
-    summary: parsedContent.summary,
-    strengths: mergedStrengths,
-    developmentAreas: mergedDevelopmentAreas,
-    recommendations: backendContent?.recommendations.length ? backendContent.recommendations : parsedContent.recommendations,
+    summary: replacePlaceholders(parsedContent.summary),
+    strengths: mergedStrengths.map(s => replacePlaceholders(s)),
+    developmentAreas: mergedDevelopmentAreas.map(s => replacePlaceholders(s)),
+    recommendations: (backendContent?.recommendations.length ? backendContent.recommendations : parsedContent.recommendations).map(s => replacePlaceholders(s)),
     frameworks: parsedContent.frameworks,
   };
 
@@ -612,7 +661,7 @@ export default function MicroAssessmentResults() {
         
         pdf.setFontSize(10);
         pdf.setTextColor(50, 50, 50);
-        const analysisText = getAnalysisText().replace(/[#*]/g, '').trim();
+        const analysisText = replacePlaceholders(getAnalysisText()).replace(/[#*]/g, '').trim();
         const splitAnalysis = pdf.splitTextToSize(analysisText, contentWidth);
         
         for (const line of splitAnalysis) {
@@ -860,7 +909,7 @@ export default function MicroAssessmentResults() {
                       </CardHeader>
                       <CardContent>
                         <div className="prose prose-sm max-w-none text-gray-700">
-                          <ReactMarkdown>{getAnalysisText()}</ReactMarkdown>
+                          <ReactMarkdown>{replacePlaceholders(getAnalysisText())}</ReactMarkdown>
                         </div>
                       </CardContent>
                     </Card>
