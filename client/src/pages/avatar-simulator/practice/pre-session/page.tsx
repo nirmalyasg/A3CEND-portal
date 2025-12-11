@@ -42,6 +42,24 @@ interface Scenario {
   instructions?: string;
 }
 
+const generateUserObjectives = (scenario: Scenario): string[] => {
+  const objectives: string[] = [];
+  
+  if (scenario.description) {
+    objectives.push(`Practice and develop your skills in: ${scenario.description.toLowerCase().replace(/\.$/, '')}`);
+  }
+  
+  if (scenario.avatarRole) {
+    objectives.push(`Engage in a realistic conversation with a ${scenario.avatarRole.toLowerCase()}`);
+  }
+  
+  objectives.push("Demonstrate effective communication and active listening");
+  objectives.push("Navigate the conversation toward a positive outcome");
+  objectives.push("Receive AI-powered feedback on your performance");
+  
+  return objectives;
+};
+
 export default function PreSessionPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -289,73 +307,73 @@ Please be conversational, helpful, and stay in character based on the provided c
                 </div>
                 
                 <CardContent className="p-6 space-y-5">
-                  {/* What You'll Practice */}
+                  {/* What You'll Learn */}
                   {scenario.description && (
                     <div data-testid="section-practice">
                       <div className="flex items-center gap-2 mb-3">
                         <div className="p-1.5 bg-blue-100 rounded-lg">
                           <Lightbulb className="w-4 h-4 text-blue-600" />
                         </div>
-                        <h3 className="font-semibold text-gray-900">What You'll Practice</h3>
+                        <h3 className="font-semibold text-gray-900">What You'll Learn</h3>
                       </div>
                       <p className="text-gray-600 leading-relaxed pl-9">
-                        {scenario.description}
+                        In this practice session, you will develop skills in <span className="font-medium text-gray-800">{scenario.description.toLowerCase().replace(/\.$/, '')}</span>. You'll receive real-time feedback to help improve your approach.
                       </p>
                     </div>
                   )}
 
-                  {/* The Scenario */}
+                  {/* The Situation */}
                   {scenario.context && (
                     <div className="bg-amber-50/50 rounded-xl p-4 border border-amber-100" data-testid="section-scenario">
                       <div className="flex items-center gap-2 mb-3">
                         <div className="p-1.5 bg-amber-100 rounded-lg">
                           <MessageSquare className="w-4 h-4 text-amber-600" />
                         </div>
-                        <h3 className="font-semibold text-gray-900">The Scenario</h3>
+                        <h3 className="font-semibold text-gray-900">The Situation</h3>
                       </div>
                       <p className="text-gray-700 leading-relaxed pl-9">
-                        {scenario.context}
+                        <span className="font-medium text-amber-700">Your scenario:</span> {scenario.context}
                       </p>
                     </div>
                   )}
 
-                  {/* Avatar Role - Who You're Speaking With */}
+                  {/* Your Conversation Partner */}
                   {scenario.avatarRole && (
                     <div className="bg-primary/5 rounded-xl p-4 border border-primary/10" data-testid="section-avatar-role">
                       <div className="flex items-center gap-2 mb-3">
                         <div className="p-1.5 bg-primary/20 rounded-lg">
                           <User className="w-4 h-4 text-primary" />
                         </div>
-                        <h3 className="font-semibold text-gray-900">Who You're Speaking With</h3>
+                        <h3 className="font-semibold text-gray-900">Your Conversation Partner</h3>
                       </div>
                       <div className="pl-9">
                         <p className="text-lg font-medium text-primary mb-2">
                           {scenario.avatarRole}
                         </p>
                         <p className="text-gray-600 text-sm leading-relaxed">
-                          The AI avatar will play this role throughout the conversation. They will respond and react based on this character's perspective and motivations.
+                          You'll be speaking with an AI playing this role. They will respond realistically based on the scenario, giving you authentic practice for real-world situations.
                         </p>
                       </div>
                     </div>
                   )}
 
-                  {/* Your Objective */}
-                  {scenario.instructions && (
-                    <div className="bg-green-50/50 rounded-xl p-4 border border-green-100" data-testid="section-objective">
-                      <div className="flex items-center gap-2 mb-3">
-                        <div className="p-1.5 bg-green-100 rounded-lg">
-                          <Target className="w-4 h-4 text-green-600" />
-                        </div>
-                        <h3 className="font-semibold text-gray-900">Your Objective</h3>
+                  {/* Your Objectives */}
+                  <div className="bg-green-50/50 rounded-xl p-4 border border-green-100" data-testid="section-objective">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="p-1.5 bg-green-100 rounded-lg">
+                        <Target className="w-4 h-4 text-green-600" />
                       </div>
-                      <p className="text-gray-700 leading-relaxed pl-9">
-                        {scenario.instructions.includes("You are the") 
-                          ? "Navigate this conversation effectively, demonstrating your communication and interpersonal skills. Listen carefully, respond thoughtfully, and work toward a positive outcome."
-                          : scenario.instructions
-                        }
-                      </p>
+                      <h3 className="font-semibold text-gray-900">Your Objectives</h3>
                     </div>
-                  )}
+                    <ul className="space-y-2 pl-9">
+                      {generateUserObjectives(scenario).map((objective, index) => (
+                        <li key={index} className="flex items-start gap-2 text-gray-700">
+                          <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                          <span className="leading-relaxed">{objective}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </CardContent>
               </Card>
             </div>
