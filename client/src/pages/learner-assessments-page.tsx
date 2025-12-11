@@ -68,8 +68,6 @@ function AssessmentRow({
   navigate: (path: string) => void;
   isExternal?: boolean;
 }) {
-  const externalLink = assignment.assessment?.externalLink;
-
   const getActionButton = () => {
     if (assignment.status === "completed") {
       return (
@@ -78,11 +76,7 @@ function AssessmentRow({
           className="bg-[#04aac4] hover:bg-[#039db5] text-white rounded-full px-4"
           onClick={(e) => {
             e.stopPropagation();
-            if (isExternal && externalLink) {
-              window.open(externalLink, "_blank");
-            } else {
-              navigate(`/assessment-assignments/${assignment.id}`);
-            }
+            navigate(`/assessment-assignments/${assignment.id}`);
           }}
           data-testid={`button-view-results-${assignment.id}`}
         >
@@ -98,11 +92,7 @@ function AssessmentRow({
           className="bg-[#fa6793] hover:bg-[#e9587f] text-white rounded-full px-4"
           onClick={(e) => {
             e.stopPropagation();
-            if (isExternal && externalLink) {
-              window.open(externalLink, "_blank");
-            } else {
-              navigate(`/assessment-assignments/${assignment.id}`);
-            }
+            navigate(`/assessment-assignments/${assignment.id}`);
           }}
           data-testid={`button-continue-${assignment.id}`}
         >
@@ -117,11 +107,7 @@ function AssessmentRow({
         className="bg-[#04aac4] hover:bg-[#039db5] text-white rounded-full px-4"
         onClick={(e) => {
           e.stopPropagation();
-          if (isExternal && externalLink) {
-            window.open(externalLink, "_blank");
-          } else {
-            navigate(`/assessment-assignments/${assignment.id}`);
-          }
+          navigate(`/assessment-assignments/${assignment.id}`);
         }}
         data-testid={`button-start-${assignment.id}`}
       >
@@ -133,11 +119,7 @@ function AssessmentRow({
   return (
     <div
       className="bg-white rounded-lg border border-gray-100 p-5 hover:shadow-md transition-shadow cursor-pointer"
-      onClick={() => {
-        if (!(isExternal && externalLink)) {
-          navigate(`/assessment-assignments/${assignment.id}`);
-        }
-      }}
+      onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
       data-testid={`card-assessment-${assignment.id}`}
     >
       <div className="flex items-start justify-between gap-4">
