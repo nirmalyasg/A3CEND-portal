@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +60,16 @@ export default function AvatarSelectPage() {
     filters,
     setFilters,
   } = useAvatars();
+
+  const shuffledAvatars = useMemo(() => {
+    if (!avatars) return [];
+    const shuffled = [...avatars];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }, [avatars]);
 
   useEffect(() => {
     if (avatarSession?.preWarmToken) {
@@ -194,8 +204,8 @@ export default function AvatarSelectPage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
-                {avatars?.map((avatar) => {
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 mb-8">
+                {shuffledAvatars?.map((avatar) => {
                   const isSelected = selectedAvatar === avatar.id;
                   const firstName = avatar?.name?.split(' ').length > 1 
                     ? avatar?.name?.split(' ')[0] 
@@ -206,8 +216,8 @@ export default function AvatarSelectPage() {
                       key={avatar.id}
                       className={`group cursor-pointer transition-all duration-200 overflow-hidden ${
                         isSelected
-                          ? "ring-2 ring-primary border-primary shadow-lg"
-                          : "border-gray-200 hover:border-primary/30 hover:shadow-md"
+                          ? "ring-2 ring-primary border-primary shadow-md"
+                          : "border-gray-200 hover:border-primary/30 hover:shadow-sm"
                       }`}
                       onClick={() => selectAvatar(avatar.id)}
                       role="button"
@@ -216,7 +226,7 @@ export default function AvatarSelectPage() {
                     >
                       <CardContent className="p-0">
                         {/* Avatar Image */}
-                        <div className="aspect-[3/4] relative bg-gradient-to-br from-gray-100 to-gray-50 overflow-hidden">
+                        <div className="aspect-square relative bg-gradient-to-br from-gray-100 to-gray-50 overflow-hidden">
                           <img
                             src={avatar.imageUrl}
                             alt={avatar.name}
@@ -225,33 +235,29 @@ export default function AvatarSelectPage() {
                           
                           {/* Selection Indicator */}
                           {isSelected && (
-                            <div className="absolute top-3 right-3 w-7 h-7 bg-primary rounded-full flex items-center justify-center shadow-lg">
-                              <Check className="w-4 h-4 text-white" />
+                            <div className="absolute top-2 right-2 w-5 h-5 bg-primary rounded-full flex items-center justify-center shadow-md">
+                              <Check className="w-3 h-3 text-white" />
                             </div>
                           )}
 
                           {/* Availability Badge */}
-                          <div className="absolute top-3 left-3">
-                            <Badge className="bg-green-100 text-green-700 border-green-200 text-xs font-medium">
+                          <div className="absolute top-2 left-2">
+                            <Badge className="bg-green-100 text-green-700 border-green-200 text-[10px] px-1.5 py-0.5 font-medium">
                               Available
                             </Badge>
                           </div>
                         </div>
 
                         {/* Avatar Info */}
-                        <div className="p-4 bg-white">
-                          <div className="flex items-center justify-between mb-1">
-                            <h3 className="text-lg font-semibold text-gray-900">
+                        <div className="p-2 bg-white">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-semibold text-gray-900 truncate">
                               {firstName}
                             </h3>
                             {isSelected && (
-                              <span className="text-xs text-primary font-medium">Selected</span>
+                              <Check className="w-3 h-3 text-primary flex-shrink-0" />
                             )}
                           </div>
-                          
-                          {avatar.role && (
-                            <p className="text-sm text-gray-500">{avatar.role}</p>
-                          )}
                         </div>
                       </CardContent>
                     </Card>
