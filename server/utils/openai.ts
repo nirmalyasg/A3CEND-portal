@@ -1383,14 +1383,18 @@ export function createMicroAssessmentFormatter(
 ) {
   const actualUserName = userName || 'the participant';
   
-  // Sort dimensions by score for proper assignment (normalize interpretation to lowercase)
-  const highScoreDimensions = dimensionScores
-    .filter(d => (d.interpretation?.toLowerCase?.() === 'high') || d.normalizedScore >= 70)
-    .sort((a, b) => b.normalizedScore - a.normalizedScore);
+  // Use RELATIVE rankings instead of absolute thresholds
+  // Top half of dimensions by score for strengths, bottom half for development areas
+  const sortedByScoreDesc = [...dimensionScores].sort((a, b) => b.normalizedScore - a.normalizedScore);
+  const sortedByScoreAsc = [...dimensionScores].sort((a, b) => a.normalizedScore - b.normalizedScore);
   
-  const lowScoreDimensions = dimensionScores
-    .filter(d => (d.interpretation?.toLowerCase?.() === 'low') || d.normalizedScore < 50)
-    .sort((a, b) => a.normalizedScore - b.normalizedScore);
+  // Use top 3 dimensions for strengths (or half if fewer dimensions)
+  const strengthCount = Math.max(3, Math.ceil(sortedByScoreDesc.length / 2));
+  const highScoreDimensions = sortedByScoreDesc.slice(0, strengthCount);
+  
+  // Use bottom 3 dimensions for development areas (or half if fewer dimensions)
+  const developmentCount = Math.max(3, Math.ceil(sortedByScoreAsc.length / 2));
+  const lowScoreDimensions = sortedByScoreAsc.slice(0, developmentCount);
   
   const allDimensions = dimensionScores.map(d => d.dimensionName);
   

@@ -1417,12 +1417,187 @@ router.get("/results/:assessmentId", requireAuth, async (req, res) => {
       }));
     }
 
+    // Post-process analysis to replace any remaining placeholders with actual dimension names
+    // This handles legacy data that was saved before server-side formatting was implemented
+    let formattedAnalysis = { ...aiOutput };
+    const dimensionScoresData = (dimensionResult?.dimensionScores || []) as Array<{
+      dimensionName: string;
+      normalizedScore: number;
+      interpretation: string;
+    }>;
+    
+    // Check if analysis contains placeholder tokens that need formatting
+    const hasPlaceholders = (text: any): boolean => {
+      if (typeof text === 'string') {
+        return /\[Trait Name\]/i.test(text) || /\{\{userName\}\}/i.test(text) || /\{userName\}/i.test(text);
+      }
+      return false;
+    };
+    
+    const analysisNeedsFormatting = 
+      hasPlaceholders(formattedAnalysis.insightsSummary) ||
+      (Array.isArray(formattedAnalysis.strengths) && formattedAnalysis.strengths.some(hasPlaceholders)) ||
+      (Array.isArray(formattedAnalysis.growthAreas) && formattedAnalysis.growthAreas.some(hasPlaceholders)) ||
+      (Array.isArray(formattedAnalysis.recommendations) && formattedAnalysis.recommendations.some(hasPlaceholders)) ||
+      (typeof formattedAnalysis.analysisResult === 'string' && hasPlaceholders(formattedAnalysis.analysisResult)) ||
+      (typeof formattedAnalysis.analysisResult === 'object' && formattedAnalysis.analysisResult && (
+        hasPlaceholders(formattedAnalysis.analysisResult.summary) ||
+        (Array.isArray(formattedAnalysis.analysisResult.strengths) && formattedAnalysis.analysisResult.strengths.some(hasPlaceholders)) ||
+        (Array.isArray(formattedAnalysis.analysisResult.growthAreas) && formattedAnalysis.analysisResult.growthAreas.some(hasPlaceholders))
+      ));
+    
+    if (analysisNeedsFormatting && dimensionScoresData.length > 0) {
+      // Get user name for formatting
+      const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      const userName = user?.firstName || user?.fullName || user?.email?.split('@')[0] || 'the participant';
+      
+      // Create stateful formatter for consistent dimension cycling
+      const formatter = createMicroAssessmentFormatter(dimensionScoresData, userName);
+      
+      // Format top-level fields
+      if (hasPlaceholders(formattedAnalysis.insightsSummary)) {
+        formattedAnalysis.insightsSummary = formatter(formattedAnalysis.insightsSummary as string, 'general');
+      }
+      
+      if (Array.isArray(formattedAnalysis.strengths)) {
+        formattedAnalysis.strengths = formattedAnalysis.strengths.map((item: any) => {
+          if (typeof item === 'string' && hasPlaceholders(item)) {
+            return formatter(item, 'strength');
+          }
+          return item;
+        });
+      }
+      
+      if (Array.isArray(formattedAnalysis.growthAreas)) {
+        formattedAnalysis.growthAreas = formattedAnalysis.growthAreas.map((item: any) => {
+          if (typeof item === 'string' && hasPlaceholders(item)) {
+            return formatter(item, 'development');
+          }
+          return item;
+        });
+      }
+      
+      if (Array.isArray(formattedAnalysis.recommendations)) {
+        formattedAnalysis.recommendations = formattedAnalysis.recommendations.map((item: any) => {
+          if (typeof item === 'string' && hasPlaceholders(item)) {
+            return formatter(item, 'general');
+          }
+          return item;
+        });
+      }
+      
+      // Format string-based analysisResult (full markdown text)
+      if (typeof formattedAnalysis.analysisResult === 'string' && hasPlaceholders(formattedAnalysis.analysisResult)) {
+        // For markdown strings, we need to process the entire text with context-aware formatting
+        let formattedText = formattedAnalysis.analysisResult as string;
+        
+        // Replace username placeholders
+        formattedText = formattedText.replace(/\{\{userName\}\}/gi, userName);
+        formattedText = formattedText.replace(/\{userName\}/gi, userName);
+        
+        // Prepare dimension lists for context-aware replacement using RELATIVE rankings
+        // Sort by score and split: top half for strengths, bottom half for development areas
+        const sortedByScoreDesc = [...dimensionScoresData].sort((a, b) => b.normalizedScore - a.normalizedScore);
+        const sortedByScoreAsc = [...dimensionScoresData].sort((a, b) => a.normalizedScore - b.normalizedScore);
+        
+        // Use top 3 dimensions for strengths (or half if fewer)
+        const strengthCount = Math.max(3, Math.ceil(sortedByScoreDesc.length / 2));
+        const highDims = sortedByScoreDesc.slice(0, strengthCount);
+        
+        // Use bottom 3 dimensions for development areas (or half if fewer)
+        const developmentCount = Math.max(3, Math.ceil(sortedByScoreAsc.length / 2));
+        const lowDims = sortedByScoreAsc.slice(0, developmentCount);
+        
+        // Track indices to cycle through dimensions without repetition
+        let strengthIdx = 0;
+        let developmentIdx = 0;
+        let generalIdx = 0;
+        let currentSection = 'general'; // Track which section we're in
+        
+        // Process line-by-line for [Trait Name] with context awareness
+        const lines = formattedText.split('\n');
+        const processedLines = lines.map(line => {
+          // Detect section headers to determine context
+          if (/##\s*key strength/i.test(line)) {
+            currentSection = 'strength';
+          } else if (/##\s*development/i.test(line) || /##\s*growth/i.test(line)) {
+            currentSection = 'development';
+          } else if (/##\s*recommendation/i.test(line) || /##\s*overall/i.test(line)) {
+            currentSection = 'general';
+          }
+          
+          // Replace [Trait Name] with appropriate dimension based on context
+          return line.replace(/\*?\*?\[Trait Name\]\*?\*?:?/gi, () => {
+            let dimensionName = 'This dimension';
+            
+            if (currentSection === 'strength' && highDims.length > 0) {
+              dimensionName = highDims[strengthIdx % highDims.length]?.dimensionName || dimensionName;
+              strengthIdx++;
+            } else if (currentSection === 'development' && lowDims.length > 0) {
+              dimensionName = lowDims[developmentIdx % lowDims.length]?.dimensionName || dimensionName;
+              developmentIdx++;
+            } else if (dimensionScoresData.length > 0) {
+              dimensionName = dimensionScoresData[generalIdx % dimensionScoresData.length]?.dimensionName || dimensionName;
+              generalIdx++;
+            }
+            
+            return `**${dimensionName}**:`;
+          });
+        });
+        
+        formattedText = processedLines.join('\n');
+        
+        // Replace [trait-specific behavior] with generic text
+        formattedText = formattedText.replace(/\[trait-specific behavior\]/gi, 'performance in this area');
+        
+        formattedAnalysis.analysisResult = formattedText;
+      }
+      
+      // Format nested object analysisResult if present
+      if (typeof formattedAnalysis.analysisResult === 'object' && formattedAnalysis.analysisResult) {
+        const ar = { ...formattedAnalysis.analysisResult };
+        
+        if (hasPlaceholders(ar.summary)) {
+          ar.summary = formatter(String(ar.summary), 'general');
+        }
+        
+        if (Array.isArray(ar.strengths)) {
+          ar.strengths = ar.strengths.map((item: any) => {
+            if (typeof item === 'string' && hasPlaceholders(item)) {
+              return formatter(item, 'strength');
+            }
+            return item;
+          });
+        }
+        
+        if (Array.isArray(ar.growthAreas)) {
+          ar.growthAreas = ar.growthAreas.map((item: any) => {
+            if (typeof item === 'string' && hasPlaceholders(item)) {
+              return formatter(item, 'development');
+            }
+            return item;
+          });
+        }
+        
+        if (Array.isArray(ar.recommendations)) {
+          ar.recommendations = ar.recommendations.map((item: any) => {
+            if (typeof item === 'string' && hasPlaceholders(item)) {
+              return formatter(item, 'general');
+            }
+            return item;
+          });
+        }
+        
+        formattedAnalysis.analysisResult = ar;
+      }
+    }
+
     res.json({
       success: true,
       data: {
         assessment,
         config,
-        analysis: aiOutput,
+        analysis: formattedAnalysis,
         dimensionResult: dimensionResult ? {
           dimensionScores: dimensionResult.dimensionScores || [],
           overallScore: dimensionResult.overallScore ?? 0,
