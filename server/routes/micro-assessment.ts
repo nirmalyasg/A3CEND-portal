@@ -991,9 +991,19 @@ router.post("/responses", requireAuth, async (req, res) => {
       assessmentId: z.coerce.number(),
       responses: z.array(z.object({
         questionId: z.coerce.number(),
-        questionIndex: z.coerce.number().optional(),
+        questionIndex: z.preprocess(
+          (val) => val === undefined || val === null || val === '' ? undefined : Number(val),
+          z.number().optional()
+        ),
         response: z.string(),
-        rating: z.coerce.number().optional(),
+        rating: z.preprocess(
+          (val) => {
+            if (val === undefined || val === null || val === '') return undefined;
+            const num = Number(val);
+            return isNaN(num) ? undefined : num;
+          },
+          z.number().optional()
+        ),
       })),
     });
 
