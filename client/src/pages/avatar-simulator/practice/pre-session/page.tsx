@@ -28,8 +28,28 @@ import {
   Mic,
   Video,
   Zap,
-  Clock
+  Clock,
+  Globe
 } from "lucide-react";
+
+// Supported languages for avatar conversation
+const SUPPORTED_LANGUAGES = [
+  { code: "en", name: "English", flag: "🇺🇸" },
+  { code: "es", name: "Spanish", flag: "🇪🇸" },
+  { code: "fr", name: "French", flag: "🇫🇷" },
+  { code: "de", name: "German", flag: "🇩🇪" },
+  { code: "it", name: "Italian", flag: "🇮🇹" },
+  { code: "pt", name: "Portuguese", flag: "🇵🇹" },
+  { code: "zh", name: "Chinese", flag: "🇨🇳" },
+  { code: "ja", name: "Japanese", flag: "🇯🇵" },
+  { code: "ko", name: "Korean", flag: "🇰🇷" },
+  { code: "hi", name: "Hindi", flag: "🇮🇳" },
+  { code: "ar", name: "Arabic", flag: "🇸🇦" },
+  { code: "ru", name: "Russian", flag: "🇷🇺" },
+  { code: "nl", name: "Dutch", flag: "🇳🇱" },
+  { code: "pl", name: "Polish", flag: "🇵🇱" },
+  { code: "tr", name: "Turkish", flag: "🇹🇷" },
+];
 import { cn } from "@/lib/utils";
 
 interface Scenario {
@@ -76,6 +96,9 @@ export default function PreSessionPage() {
   );
   const [selectedTone, setSelectedTone] = useState<string | null>(
     searchParams.get("tone") || null,
+  );
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(
+    searchParams.get("language") || "en",
   );
 
   const avatarSession = useAvatarSession();
@@ -148,7 +171,7 @@ Please be conversational, helpful, and stay in character based on the provided c
     `.trim();
   };
 
-  const prevConfigRef = useRef<{ persona: string | null; tone: string | null }>({ persona: null, tone: null });
+  const prevConfigRef = useRef<{ persona: string | null; tone: string | null; language: string }>({ persona: null, tone: null, language: "en" });
 
   useEffect(() => {
     if (
@@ -160,27 +183,28 @@ Please be conversational, helpful, and stay in character based on the provided c
       const knowledgeBase = buildKnowledgeBase();
       const configChanged = 
         prevConfigRef.current.persona !== selectedPersona || 
-        prevConfigRef.current.tone !== selectedTone;
+        prevConfigRef.current.tone !== selectedTone ||
+        prevConfigRef.current.language !== selectedLanguage;
       
       if (configChanged && (avatarSession.preWarmedSession?.isReady || avatarSession.isWarming)) {
-        console.log("Config changed, restarting warming with new persona/tone");
-        prevConfigRef.current = { persona: selectedPersona, tone: selectedTone };
+        console.log("Config changed, restarting warming with new persona/tone/language");
+        prevConfigRef.current = { persona: selectedPersona, tone: selectedTone, language: selectedLanguage };
         avatarSession.restartWarming({
           avatarId: avatarId,
           knowledgeBase: knowledgeBase,
-          language: "en",
+          language: selectedLanguage,
         });
       } else if (!avatarSession.preWarmedSession?.isReady && !avatarSession.isWarming) {
         console.log("Pre-warming avatar session for:", avatarId);
-        prevConfigRef.current = { persona: selectedPersona, tone: selectedTone };
+        prevConfigRef.current = { persona: selectedPersona, tone: selectedTone, language: selectedLanguage };
         avatarSession.startWarming({
           avatarId: avatarId,
           knowledgeBase: knowledgeBase,
-          language: "en",
+          language: selectedLanguage,
         });
       }
     }
-  }, [scenario, avatarId, avatarSession, selection, selectedPersona, selectedTone]);
+  }, [scenario, avatarId, avatarSession, selection, selectedPersona, selectedTone, selectedLanguage]);
 
   useEffect(() => {
     return () => {
@@ -192,7 +216,7 @@ Please be conversational, helpful, and stay in character based on the provided c
 
   const startSession = () => {
     navigate(
-      `${selection}?scenarioId=${scenarioId}&avatarId=${avatarId}&tone=${selectedTone}&persona=${selectedPersona}&autostart=true`,
+      `${selection}?scenarioId=${scenarioId}&avatarId=${avatarId}&tone=${selectedTone}&persona=${selectedPersona}&language=${selectedLanguage}&autostart=true`,
     );
   };
 
@@ -564,6 +588,37 @@ Please be conversational, helpful, and stay in character based on the provided c
                     </Select>
                     <p className="text-xs text-gray-500 mt-1.5">
                       The personality style of the avatar
+                    </p>
+                  </div>
+
+                  {/* Language Selection */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <div className="flex items-center gap-2">
+                        <Globe className="w-4 h-4 text-gray-500" />
+                        Conversation Language
+                      </div>
+                    </label>
+                    <Select
+                      value={selectedLanguage}
+                      onValueChange={setSelectedLanguage}
+                    >
+                      <SelectTrigger className="w-full bg-white" data-testid="select-language">
+                        <SelectValue placeholder="Select a language..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUPPORTED_LANGUAGES.map((lang) => (
+                          <SelectItem key={lang.code} value={lang.code}>
+                            <span className="flex items-center gap-2">
+                              <span>{lang.flag}</span>
+                              <span>{lang.name}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-gray-500 mt-1.5">
+                      The avatar will speak and understand this language
                     </p>
                   </div>
                 </CardContent>

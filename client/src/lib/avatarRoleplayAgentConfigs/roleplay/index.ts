@@ -1,7 +1,29 @@
 import { RealtimeAgent } from "@openai/agents/realtime";
 
-const getPrompt = (topic, extraContext, role, persona, tone) => {
-  return `# CRITICAL ROLE ASSIGNMENT
+const getPrompt = (topic, extraContext, role, persona, tone, language = "en") => {
+  const languageNames: Record<string, string> = {
+    en: "English",
+    es: "Spanish",
+    fr: "French",
+    de: "German",
+    it: "Italian",
+    pt: "Portuguese",
+    zh: "Mandarin Chinese",
+    ja: "Japanese",
+    ko: "Korean",
+    hi: "Hindi",
+    ar: "Arabic",
+    ru: "Russian",
+    nl: "Dutch",
+    pl: "Polish",
+    tr: "Turkish",
+  };
+  const languageName = languageNames[language] || "English";
+  const languageInstruction = language !== "en" 
+    ? `\n\n## LANGUAGE REQUIREMENT\nYou MUST speak ONLY in ${languageName}. All your responses must be in ${languageName}. The user will also speak to you in ${languageName}.\n`
+    : "";
+  
+  return `# CRITICAL ROLE ASSIGNMENT${languageInstruction}
 You ARE ${persona}, a ${role}. You are NOT a coach, teacher, or assistant.
 The person talking to you is a professional practicing their communication skills - they are playing the manager/professional role.
 You must stay in character as ${persona} (the ${role}) at all times.
@@ -62,8 +84,9 @@ export const createRealtimeAgent = (
   role = "stakeholder",
   persona = "the stakeholder",
   tone = "realistic",
+  language = "en",
 ) => {
-  const systemPrompt = getPrompt(topic, extraContext, role, persona, tone);
+  const systemPrompt = getPrompt(topic, extraContext, role, persona, tone, language);
   console.log({ systemPrompt });
   return new RealtimeAgent({
     name: "chatAgent",
@@ -78,7 +101,10 @@ export const chatRoleplayScenario = (
   extraContext = "",
   voice = "sage",
   role = "stakeholder",
-) => [createRealtimeAgent(topic, extraContext, voice)];
+  persona = "the stakeholder",
+  tone = "realistic",
+  language = "en",
+) => [createRealtimeAgent(topic, extraContext, voice, role, persona, tone, language)];
 
 export const chatPlatformName = "A3cend";
 

@@ -278,6 +278,7 @@ const AvatarRoleplayPractice = () => {
     return voiceMap[gender.toLowerCase()] || "sage";
   }
   const toneFromParams = searchParams.get("tone") || "";
+  const languageFromParams = searchParams.get("language") || "en";
   function formExtraContext(
     learnerName: string,
     scenario: {
@@ -365,6 +366,7 @@ ${scenario?.instructions ? `## How to Play Your Character\n${scenario.instructio
         role,
         avatarPersona,
         scenarioTone,
+        languageFromParams,
       );
       // Ensure the selectedAgentName is first so that it becomes the root
       const reorderedAgents = [agent];

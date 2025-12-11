@@ -39,6 +39,28 @@ export function generateUniqueId(prefix = "tr") {
   return `${prefix}_${timestamp}_${randomStr}`;
 }
 
+// Map short language codes to full BCP 47 locale codes for speech recognition
+function getLanguageCode(shortCode: string): string {
+  const languageMap: Record<string, string> = {
+    en: "en-US",
+    es: "es-ES",
+    fr: "fr-FR",
+    de: "de-DE",
+    it: "it-IT",
+    pt: "pt-PT",
+    zh: "zh-CN",
+    ja: "ja-JP",
+    ko: "ko-KR",
+    hi: "hi-IN",
+    ar: "ar-SA",
+    ru: "ru-RU",
+    nl: "nl-NL",
+    pl: "pl-PL",
+    tr: "tr-TR",
+  };
+  return languageMap[shortCode] || "en-US";
+}
+
 interface InteractiveAvatarProps {
   initialAvatarId: string;
   initialKnowledgeId: string;
@@ -75,7 +97,9 @@ export default function InteractiveAvatar({
   const router = useRouter();
   const [knowledgeId, setKnowledgeId] = useState<string>(initialKnowledgeId);
   const [avatarId, setAvatarId] = useState<string>(initialAvatarId);
-  const [language, setLanguage] = useState<string>("en");
+  // Read language from URL params, default to 'en'
+  const languageParam = searchParams.get("language") || "en";
+  const [language, setLanguage] = useState<string>(languageParam);
   const [data, setData] = useState<StartAvatarResponse>();
   const [text, setText] = useState<string>("");
   const mediaStream = useRef<HTMLVideoElement>(null);
@@ -1051,6 +1075,9 @@ export default function InteractiveAvatar({
       const recognition = new (window as any).webkitSpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
+      // Set speech recognition language based on selected language
+      recognition.lang = getLanguageCode(language);
+      console.log(`Speech recognition language set to: ${recognition.lang}`);
 
       // When we get results
       recognition.onresult = (event: any) => {
