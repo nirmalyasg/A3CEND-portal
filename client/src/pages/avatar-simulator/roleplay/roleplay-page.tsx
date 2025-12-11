@@ -37,6 +37,25 @@ import { useHandleSessionHistory } from "@/hooks/useHandleSessionHistory";
 import { SCENARIOS } from "./roleplay-scenarios-page";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
+import { Globe } from "lucide-react";
+
+const languageNames: Record<string, string> = {
+  en: "English",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  it: "Italian",
+  pt: "Portuguese",
+  zh: "Mandarin",
+  ja: "Japanese",
+  ko: "Korean",
+  hi: "Hindi",
+  ar: "Arabic",
+  ru: "Russian",
+  nl: "Dutch",
+  pl: "Polish",
+  tr: "Turkish",
+};
 function AvatarRoleplayPracticePage() {
   return (
     <TranscriptProvider>
@@ -637,8 +656,14 @@ ${scenario?.instructions ? `## How to Play Your Character\n${scenario.instructio
           </div>
         <div className="p-5 text-lg font-semibold flex justify-between items-center">
           <div className="flex items-center justify-between w-full gap-2">
-            <div>
-              AI <span className="text-gray-500">Roleplay</span>
+            <div className="flex items-center gap-4">
+              <span>AI <span className="text-gray-500">Roleplay</span></span>
+              {languageFromParams && languageFromParams !== "en" && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium" data-testid="language-indicator">
+                  <Globe className="w-4 h-4" />
+                  <span>{languageNames[languageFromParams] || languageFromParams.toUpperCase()}</span>
+                </div>
+              )}
             </div>
             <div>
               <p className="my-2">
