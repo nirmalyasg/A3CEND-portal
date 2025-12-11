@@ -1084,28 +1084,37 @@ router.post("/responses", requireAuth, async (req, res) => {
       }
     }
 
+    // UNIFORM: Get the user's assignment for this assessment (applies to ALL micro-assessments)
+    const [assignment] = await db
+      .select()
+      .from(assessmentAssignments)
+      .where(and(
+        eq(assessmentAssignments.assessmentId, validatedData.assessmentId),
+        eq(assessmentAssignments.assignedToUserId, userId)
+      ))
+      .orderBy(desc(assessmentAssignments.createdAt))
+      .limit(1);
+
+    if (!assignment) {
+      console.error(`No assignment found for user ${userId} and assessment ${validatedData.assessmentId}`);
+      return res.status(404).json({
+        success: false,
+        error: "Assessment assignment not found. Please ensure you have been assigned this assessment."
+      });
+    }
+
+    // Helper function to mark assignment as completed (called once at the end)
+    const markAssignmentCompleted = async () => {
+      await db
+        .update(assessmentAssignments)
+        .set({ status: "completed", completedAt: new Date() })
+        .where(eq(assessmentAssignments.id, assignment.id));
+      console.log(`[Micro Assessment] Marked assignment ${assignment.id} as completed for user ${userId}`);
+    };
+
     // If auto-analyze is enabled and config exists, trigger AI analysis
     if (config && config.autoAnalyze) {
       try {
-        // Get the user's assignment for this assessment
-        const [assignment] = await db
-          .select()
-          .from(assessmentAssignments)
-          .where(and(
-            eq(assessmentAssignments.assessmentId, validatedData.assessmentId),
-            eq(assessmentAssignments.assignedToUserId, userId)
-          ))
-          .orderBy(desc(assessmentAssignments.createdAt))
-          .limit(1);
-
-        if (!assignment) {
-          console.error(`No assignment found for user ${userId} and assessment ${validatedData.assessmentId}`);
-          return res.status(404).json({
-            success: false,
-            error: "Assessment assignment not found. Please ensure you have been assigned this assessment."
-          });
-        }
-
         // Get frameworks for analysis
         const frameworks = await db
           .select()
@@ -1272,11 +1281,8 @@ router.post("/responses", requireAuth, async (req, res) => {
             .where(eq(microAssessmentResults.id, savedResult.id));
         }
 
-        // Update assignment status to completed
-        await db
-          .update(assessmentAssignments)
-          .set({ status: "completed", completedAt: new Date() })
-          .where(eq(assessmentAssignments.id, assignment.id));
+        // UNIFORM: Mark assignment as completed
+        await markAssignmentCompleted();
 
         res.json({
           success: true,
@@ -1294,11 +1300,8 @@ router.post("/responses", requireAuth, async (req, res) => {
       } catch (analysisError) {
         console.error("Error generating AI analysis:", analysisError);
         
-        // Update assignment status to completed even if AI failed
-        await db
-          .update(assessmentAssignments)
-          .set({ status: "completed", completedAt: new Date() })
-          .where(eq(assessmentAssignments.id, assignment.id));
+        // UNIFORM: Mark assignment as completed even if AI failed
+        await markAssignmentCompleted();
         
         // Still return dimension scores even if AI analysis fails
         res.json({
@@ -1315,23 +1318,8 @@ router.post("/responses", requireAuth, async (req, res) => {
         });
       }
     } else {
-      // No auto-analysis - still update assignment status to completed
-      const [assignment] = await db
-        .select()
-        .from(assessmentAssignments)
-        .where(and(
-          eq(assessmentAssignments.assessmentId, validatedData.assessmentId),
-          eq(assessmentAssignments.assignedToUserId, userId)
-        ))
-        .orderBy(desc(assessmentAssignments.createdAt))
-        .limit(1);
-
-      if (assignment) {
-        await db
-          .update(assessmentAssignments)
-          .set({ status: "completed", completedAt: new Date() })
-          .where(eq(assessmentAssignments.id, assignment.id));
-      }
+      // UNIFORM: Mark assignment as completed (no AI analysis path)
+      await markAssignmentCompleted();
       
       res.json({
         success: true,
