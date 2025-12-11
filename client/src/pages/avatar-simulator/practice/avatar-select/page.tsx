@@ -62,13 +62,46 @@ export default function AvatarSelectPage() {
   } = useAvatars();
 
   const shuffledAvatars = useMemo(() => {
-    if (!avatars) return [];
-    const shuffled = [...avatars];
-    for (let i = shuffled.length - 1; i > 0; i--) {
+    if (!avatars || avatars.length === 0) return [];
+    
+    // Group avatars by their base name (first name)
+    const groupedByName: Record<string, typeof avatars> = {};
+    avatars.forEach((avatar) => {
+      const baseName = avatar.name?.split(' ')[0] || avatar.name || 'Unknown';
+      if (!groupedByName[baseName]) {
+        groupedByName[baseName] = [];
+      }
+      groupedByName[baseName].push(avatar);
+    });
+    
+    // Shuffle each group internally
+    Object.values(groupedByName).forEach((group) => {
+      for (let i = group.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [group[i], group[j]] = [group[j], group[i]];
+      }
+    });
+    
+    // Get all unique names and shuffle them
+    const names = Object.keys(groupedByName);
+    for (let i = names.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      [names[i], names[j]] = [names[j], names[i]];
     }
-    return shuffled;
+    
+    // Interleave avatars from different groups to maximize diversity
+    const result: typeof avatars = [];
+    let maxLength = Math.max(...Object.values(groupedByName).map(g => g.length));
+    
+    for (let i = 0; i < maxLength; i++) {
+      for (const name of names) {
+        if (groupedByName[name][i]) {
+          result.push(groupedByName[name][i]);
+        }
+      }
+    }
+    
+    return result;
   }, [avatars]);
 
   useEffect(() => {

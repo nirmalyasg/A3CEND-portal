@@ -24,7 +24,7 @@ type UseAvatarsOptions = {
 
 export const useAvatars = ({
   initialPage = 1,
-  initialLimit = 9,
+  initialLimit = 30,
   initialFilters = {},
 }: UseAvatarsOptions = {}) => {
   const [page, setPage] = useState(initialPage);
