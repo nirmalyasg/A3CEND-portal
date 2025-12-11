@@ -162,7 +162,9 @@ export async function calculateMicroAssessmentScores(
     }
   }
 
-  const dimensionMap = new Map(dimensions.map(d => [d.id, d]));
+  // Ensure dimension IDs are normalized to numbers for consistent lookups
+  // (Database bigint columns may return as strings in some drivers)
+  const dimensionMap = new Map(dimensions.map(d => [Number(d.id), d]));
   const questionMap = new Map(questionMappings.map(q => [q.questionIndex, q]));
   
   console.log(`[MicroAssessmentScoring] dimensionMap keys: ${Array.from(dimensionMap.keys()).join(', ')}, scoringMode: ${scoringMode}`);
@@ -186,28 +188,46 @@ export async function calculateMicroAssessmentScores(
     
     if (questionMapping) {
       if (questionMapping.responseOptions) {
-        const options = questionMapping.responseOptions as { options: { value: number; label: string; description?: string; dimensionId?: number }[] };
+        const options = questionMapping.responseOptions as { options: { value: number | string; label: string; description?: string; dimensionId?: number; score?: number }[] };
         
         // Match by label, value, OR description (some assessments use description as the displayed option text)
         const selectedOption = options.options.find(
           opt => opt.label === response.response || 
-                 opt.value === Number(response.response) ||
+                 String(opt.value) === String(response.response) ||
                  opt.description === response.response
         );
         
-        console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: looking for "${response.response}" in options. Found: ${selectedOption ? `label=${selectedOption.label}, value=${selectedOption.value}, dimensionId=${selectedOption.dimensionId}` : 'NO MATCH'}`);
+        console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: looking for "${response.response}" in options. Found: ${selectedOption ? `label=${selectedOption.label}, value=${selectedOption.value}, score=${selectedOption.score}, dimensionId=${selectedOption.dimensionId}` : 'NO MATCH'}`);
         
         if (selectedOption) {
-          scoreValue = selectedOption.value;
+          // Determine scoreValue with fallbacks:
+          // 1. Use explicit 'score' property if available
+          // 2. If 'value' is numeric, use that
+          // 3. Try to parse 'value' as a number
+          // 4. For dimension-mapped options, default to 1 (each selection counts once)
+          if (selectedOption.score !== undefined) {
+            scoreValue = selectedOption.score;
+          } else if (typeof selectedOption.value === 'number') {
+            scoreValue = selectedOption.value;
+          } else {
+            const numericValue = Number(selectedOption.value);
+            if (!isNaN(numericValue)) {
+              scoreValue = numericValue;
+            }
+          }
           
           // Check for dimension mapping mode: each option has its own dimensionId
           // Note: dimensionId from JSON may be a string, so coerce to number for Map lookup
           const optionDimensionId = selectedOption.dimensionId !== undefined ? Number(selectedOption.dimensionId) : undefined;
           if (optionDimensionId !== undefined && dimensionMap.has(optionDimensionId)) {
             selectedDimensionId = optionDimensionId;
+            // For dimension-mapped options without explicit score, default to 1
+            if (scoreValue === undefined) {
+              scoreValue = 1;
+            }
           }
           // For style preference assessments, the value IS the dimension ID
-          else if (isStylePreferenceAssessment && dimensionMap.has(scoreValue)) {
+          else if (isStylePreferenceAssessment && scoreValue !== undefined && dimensionMap.has(scoreValue)) {
             selectedDimensionId = scoreValue;
           }
           console.log(`[MicroAssessmentScoring] Question ${response.questionIndex}: scoreValue=${scoreValue}, selectedDimensionId=${selectedDimensionId}`);
@@ -230,7 +250,7 @@ export async function calculateMicroAssessmentScores(
           // 6-point Likert scale: reverse = 7 - original
           scoreValue = 7 - scoreValue;
         } else {
-          const dimension = questionMapping.dimensionId ? dimensionMap.get(questionMapping.dimensionId) : null;
+          const dimension = questionMapping.dimensionId ? dimensionMap.get(Number(questionMapping.dimensionId)) : null;
           const maxScore = dimension?.maxScore ?? 5;
           const minScore = dimension?.minScore ?? 1;
           scoreValue = maxScore + minScore - scoreValue;
@@ -249,9 +269,10 @@ export async function calculateMicroAssessmentScores(
         const dimension = dimensionMap.get(selectedDimensionId);
         if (dimension) {
           const weight = questionMapping.weight ?? 1.0;
+          const dimId = Number(dimension.id);
           
-          if (!dimensionAggregates.has(dimension.id)) {
-            dimensionAggregates.set(dimension.id, {
+          if (!dimensionAggregates.has(dimId)) {
+            dimensionAggregates.set(dimId, {
               totalWeightedScore: 0,
               totalWeight: 0,
               count: 0,
@@ -261,7 +282,7 @@ export async function calculateMicroAssessmentScores(
             });
           }
           
-          const agg = dimensionAggregates.get(dimension.id)!;
+          const agg = dimensionAggregates.get(dimId)!;
           agg.totalWeightedScore += scoreValue * weight;
           agg.totalWeight += weight;
           agg.count += 1;
@@ -269,12 +290,13 @@ export async function calculateMicroAssessmentScores(
       }
       // Handle traditional scoring: aggregate scores to the question's dimension
       else if (scoreValue !== undefined && questionMapping.dimensionId && !isStylePreferenceAssessment) {
-        const dimension = dimensionMap.get(questionMapping.dimensionId);
+        const dimension = dimensionMap.get(Number(questionMapping.dimensionId));
         if (dimension) {
           const weight = questionMapping.weight ?? 1.0;
+          const dimId = Number(dimension.id);
           
-          if (!dimensionAggregates.has(dimension.id)) {
-            dimensionAggregates.set(dimension.id, {
+          if (!dimensionAggregates.has(dimId)) {
+            dimensionAggregates.set(dimId, {
               totalWeightedScore: 0,
               totalWeight: 0,
               count: 0,
@@ -284,7 +306,7 @@ export async function calculateMicroAssessmentScores(
             });
           }
           
-          const agg = dimensionAggregates.get(dimension.id)!;
+          const agg = dimensionAggregates.get(dimId)!;
           agg.totalWeightedScore += scoreValue * weight;
           agg.totalWeight += weight;
           agg.count += 1;
@@ -306,9 +328,10 @@ export async function calculateMicroAssessmentScores(
     // Falls back to responses.length if no weights were tracked (shouldn't happen)
     const maxPossibleWeight = totalAppliedWeight > 0 ? totalAppliedWeight : responses.length;
     for (const dimension of dimensions) {
-      const count = stylePreferenceCounts.get(dimension.id) ?? 0;
+      const dimId = Number(dimension.id);
+      const count = stylePreferenceCounts.get(dimId) ?? 0;
       // Set up so rawScore = count and normalization gives percentage of total weight
-      dimensionAggregates.set(dimension.id, {
+      dimensionAggregates.set(dimId, {
         totalWeightedScore: count,
         totalWeight: 1,  // So rawScore = count directly
         count: count,

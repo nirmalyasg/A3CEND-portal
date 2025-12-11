@@ -1382,9 +1382,14 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
       finalPrompt = finalPrompt.replace(/\{\{assessmentTitle\}\}/g, analysisData.assessmentTitle);
     }
 
-    // Replace userName
+    // Replace userName - support multiple placeholder formats
     if (analysisData.userName) {
       finalPrompt = finalPrompt.replace(/\{\{userName\}\}/g, analysisData.userName);
+      finalPrompt = finalPrompt.replace(/\{userName\}/g, analysisData.userName);
+      finalPrompt = finalPrompt.replace(/\{username\}/g, analysisData.userName);
+      finalPrompt = finalPrompt.replace(/\{\{username\}\}/g, analysisData.userName);
+      finalPrompt = finalPrompt.replace(/\[username\]/gi, analysisData.userName);
+      finalPrompt = finalPrompt.replace(/\[user name\]/gi, analysisData.userName);
     }
 
     // Replace skill areas
@@ -1442,11 +1447,13 @@ export async function generateOpenAIAnalysis(promptTemplate: string, analysisDat
           role: "system",
           content: `You are an expert psychological assessment analyst. Provide comprehensive, actionable insights based on the assessment responses and selected psychological frameworks.
 
-IMPORTANT FORMATTING RULES:
-1. Always use the ACTUAL dimension/trait names provided in the data (e.g., "Resourcefulness", "Optimism", "Adaptability") - NEVER use generic placeholders like "[Trait Name]" or "trait-specific behavior"
-2. Always use the ACTUAL user name provided - NEVER use placeholders like "{{userName}}" or "[username]"
-3. Reference specific scores and percentages from the dimension scores data
-4. Provide concrete, personalized insights based on the actual assessment results
+CRITICAL FORMATTING RULES - VIOLATIONS WILL CAUSE ERRORS:
+1. NEVER use placeholders like "[Trait Name]", "[trait name]", "[username]", "{username}", "{{userName}}", or similar - always use the ACTUAL names from the data
+2. NEVER use generic phrases like "trait-specific behavior" or "dimension-related insight" - be SPECIFIC using actual dimension names
+3. Always reference the ACTUAL dimension/trait names provided (e.g., "Resourcefulness", "Optimism", "Competing", "Collaborating")
+4. Always use the ACTUAL user's name provided in the analysis - never leave it as a placeholder
+5. Reference specific scores and percentages from the dimension scores data
+6. Every insight must directly relate to the actual assessment results and real dimension names
 
 Format your response as structured text with clear sections for Summary, Key Strengths, Development Areas, and Recommendations.`
         },

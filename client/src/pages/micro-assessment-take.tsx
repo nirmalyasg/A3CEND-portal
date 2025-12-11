@@ -708,15 +708,6 @@ export default function MicroAssessmentTake() {
           <label className="text-lg font-semibold text-gray-900 flex-1">
             {fullIndex + 1}. {question.question}
           </label>
-          {dimension && (
-            <Badge 
-              variant="outline" 
-              className="shrink-0 bg-purple-50 text-purple-700 border-purple-200"
-              data-testid={`dimension-badge-${fullIndex}`}
-            >
-              {dimension.shortCode || dimension.name}
-            </Badge>
-          )}
         </div>
         
         {scenarioContext && (
@@ -753,7 +744,11 @@ export default function MicroAssessmentTake() {
                     className="mt-1"
                   />
                   <span className="text-sm font-medium flex-1">
-                    <span className="font-bold">{option.label}:</span> {option.description || option.label}
+                    {option.description ? (
+                      <><span className="font-bold">{option.label}:</span> {option.description}</>
+                    ) : (
+                      option.label
+                    )}
                   </span>
                 </label>
               ))}

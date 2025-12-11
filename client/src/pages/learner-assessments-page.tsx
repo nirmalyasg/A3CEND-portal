@@ -252,7 +252,7 @@ export default function LearnerAssessmentsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab") || "micro";
+  const activeTab = searchParams.get("tab") || "personality";
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const { data: assessmentAssignments, isLoading } = useQuery<{ success: boolean; data: AssessmentAssignment[] }>({
@@ -310,17 +310,17 @@ export default function LearnerAssessmentsPage() {
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
           <TabsList className="grid w-full grid-cols-3 mb-6">
-            <TabsTrigger value="micro" className="flex items-center gap-2" data-testid="tab-micro-assessments">
-              <Zap className="h-4 w-4" />
-              Micro Assessments
+            <TabsTrigger value="personality" className="flex items-center gap-2" data-testid="tab-personality-tests">
+              <ExternalLink className="h-4 w-4" />
+              Personality Tests
             </TabsTrigger>
             <TabsTrigger value="360" className="flex items-center gap-2" data-testid="tab-360-assessments">
               <Users className="h-4 w-4" />
               360 Degree
             </TabsTrigger>
-            <TabsTrigger value="personality" className="flex items-center gap-2" data-testid="tab-personality-tests">
-              <ExternalLink className="h-4 w-4" />
-              Personality Tests
+            <TabsTrigger value="micro" className="flex items-center gap-2" data-testid="tab-micro-assessments">
+              <Zap className="h-4 w-4" />
+              Micro Assessments
             </TabsTrigger>
           </TabsList>
 
