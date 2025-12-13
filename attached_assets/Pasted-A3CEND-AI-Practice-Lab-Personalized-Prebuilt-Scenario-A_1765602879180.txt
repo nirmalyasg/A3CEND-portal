@@ -1,0 +1,355 @@
+A3CEND AI Practice Lab
+Personalized + Prebuilt Scenario Architecture (Developer Documentation)
+1. Purpose of This Change
+
+The AI Practice Lab currently supports static, prebuilt workplace scenarios.
+
+We are extending it to support:
+
+✅ Prebuilt curated scenarios (existing behavior)
+
+✅ User-generated, personalized scenarios based on real-life situations
+
+✅ A shared structured framework so both types behave consistently
+
+This is a non-breaking, additive evolution of the current system.
+
+2. Core Design Principle (Important)
+
+Scenarios are no longer just text.
+They are structured “conversation blueprints”.
+
+Each scenario—prebuilt or custom—is defined using the same 6-field framework:
+
+Context – Where is the conversation happening?
+
+Counter-persona – Who is the avatar and what do they care about?
+
+Tension – What makes this conversation non-trivial?
+
+User objective – What is the user trying to achieve?
+
+Conversation mode – Explore / Persuade / Resolve / Reflect / Challenge
+
+Skill lens – What capability is being exercised? (linked to skills)
+
+This structure allows:
+
+Personalization
+
+Consistent avatar behavior
+
+Meaningful analysis
+
+Infinite scenario generation without content explosion
+
+3. High-Level Architecture (What Changes, What Stays)
+What stays the same
+
+Skills → Scenarios → Avatar → Session → Transcript → Analysis
+
+HeyGen avatar streaming
+
+Whisper transcription
+
+AI analysis pipeline
+
+Existing frontend pages and session flow
+
+What changes
+
+scenarios now supports prebuilt + custom
+
+Scenarios store a structured config (JSON) in addition to text
+
+Sessions store an immutable snapshot of the scenario config
+
+Scenario generation becomes structured, not free-form text
+
+4. Updated Conceptual Model
+Scenario Types
+Type	Description
+prebuilt	Curated scenarios shipped with the platform
+custom	User-generated scenarios (real-life situations)
+
+Both types:
+
+Use the same framework
+
+Use the same avatar/session pipeline
+
+Use the same analysis logic
+
+5. Database Changes (Minimal, Additive)
+5.1 scenarios table (extend existing)
+
+Existing table is retained. Add the following columns:
+
+type: text                // "prebuilt" | "custom"
+createdByUserId: integer // FK to users.id, nullable
+isSaved: boolean         // for custom scenarios
+config: jsonb            // scenario blueprint (source of truth)
+
+archetypeKey: text       // e.g. "handle_skepticism"
+personaKey: text         // e.g. "skeptical_peer"
+topicKey: text           // e.g. "ai_work"
+
+conversationMode: text   // explore | persuade | resolve | reflect | challenge
+tension: text
+userObjective: text
+
+
+Notes
+
+Existing fields (context, instructions, description) remain for UI display
+
+config is the authoritative structure used at runtime
+
+5.2 transcripts table (1 critical addition)
+sessionConfig: jsonb
+
+
+This stores the exact scenario configuration used during the session, including:
+
+context
+
+persona behavior
+
+tension
+
+objective
+
+skill lens
+
+opening line
+
+difficulty
+
+This ensures:
+
+Analysis is accurate
+
+Sessions are replayable/debuggable
+
+Results are not affected by later scenario edits
+
+6. Scenario Blueprint (JSON Structure)
+
+Stored in:
+
+scenarios.config
+
+copied to transcripts.sessionConfig at session start
+
+Minimal v1 structure
+{
+  "framework": {
+    "context": {
+      "where": "Weekly project sync",
+      "roles": "You are the delivery lead, avatar is a stakeholder",
+      "background": "Timeline expectations are misaligned"
+    },
+    "counterPersona": {
+      "key": "impatient_stakeholder",
+      "caresAbout": ["speed", "visibility"]
+    },
+    "tension": {
+      "summary": "Speed vs feasibility",
+      "stakes": ["trust", "delivery risk"]
+    },
+    "userObjective": {
+      "primary": "Reset timeline without damaging relationship"
+    },
+    "conversationMode": "resolve",
+    "skillLens": {
+      "skillId": 3,
+      "focus": ["assertiveness", "clarity"]
+    }
+  },
+  "runtime": {
+    "openingLine": "I need this live by next Friday. Can you commit?",
+    "successSignals": [
+      "Clear articulation of constraints",
+      "Alternative plan proposed",
+      "Agreement on next steps"
+    ]
+  }
+}
+
+7. Topic Packs, Personas, Archetypes (Lightweight Approach)
+
+To avoid large schema changes:
+
+No new tables initially
+
+Use stable keys defined in shared constants
+
+Example:
+
+topicKey: "ai_work"
+personaKey: "skeptical_peer"
+archetypeKey: "handle_skepticism"
+
+
+These are curated in code (/shared/content/) and can later be migrated to tables without breaking APIs.
+
+8. API Changes (Incremental)
+8.1 GET /api/avatar/get-scenarios
+
+New filters
+
+type=prebuilt|custom|all
+
+mine=true (custom scenarios created by user)
+
+Response additions
+
+config
+
+archetypeKey, personaKey, topicKey
+
+conversationMode, tension, userObjective
+
+8.2 POST /api/generate-scenario-instructions (existing endpoint, new behavior)
+
+Input
+
+{
+  "skillId": 3,
+  "archetypeKey": "handle_skepticism",
+  "personaKey": "skeptical_peer",
+  "topicKey": "ai_work",
+  "userBrief": "Stakeholder pushing for unrealistic deadline",
+  "difficulty": "medium",
+  "duration": 360
+}
+
+
+Output
+
+{
+  "scenarioDraft": {
+    "name": "...",
+    "description": "...",
+    "context": "...",
+    "instructions": "...",
+    "config": { ...blueprint JSON... }
+  }
+}
+
+8.3 POST /api/scenario/save (new, optional)
+
+Saves a generated draft as a custom scenario.
+
+8.4 POST /api/avatar/session/start (extend existing)
+
+Accept either:
+
+scenarioId
+
+OR scenarioConfig (for run-once custom scenarios)
+
+At session start:
+
+Resolve final scenario config
+
+Create roleplaySession
+
+Create transcripts
+
+Write transcripts.sessionConfig
+
+Start HeyGen session
+
+9. Frontend Changes (Minimal)
+Add one new entry point
+
+On /avatar/practice:
+
+“Create from my real situation”
+
+Flow:
+
+Select skill
+
+Select archetype / persona / topic (dropdowns)
+
+Enter 2–3 line brief
+
+Generate scenario
+
+Preview (existing scenario-details page)
+
+Start now / Save
+
+All existing pages and session UI remain unchanged.
+
+10. Analysis Updates (Build on Existing Logic)
+
+Your aiSessionAnalysis already captures delivery metrics.
+
+Add analysis that reads:
+
+transcripts.sessionConfig.framework.userObjective
+
+transcripts.sessionConfig.framework.skillLens
+
+Recommended additions:
+
+objectiveAchievement (jsonb)
+
+lensScores (jsonb)
+
+evidenceMoments (jsonb with transcript snippets)
+
+This makes feedback scenario-specific, not generic.
+
+11. Migration Strategy (Safe for Production)
+
+Add new columns (nullable)
+
+Backfill existing scenarios:
+
+type = "prebuilt"
+
+generate basic config from existing context/instructions
+
+Update session start to always write sessionConfig
+
+Deploy custom scenario generation
+
+Add UI entry point
+
+No existing functionality breaks.
+
+12. Key Rule for Developers (Non-Negotiable)
+
+Never run a session without persisting the resolved sessionConfig.
+
+This guarantees:
+
+Correct analysis
+
+Traceability
+
+Future-proofing
+
+13. Summary (What This Enables)
+
+Infinite, personalized scenarios
+
+Controlled behavior via archetypes/personas
+
+Clean analysis aligned to user intent
+
+No content explosion
+
+No major refactor
+
+If you want, next I can:
+
+Provide Drizzle schema code blocks for the exact column additions
+
+Provide LLM prompt templates for scenario generation and persona enforcement
+
+Or help you create the initial curated lists of archetypes, personas, and topic keys for v1
