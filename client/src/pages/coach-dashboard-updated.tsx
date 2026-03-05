@@ -199,6 +199,7 @@ import {
 } from "lucide-react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import CoachProductTour from "@/components/onboarding/coach-product-tour";
+import CoachPageTour from "@/components/onboarding/coach-page-tour";
 import { AssessmentsList } from "@/pages/assessments-page";
 import { CourseCards } from "@/pages/courses-page";
 import CoacheesTab from "@/components/coaching/coachees-tab";
@@ -5589,6 +5590,8 @@ export default function CoachDashboard() {
     setShowTour(false);
   };
 
+  const [showPageTour, setShowPageTour] = useState(false);
+
   // State for tabs and forms
   // Default to "dashboard" or detect from path
   const [activeTab, setActiveTab] = useState(finalTab);
@@ -6404,6 +6407,7 @@ export default function CoachDashboard() {
     <ModernDashboardLayout
       navSections={coachNavSections}
       initialActiveSection={getInitialActiveSection(activeTab)}
+      onTourClick={() => setShowPageTour(true)}
       headerContent={
         <div className="flex items-center gap-2 px-3 py-2">
           {isCompanyCoach && (
@@ -6865,6 +6869,11 @@ export default function CoachDashboard() {
         </DialogContent>
       </Dialog>
       <CoachProductTour open={showTour} onClose={handleTourClose} />
+      <CoachPageTour
+        open={showPageTour}
+        onClose={() => setShowPageTour(false)}
+        activeSection={getInitialActiveSection(activeTab)}
+      />
     </ModernDashboardLayout>
   );
 }

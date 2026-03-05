@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -190,6 +191,7 @@ export default function CoachProductTour({ open, onClose }: CoachProductTourProp
         className="max-w-lg w-full p-0 overflow-hidden rounded-2xl border-0 shadow-2xl"
         onInteractOutside={(e) => e.preventDefault()}
       >
+        <VisuallyHidden><DialogTitle>Product Tour</DialogTitle></VisuallyHidden>
         <div className="flex flex-col">
           {/* Header gradient */}
           <div className={`bg-gradient-to-br ${current.color} px-8 pt-8 pb-10 relative`}>

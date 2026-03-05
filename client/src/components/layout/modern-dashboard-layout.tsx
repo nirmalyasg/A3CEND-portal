@@ -44,6 +44,7 @@ import {
   Library,
   ExternalLink,
   ClipboardCheck,
+  HelpCircle,
 } from "lucide-react";
 import {
   Avatar,
@@ -113,6 +114,7 @@ interface DashboardLayoutProps {
   initialActiveSection?: string;
   activeItem?: string;
   hideTopMenu?: boolean;
+  onTourClick?: () => void;
 }
 
 // Primary navigation component for the left sidebar
@@ -122,12 +124,14 @@ const PrimaryNavigation = ({
   onSectionChange,
   isCollapsed,
   onToggleCollapse,
+  onTourClick,
 }: {
   navSections: NavSection[];
   activeSection: string;
   onSectionChange: (sectionId: string) => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  onTourClick?: () => void;
 }) => {
   const { user, logout } = useAuth();
   console.log("user modern dashboard", navSections);
@@ -243,6 +247,33 @@ const PrimaryNavigation = ({
               })}
           </div>
         </ScrollArea>
+
+        {/* Tour button */}
+        {onTourClick && (
+          <div className="px-2 pt-2">
+            {isCollapsed ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={onTourClick}
+                    className="w-full flex justify-center items-center px-3 py-2.5 rounded-lg transition-colors text-white hover:bg-white/10"
+                  >
+                    <HelpCircle className="h-5 w-5 flex-shrink-0" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="font-medium">Page Tour</TooltipContent>
+              </Tooltip>
+            ) : (
+              <button
+                onClick={onTourClick}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left text-white hover:bg-white/10"
+              >
+                <HelpCircle className="h-5 w-5 flex-shrink-0" />
+                <span className="font-medium text-sm">Page Tour</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Settings section at bottom */}
         <div className="px-2 py-4 border-t border-[#036a79]/30">
@@ -893,6 +924,7 @@ export default function ModernDashboardLayout({
   initialActiveSection,
   activeItem,
   hideTopMenu,
+  onTourClick,
 }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -1142,6 +1174,7 @@ export default function ModernDashboardLayout({
           activeSection={activeSection}
           onSectionChange={setActiveSection}
           isCollapsed={isPrimaryCollapsed}
+          onTourClick={onTourClick}
           onToggleCollapse={() => {
             setIsPrimaryCollapsed((prev) => {
               const next = !prev;
