@@ -1140,8 +1140,8 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                     </div>
                   )}
 
-                {/* Other Standard Assessments Section */}
-                {allAssessments.filter(
+                {/* Other Standard Assessments Section - Admin only, hidden from coaches */}
+                {user?.isAdmin && allAssessments.filter(
                   (assessment) =>
                     assessment.type !== "external" &&
                     assessment.type !== "micro-assessment",
@@ -1235,16 +1235,14 @@ export function AssessmentsList({ coachId }: { coachId?: number }) {
                 {/* No assessments message */}
                 {(!all360Assessments?.success ||
                   all360Assessments.data.length === 0) &&
-                  allAssessments.length === 0 && (
+                  allAssessments.filter(a => a.type === "external" || a.type === "micro-assessment").length === 0 && (
                     <div className="text-center py-12">
                       <ClipboardList className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                       <h3 className="text-lg font-medium text-gray-900 mb-2">
                         No assessments available
                       </h3>
                       <p className="text-gray-500 max-w-md mx-auto">
-                        There are no 360-degree or external assessments assigned
-                        to you at the moment. Check back later or contact your
-                        administrator.
+                        There are no 360-degree, external, or micro assessments available at the moment. Contact your administrator.
                       </p>
                     </div>
                   )}
