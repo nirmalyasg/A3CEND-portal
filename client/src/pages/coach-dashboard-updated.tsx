@@ -2822,17 +2822,12 @@ const DashboardTab: React.FC<{
   setActiveTab: (tab: string) => void;
 }> = ({ coachProfile, coachSessions, activeTab, setActiveTab }) => {
   const { user } = useAuth();
-  const { data, isLoading, error, refetch } = useQuery<
+
+  const { data: ratingData, isLoading: ratingLoading } = useQuery<
     ApiResponse<{ success: boolean; rating: number | null }>
-  >({
-    queryKey: ["/api/feedback/rating"],
-  });
-  // Fetch the coach's sessions stats with type
-  const {
-    data: coachSessionsStatsResponse,
-    isLoading: statsLoading,
-    error: statsError,
-  } = useQuery<
+  >({ queryKey: ["/api/feedback/rating"] });
+
+  const { data: statsResponse, isLoading: statsLoading } = useQuery<
     ApiResponse<{
       totalSessions: number;
       upcomingSessions: number;
@@ -2851,351 +2846,316 @@ const DashboardTab: React.FC<{
     enabled: !!user && (user?.userType === "coach" || user?.isAdmin),
   });
 
-  const coachSessionsStats = coachSessionsStatsResponse?.data || null;
-  console.log("coachSessionsStats", coachSessionsStats);
+  const stats = statsResponse?.data || null;
+
+  const upcomingSessions = (coachSessions || []).filter(
+    (s) => new Date(s.scheduledAt) > new Date() && s.status !== "cancelled",
+  );
+
+  const greeting = (() => {
+    const h = new Date().getHours();
+    if (h < 12) return "Good morning";
+    if (h < 17) return "Good afternoon";
+    return "Good evening";
+  })();
+
+  const quickActions = [
+    {
+      label: "Sessions",
+      icon: CalendarIcon,
+      color: "text-[#fa6793] bg-[#fa6793]/10",
+      onClick: () => setActiveTab("sessions"),
+    },
+    {
+      label: "Availability",
+      icon: CalendarClock,
+      color: "text-[#04aac4] bg-[#04aac4]/10",
+      onClick: () => setActiveTab("availability"),
+    },
+    {
+      label: "Notes",
+      icon: FileText,
+      color: "text-violet-500 bg-violet-100",
+      onClick: () => setActiveTab("notes"),
+    },
+    {
+      label: "Coachees",
+      icon: UsersIcon,
+      color: "text-emerald-600 bg-emerald-100",
+      onClick: () => setActiveTab("coachees"),
+    },
+    {
+      label: "Assessments",
+      icon: Award,
+      color: "text-amber-600 bg-amber-100",
+      onClick: () => setActiveTab("assessments"),
+    },
+    {
+      label: "Analytics",
+      icon: BarChart2,
+      color: "text-indigo-500 bg-indigo-100",
+      onClick: () => setActiveTab("analytics"),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Enhanced Welcome card with the specified color theme */}
-      <Card className="border shadow-sm bg-gradient-to-r from-[#fa6793]/15 to-[#04aac4]/5">
-        <CardContent className="pt-6 pb-6">
-          <div className="flex flex-col md:flex-row md:items-center gap-4">
-            <Avatar className="h-16 w-16 border-2 border-[#fa6793]/30">
-              <AvatarImage
-                src={coachProfile?.profileImage || ""}
-                alt={coachProfile?.name}
-              />
-              <AvatarFallback className="bg-[#fa6793]/20 text-[#fa6793] text-xl">
-                {coachProfile?.name?.charAt(0)}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <h2 className="text-2xl font-bold text-[#fa6793]">
-                Welcome, {coachProfile?.name}
-              </h2>
-              <p className="text-muted-foreground">
-                Here's an overview of your coaching activities
-              </p>
-              <div className="flex items-center mt-2 gap-2">
-                <Badge
-                  variant="outline"
-                  className="bg-[#04aac4]/10 text-[#04aac4] border-[#04aac4]/30"
-                >
-                  <Clock className="h-3 w-3 mr-1" /> Coach
-                </Badge>
-                {coachProfile?.expertiseAreas &&
-                  coachProfile.expertiseAreas.length > 0 && (
-                    <Badge
-                      variant="outline"
-                      className="bg-[#fa6793]/10 text-[#fa6793] border-[#fa6793]/30"
-                    >
-                      {coachProfile.expertiseAreas[0]}
-                    </Badge>
-                  )}
+    <div className="space-y-5">
+      {/* ── Welcome Banner ── */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#fa6793] via-[#d44e7a] to-[#04aac4] p-6 text-white shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <Avatar className="h-14 w-14 border-2 border-white/30 shadow-sm flex-shrink-0">
+            <AvatarImage src={coachProfile?.profileImage || ""} alt={coachProfile?.name} />
+            <AvatarFallback className="bg-white/20 text-white text-xl font-bold">
+              {coachProfile?.name?.charAt(0) || "C"}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="text-white/70 text-sm font-medium">{greeting}</p>
+            <h1 className="text-2xl font-bold leading-tight truncate">
+              {coachProfile?.name || user?.displayName || "Coach"}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 mt-1.5">
+              <span className="inline-flex items-center gap-1 bg-white/15 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+                <Headphones className="h-3 w-3" /> Professional Coach
+              </span>
+              {coachProfile?.expertiseAreas?.[0] && (
+                <span className="inline-flex items-center gap-1 bg-white/15 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+                  <Star className="h-3 w-3" /> {coachProfile.expertiseAreas[0]}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="sm:ml-auto text-right hidden sm:block">
+            <p className="text-white/60 text-xs mb-0.5">Today</p>
+            <p className="text-white font-semibold text-sm">
+              {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 4 Stat Cards ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Total Sessions */}
+        <Card className="border-0 shadow-sm bg-white">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Sessions</span>
+              <div className="h-8 w-8 rounded-lg bg-[#04aac4]/10 flex items-center justify-center">
+                <CalendarDays className="h-4 w-4 text-[#04aac4]" />
               </div>
             </div>
-            <div className="ml-auto mt-4 md:mt-0 hidden md:block">
-              {/* <Button
-                variant="outline"
-                className="bg-white border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/5"
-                onClick={() => setActiveTab("availability")}
-              >
-                <Clock className="h-4 w-4 mr-2" />
-                Manage Availability
-              </Button> */}
+            <p className="text-3xl font-bold text-slate-800">{coachSessions?.length ?? 0}</p>
+            <p className="text-xs text-slate-400 mt-1">All time</p>
+          </CardContent>
+        </Card>
+
+        {/* Upcoming Sessions */}
+        <Card className="border-0 shadow-sm bg-white">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Upcoming</span>
+              <div className="h-8 w-8 rounded-lg bg-[#fa6793]/10 flex items-center justify-center">
+                <CalendarClock className="h-4 w-4 text-[#fa6793]" />
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+            <p className="text-3xl font-bold text-slate-800">{upcomingSessions.length}</p>
+            <p className="text-xs text-slate-400 mt-1">Scheduled ahead</p>
+          </CardContent>
+        </Card>
 
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg flex items-center">
-            <Zap className="h-5 w-5 mr-2 text-[#04aac4]" />
-            Quick Actions
-          </CardTitle>
-        </CardHeader>
+        {/* Active Coachees */}
+        <Card className="border-0 shadow-sm bg-white">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Coachees</span>
+              <div className="h-8 w-8 rounded-lg bg-violet-100 flex items-center justify-center">
+                <UsersIcon className="h-4 w-4 text-violet-500" />
+              </div>
+            </div>
+            {statsLoading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : (
+              <p className="text-3xl font-bold text-slate-800">{stats?.users?.length ?? 0}</p>
+            )}
+            <p className="text-xs text-slate-400 mt-1">Active now</p>
+          </CardContent>
+        </Card>
 
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4">
-            <InviteLearner coachProfile={coachProfile} />
-            <RecommendationInvite coachProfile={coachProfile} />
+        {/* Rating */}
+        <Card className="border-0 shadow-sm bg-white">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rating</span>
+              <div className="h-8 w-8 rounded-lg bg-amber-100 flex items-center justify-center">
+                <Star className="h-4 w-4 text-amber-500" />
+              </div>
+            </div>
+            {ratingLoading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : ratingData?.data?.rating ? (
+              <div className="flex items-end gap-1">
+                <p className="text-3xl font-bold text-slate-800">{ratingData.data.rating}</p>
+                <span className="text-xs text-slate-400 mb-1">/ 5</span>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400 font-medium pt-1">No rating yet</p>
+            )}
+            <p className="text-xs text-slate-400 mt-1">Learner feedback</p>
+          </CardContent>
+        </Card>
+      </div>
 
-            <Card
-              className="border-[#04aac4]/10 hover:border-[#04aac4]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#04aac4]/5"
-              onClick={() => setActiveTab("availability")}
-            >
-              <CardContent className="p-4 flex items-center">
-                <div className="h-12 w-12 rounded-full bg-[#04aac4]/10 flex items-center justify-center mr-4">
-                  <CalendarClock className="h-6 w-6 text-[#04aac4]" />
+      {/* ── Main Grid: Sessions + Sidebar ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Upcoming Sessions — 2/3 width */}
+        <Card className="border-0 shadow-sm lg:col-span-2">
+          <CardHeader className="pb-3 border-b">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-[#04aac4]/10 flex items-center justify-center">
+                  <CalendarIcon className="h-4 w-4 text-[#04aac4]" />
                 </div>
-                <div>
-                  <h3 className="font-medium mb-1">Manage Availability</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Update your coaching slots
-                  </p>
+                Upcoming Sessions
+              </CardTitle>
+              {upcomingSessions.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-[#04aac4] hover:text-[#04aac4]/80 h-7 px-2"
+                  onClick={() => setActiveTab("sessions")}
+                >
+                  View all
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            {upcomingSessions.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center px-6">
+                <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                  <CalendarIcon className="h-6 w-6 text-slate-400" />
                 </div>
-              </CardContent>
-            </Card>
+                <p className="text-sm font-medium text-slate-600">No upcoming sessions</p>
+                <p className="text-xs text-slate-400 mt-1">Sessions you schedule will appear here</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-4 text-xs border-[#04aac4]/30 text-[#04aac4]"
+                  onClick={() => setActiveTab("availability")}
+                >
+                  <CalendarClock className="h-3.5 w-3.5 mr-1.5" />
+                  Set availability
+                </Button>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {upcomingSessions.slice(0, 4).map((session) => {
+                  const sessionDate = new Date(session.scheduledAt);
+                  const now = new Date();
+                  const windowStart = new Date(sessionDate);
+                  windowStart.setMinutes(windowStart.getMinutes() - 15);
+                  const windowEnd = new Date(sessionDate);
+                  windowEnd.setMinutes(windowEnd.getMinutes() + session.duration + 30);
+                  const canJoin = now >= windowStart && now <= windowEnd && session.status === "scheduled";
+                  const meetingUrl = session.meetingUrl || (session.meetingType === "jitsi" ? `https://meet.jit.si/a3cend-coaching-${session.id}` : undefined);
 
-            <Card
-              className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
-              onClick={() => setActiveTab("sessions")}
-            >
-              <CardContent className="p-4 flex items-center">
-                <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
-                  <CalendarIcon className="h-6 w-6 text-[#fa6793]" />
-                </div>
-                <div>
-                  <h3 className="font-medium mb-1">View Sessions</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Manage upcoming sessions
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                  return (
+                    <div key={session.id} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition-colors">
+                      <div className="flex-shrink-0 w-12 text-center">
+                        <p className="text-[10px] font-bold uppercase text-slate-400">
+                          {sessionDate.toLocaleDateString("en-GB", { month: "short" })}
+                        </p>
+                        <p className="text-xl font-bold text-slate-800 leading-none">
+                          {sessionDate.getDate()}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          {sessionDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
+                      <div className="w-px h-10 bg-slate-200 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm text-slate-800 truncate">{session.topic}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          With {session.user?.displayName || "Unknown"} · {session.duration}min
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {canJoin && meetingUrl ? (
+                          <Button size="sm" className="h-7 px-3 text-xs bg-[#fa6793] hover:bg-[#e55a87] text-white border-0" asChild>
+                            <a href={meetingUrl} target="_blank" rel="noopener noreferrer">
+                              <Video className="h-3 w-3 mr-1" /> Join
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-slate-200 text-slate-600" asChild>
+                            <Link to={`/coaching/sessions/${session.id}`}>View</Link>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-            <Card
-              className="border-[#fa6793]/10 hover:border-[#fa6793]/30 transition-colors cursor-pointer bg-gradient-to-br from-white to-[#fa6793]/5"
-              onClick={() => setActiveTab("notes")}
-            >
-              <CardContent className="p-4 flex items-center">
-                <div className="h-12 w-12 rounded-full bg-[#fa6793]/10 flex items-center justify-center mr-4">
-                  <FileText className="h-6 w-6 text-[#fa6793]" />
+        {/* Right Sidebar — 1/3 width */}
+        <div className="flex flex-col gap-5">
+          {/* Quick Actions */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-[#fa6793]/10 flex items-center justify-center">
+                  <Zap className="h-4 w-4 text-[#fa6793]" />
                 </div>
-                <div>
-                  <h3 className="font-medium mb-1">Notes & Actions</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Review session notes
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </CardContent>
-      </Card>
-      {/* Enhanced Coach Stats Card with theme colors */}
-      {coachSessionsStats && (
-        <>
-          <Card className="border shadow-sm">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex items-center">
-                <BarChart2 className="h-5 w-5 mr-2 text-[#04aac4]" />
-                Coaching Stats
+                Quick Actions
               </CardTitle>
             </CardHeader>
-            <CardContent className="pt-2">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-[#04aac4]/10 p-4 rounded-lg border border-[#04aac4]/20 hover:shadow-sm transition-shadow">
-                  <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
-                    <CalendarDays className="h-4 w-4 mr-2" />
-                    Total Sessions
-                  </h3>
-                  <p className="text-3xl font-bold text-[#04aac4] mt-2">
-                    {/* {coachSessionsStats?.totalSessions || 0} */}
-                    {coachSessions?.length || 0}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    All time sessions
-                  </p>
-                </div>
-                <div className="bg-[#fa6793]/10 p-4 rounded-lg border border-[#fa6793]/20 hover:shadow-sm transition-shadow">
-                  <h3 className="text-sm font-medium text-[#fa6793] flex items-center">
-                    <CalendarClock className="h-4 w-4 mr-2" />
-                    Upcoming Sessions
-                  </h3>
-                  <p className="text-3xl font-bold text-[#fa6793] mt-2">
-                    {/* {coachSessionsStats?.upcomingSessions || 0} */}
-                    {coachSessions?.filter(
-                      (s) =>
-                        new Date(s.scheduledAt) > new Date() &&
-                        s.status !== "cancelled",
-                    ).length || 0}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Scheduled upcoming sessions
-                  </p>
-                </div>
-                <div className="bg-[#ff97a6]/15 p-4 rounded-lg border border-[#ff97a6]/30 hover:shadow-sm transition-shadow">
-                  <h3 className="text-sm font-medium text-[#04aac4] flex items-center">
-                    <Star className="h-4 w-4 mr-2" />
-                    Average Rating
-                  </h3>
-                  <div className="flex items-center mt-2">
-                    {isLoading ? (
-                      <div>
-                        <LoadingSpinner size="sm" />
+            <CardContent className="p-4">
+              <div className="grid grid-cols-3 gap-2">
+                {quickActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <button
+                      key={action.label}
+                      onClick={action.onClick}
+                      className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl hover:bg-slate-50 transition-colors group text-center"
+                    >
+                      <div className={`h-9 w-9 rounded-xl ${action.color} flex items-center justify-center group-hover:scale-105 transition-transform`}>
+                        <Icon className="h-4 w-4" />
                       </div>
-                    ) : data?.data?.rating === null ? (
-                      <>
-                        <p className="text-xs text-center text-muted-foreground">
-                          No rating yet
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-3xl font-bold text-[#04aac4] mr-1">
-                          {data?.data?.rating}
-                        </span>
-                        <div className="flex">
-                          {/* {[1, 2, 3, 4, 5].map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-[#04aac4] text-[#04aac4]" />
-                  ))} */}
-                          <StarRating rating={data?.data?.rating || 4.6} />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Based on learner feedback
-                  </p>
-                </div>
+                      <span className="text-[10px] font-medium text-slate-600 leading-tight">{action.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
-        </>
-      )}
-      {isFeatureLive() && (
-        <ActiveLearners
-          isLoading={statsLoading}
-          users={coachSessionsStats?.users}
-        />
-      )}
-      {/* Grid layout for side-by-side cards */}
-      {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6"> */}
-      <div className="">
-        {/* Enhanced Upcoming sessions preview with theme colors */}
-        <Card className="border shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center">
-              <Calendar className="h-5 w-5 mr-2 text-[#04aac4]" />
-              Upcoming Sessions
-            </CardTitle>
-            <CardDescription>Your next coaching sessions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {coachSessions
-              ?.filter(
-                (session) =>
-                  new Date(session.scheduledAt) > new Date() &&
-                  session.status !== "cancelled",
-              )
-              .slice(0, 2)
-              .map((session) => {
-                // Calculate if meeting is available to join (15 min before to 30 min after session end)
-                const sessionDate = new Date(session.scheduledAt);
-                const now = new Date();
-                const meetingStartWindow = new Date(sessionDate);
-                meetingStartWindow.setMinutes(
-                  meetingStartWindow.getMinutes() - 15,
-                );
 
-                const meetingEndWindow = new Date(sessionDate);
-                meetingEndWindow.setMinutes(
-                  meetingEndWindow.getMinutes() + session.duration + 30,
-                );
-
-                const canJoinMeeting =
-                  now >= meetingStartWindow &&
-                  now <= meetingEndWindow &&
-                  session.status === "scheduled";
-
-                // Create a fallback meeting URL for Jitsi meetings if no URL is provided
-                const effectiveMeetingUrl =
-                  session.meetingUrl ||
-                  (session.meetingType === "jitsi"
-                    ? `https://meet.jit.si/a3cend-coaching-${session.id}`
-                    : undefined);
-
-                return (
-                  <div
-                    key={session.id}
-                    className="flex flex-col gap-3 py-3 border-b last:border-0"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="bg-[#04aac4]/10 p-2 rounded-full">
-                        <CalendarIcon className="h-5 w-5 text-[#04aac4]" />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-medium">{session.topic}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(session.scheduledAt).toLocaleDateString()} •{" "}
-                          {new Date(session.scheduledAt).toLocaleTimeString(
-                            [],
-                            { hour: "2-digit", minute: "2-digit" },
-                          )}
-                        </p>
-                        <p className="text-sm mt-1">
-                          With: {session.user?.displayName || "Unknown Learner"}
-                        </p>
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-[#04aac4]/30 text-[#04aac4] hover:bg-[#04aac4]/5"
-                        asChild
-                      >
-                        <Link to={`/coaching/sessions/${session.id}`}>
-                          View
-                        </Link>
-                      </Button>
-                    </div>
-
-                    {/* Join meeting button - simplified for side layout */}
-                    {effectiveMeetingUrl && canJoinMeeting && (
-                      <div className="mt-1 ml-10">
-                        <Button
-                          className="bg-[#fa6793] hover:bg-[#fa6793]"
-                          size="sm"
-                          asChild
-                        >
-                          <a
-                            href={effectiveMeetingUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <Video className="h-4 w-4 mr-2" />
-                            Join Meeting Now
-                          </a>
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-            {(!coachSessions ||
-              coachSessions.filter(
-                (session) =>
-                  new Date(session.scheduledAt) > new Date() &&
-                  session.status !== "cancelled",
-              ).length === 0) && (
-              <div className="text-center py-6">
-                <CalendarIcon className="h-10 w-10 text-muted-foreground/60 mx-auto mb-3" />
-                <p className="text-muted-foreground">No upcoming sessions</p>
-              </div>
-            )}
-
-            {coachSessions &&
-              coachSessions.filter(
-                (session) =>
-                  new Date(session.scheduledAt) > new Date() &&
-                  session.status !== "cancelled",
-              ).length > 2 && (
-                <div className="flex justify-center mt-4">
-                  <Button
-                    variant="link"
-                    className="text-[#04aac4] hover:text-[#04aac4]/80"
-                    onClick={() => setActiveTab("sessions")}
-                  >
-                    View All
-                  </Button>
+          {/* Invite */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-emerald-100 flex items-center justify-center">
+                  <UsersIcon className="h-4 w-4 text-emerald-600" />
                 </div>
-              )}
-          </CardContent>
-        </Card>
-        {/* Your Development Journey */}
-        {/* Enhanced quick actions with theme colors */}
+                Invite & Grow
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 space-y-2">
+              <InviteLearner coachProfile={coachProfile} />
+              <RecommendationInvite coachProfile={coachProfile} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
+
+      {/* ── Active Coachees Row ── */}
+      {isFeatureLive() && (
+        <ActiveLearners isLoading={statsLoading} users={stats?.users} />
+      )}
     </div>
   );
 };
