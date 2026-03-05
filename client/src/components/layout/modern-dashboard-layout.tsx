@@ -192,11 +192,9 @@ const PrimaryNavigation = ({
                       onSectionChange(section.id);
                       if (!section.items || section.items.length === 0) {
                         if (section.onClick) section.onClick();
-                        if (section.to) navigate(section.to);
                       } else if (section.items.length > 0) {
                         const first = section.items[0];
                         if (first.onClick) first.onClick();
-                        if (first.to) navigate(first.to);
                       }
                     }}
                     className={cn(
@@ -371,6 +369,7 @@ const SecondaryNavigation = ({
                 <Link
                   to={item.to}
                   onClick={(e) => {
+                    e.preventDefault();
                     if (item.onClick) item.onClick(e);
                   }}
                   className={cn(
@@ -411,7 +410,7 @@ const SecondaryNavigation = ({
                     <Link
                       key={subItem.to}
                       to={subItem.to}
-                      onClick={subItem.onClick}
+                      onClick={(e) => { e.preventDefault(); if (subItem.onClick) subItem.onClick(e); }}
                       className={cn(
                         "flex items-center gap-2 px-2.5 py-1.5 rounded-md transition-colors text-xs",
                         isActiveItem(subItem)
