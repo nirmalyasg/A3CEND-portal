@@ -815,7 +815,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         description: "Profile image uploaded successfully",
       });
 
-      // Refresh the coach profile to show the new image
+      // Force fresh fetch to show the new image
+      queryClient.removeQueries({ queryKey: ["/api/coach/profile"] });
       queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
     } catch (error) {
       console.error("Error uploading profile image:", error);
@@ -866,6 +867,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
         description: "Cover image uploaded successfully",
       });
 
+      // Force fresh fetch to show the new image
+      queryClient.removeQueries({ queryKey: ["/api/coach/profile"] });
       queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
     } catch (error) {
       console.error("Error uploading cover image:", error);
@@ -5795,7 +5798,13 @@ export default function CoachDashboard() {
         description: "Your profile has been updated",
       });
 
-      // Aggressive cache invalidation to ensure fresh data
+      // If the response includes the updated profile, seed the cache directly
+      // so the UI updates immediately without waiting for a refetch
+      if (data?.success && data?.data) {
+        queryClient.setQueryData(["/api/coach/profile"], data);
+      }
+
+      // Also force-clear and refetch to ensure we have the absolute latest
       queryClient.removeQueries({ queryKey: ["/api/coach/profile"] });
       queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
 
@@ -6291,7 +6300,8 @@ export default function CoachDashboard() {
         description: "Profile image uploaded successfully",
       });
 
-      // Refresh the coach profile to show the new image
+      // Force fresh fetch to show the new image
+      queryClient.removeQueries({ queryKey: ["/api/coach/profile"] });
       queryClient.invalidateQueries({ queryKey: ["/api/coach/profile"] });
     } catch (error) {
       console.error("Error uploading profile image:", error);

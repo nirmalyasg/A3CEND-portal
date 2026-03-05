@@ -3931,7 +3931,23 @@ Select 8-12 total components that create a comprehensive learning journey with m
         JSON.stringify(updatedCoach.availability, null, 2),
       );
 
-      res.json(updatedCoach);
+      // Generate signed URLs for profile and cover images
+      if (updatedCoach.profileImage) {
+        try {
+          updatedCoach.profileImage = await generateSignedUrl(updatedCoach.profileImage);
+        } catch (urlErr) {
+          console.error("[API] Error generating signed URL for profile image:", urlErr);
+        }
+      }
+      if (updatedCoach.coverImage) {
+        try {
+          updatedCoach.coverImage = await generateSignedUrl(updatedCoach.coverImage);
+        } catch (urlErr) {
+          console.error("[API] Error generating signed URL for cover image:", urlErr);
+        }
+      }
+
+      res.json({ success: true, data: updatedCoach });
     } catch (error) {
       console.error("[API] Error updating coach:", error);
       res.status(500).json({

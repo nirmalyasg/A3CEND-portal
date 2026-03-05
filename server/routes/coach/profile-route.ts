@@ -83,13 +83,13 @@ router.patch('/profile', requireCoach, async (req, res) => {
         // Keep the S3 key if we can't generate a signed URL
       }
     }
-    // If coach has a profile image, generate a signed URL for it
-    if (updatedCoach.coverimage) {
+    // If coach has a cover image, generate a signed URL for it
+    if (updatedCoach.coverImage) {
       try {
-        const signedUrl = await generateSignedUrl(updatedCoach.coverimage);
+        const signedUrl = await generateSignedUrl(updatedCoach.coverImage);
         console.log('[Coach Profile] Generated signed URL for updated cover image:', signedUrl);
         // Update the coach object with the signed URL
-        updatedCoach.coverimage = signedUrl;
+        updatedCoach.coverImage = signedUrl;
       } catch (urlError) {
         console.error('[Coach Profile] Error generating signed URL for updated cover image:', urlError);
         // Keep the S3 key if we can't generate a signed URL
