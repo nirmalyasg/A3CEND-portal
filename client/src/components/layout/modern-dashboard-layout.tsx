@@ -62,6 +62,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../../components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 // Import the shared admin navigation
@@ -163,121 +169,114 @@ const PrimaryNavigation = ({
       </div>
 
       {/* Navigation sections */}
-      <ScrollArea className="flex-1 px-2 py-4">
-        <div className="space-y-2">
-          {navSections
-            .filter((section) => {
-              // Admin users should see all sections regardless of feature flags
-              if (user?.isAdmin) {
+      <TooltipProvider delayDuration={0}>
+        <ScrollArea className="flex-1 px-2 py-4">
+          <div className="space-y-1">
+            {navSections
+              .filter((section) => {
+                if (user?.isAdmin) return true;
+                if (section.id === "avatar" && !user?.features?.AI_PRACTICE) return false;
+                if (section.id === "learning" && !user?.features?.LEARNING) return false;
+                if (section.id === "assessments" && !user?.features?.ASSESSMENT) return false;
+                if (section.id === "notes" && !user?.features?.NOTES_ACTIONS) return false;
+                if (section.id === "coaching" && !user?.features?.COACHING) return false;
                 return true;
-              }
-              // skip "avatar" section if feature disabled
-              if (section.id === "avatar" && !user?.features?.AI_PRACTICE) {
-                return false;
-              }
-              if (section.id === "learning" && !user?.features?.LEARNING) {
-                return false;
-              }
-              if (section.id === "assessments" && !user?.features?.ASSESSMENT) {
-                return false;
-              }
-              if (section.id === "notes" && !user?.features?.NOTES_ACTIONS) {
-                return false;
-              }
-              if (section.id === "coaching" && !user?.features?.COACHING) {
-                return false;
-              }
-              return true;
-            })
-            .map((section) => (
-              <button
-                key={section.id}
-                onClick={() => {
-                  console.log("Primary sidebar clicked, section:", section.id);
-                  onSectionChange(section.id);
-                  // For coaching company dashboard, navigate to the first item automatically
-                  if (section.items?.[0]?.to) {
-                    console.log(
-                      "Navigating to first item:",
-                      section.items[0].to,
-                    );
-                    navigate(section.items[0].to);
-                    // Also trigger onClick if available
-                    if (section.items[0].onClick) {
-                      section.items[0].onClick();
-                    }
-                  } else if (section.to) {
-                    navigate(section.to);
-                  }
-                }}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
-                  activeSection === section.id
-                    ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
-                    : "text-white hover:bg-white/10 hover:text-white",
-                )}
-              >
-                <section.icon className="h-5 w-5 flex-shrink-0" />
-                {!isCollapsed && (
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium">{section.label}</span>
-                      {section.badge && (
-                        <Badge
-                          variant="secondary"
-                          className={cn(
-                            "text-xs",
-                            activeSection === section.id
-                              ? "bg-white/20 text-white border-white/30"
-                              : "bg-white/10 text-white/90 border-white/20",
-                          )}
-                        >
-                          {section.badge}
-                        </Badge>
-                      )}
-                    </div>
-                    {section.description && (
-                      <p
-                        className={cn(
-                          "text-xs mt-1",
-                          activeSection === section.id
-                            ? "text-white/90"
-                            : "text-white/60",
-                        )}
-                      >
-                        {section.description}
-                      </p>
+              })
+              .map((section) => {
+                const btn = (
+                  <button
+                    key={section.id}
+                    onClick={() => {
+                      onSectionChange(section.id);
+                      if (section.items?.[0]?.to) {
+                        navigate(section.items[0].to);
+                        if (section.items[0].onClick) section.items[0].onClick();
+                      } else if (section.to) {
+                        navigate(section.to);
+                      }
+                    }}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left",
+                      isCollapsed ? "justify-center" : "",
+                      activeSection === section.id
+                        ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
+                        : "text-white hover:bg-white/10 hover:text-white",
                     )}
-                  </div>
-                )}
-              </button>
-            ))}
-        </div>
-      </ScrollArea>
+                  >
+                    <section.icon className="h-5 w-5 flex-shrink-0" />
+                    {!isCollapsed && (
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-sm">{section.label}</span>
+                          {section.badge && (
+                            <Badge
+                              variant="secondary"
+                              className={cn(
+                                "text-xs",
+                                activeSection === section.id
+                                  ? "bg-white/20 text-white border-white/30"
+                                  : "bg-white/10 text-white/90 border-white/20",
+                              )}
+                            >
+                              {section.badge}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </button>
+                );
 
-      {/* Settings section at bottom */}
-      <div className="px-2 py-4 border-t border-[#036a79]/30">
-        <button
-          onClick={() => {
-            onSectionChange("settings");
-            navigate("/user-profile");
-          }}
-          className={cn(
-            "w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-left",
-            activeSection === "settings"
-              ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
-              : "text-white hover:bg-white/10 hover:text-white",
+                if (isCollapsed) {
+                  return (
+                    <Tooltip key={section.id}>
+                      <TooltipTrigger asChild>{btn}</TooltipTrigger>
+                      <TooltipContent side="right" className="font-medium">
+                        {section.label}
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                }
+                return btn;
+              })}
+          </div>
+        </ScrollArea>
+
+        {/* Settings section at bottom */}
+        <div className="px-2 py-4 border-t border-[#036a79]/30">
+          {isCollapsed ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => { onSectionChange("settings"); navigate("/user-profile"); }}
+                  className={cn(
+                    "w-full flex justify-center items-center px-3 py-2.5 rounded-lg transition-colors",
+                    activeSection === "settings"
+                      ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
+                      : "text-white hover:bg-white/10",
+                  )}
+                >
+                  <Settings className="h-5 w-5 flex-shrink-0" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="font-medium">Settings</TooltipContent>
+            </Tooltip>
+          ) : (
+            <button
+              onClick={() => { onSectionChange("settings"); navigate("/user-profile"); }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left",
+                activeSection === "settings"
+                  ? "bg-gradient-to-r from-[#fa6793] to-[#e55a87] text-white shadow-lg border border-[#fa6793]/30"
+                  : "text-white hover:bg-white/10 hover:text-white",
+              )}
+            >
+              <Settings className="h-5 w-5 flex-shrink-0" />
+              <span className="font-medium text-sm">Settings</span>
+            </button>
           )}
-        >
-          <Settings className="h-5 w-5 flex-shrink-0" />
-          {!isCollapsed && (
-            <div className="flex-1">
-              <span className="font-medium">Settings</span>
-              <p className="text-xs mt-1 text-white/60">Profile & preferences</p>
-            </div>
-          )}
-        </button>
-      </div>
+        </div>
+      </TooltipProvider>
     </div>
   );
 };
@@ -346,81 +345,56 @@ const SecondaryNavigation = ({
   console.log("currentSection", currentSection, isCollapsed, activeItem,!currentSection || isCollapsed);
 
   return (
-    <div className="w-80 bg-white border-l border-gray-200 flex flex-col h-full">
+    <div className="w-52 bg-white border-r border-gray-100 flex flex-col h-full shadow-sm">
       {/* Section header */}
-      <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-[#fa6793]/10 rounded-lg">
-            <currentSection.icon className="h-6 w-6 text-[#fa6793]" />
+      <div className="px-4 py-3 border-b border-gray-100">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-[#fa6793]/10 rounded-md">
+            <currentSection.icon className="h-4 w-4 text-[#fa6793]" />
           </div>
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              {currentSection.label}
-            </h2>
-            {currentSection.description && (
-              <p className="text-sm text-slate-600 mt-1">
-                {currentSection.description}
-              </p>
-            )}
-          </div>
+          <h2 className="text-sm font-semibold text-slate-800 truncate">
+            {currentSection.label}
+          </h2>
         </div>
       </div>
 
       {/* Navigation items */}
-      <ScrollArea className="flex-1 p-6">
-        <div className="space-y-2">
+      <ScrollArea className="flex-1 px-2 py-3">
+        <div className="space-y-0.5">
           {currentSection.items.map((item) => (
             <div key={item.to}>
               <div className="flex items-center">
                 <Link
                   to={item.to}
                   onClick={(e) => {
-                    console.log(
-                      "Secondary sidebar item clicked:",
-                      item.label,
-                      "to:",
-                      item.to,
-                    );
-                    if (item.onClick) {
-                      console.log("Calling item onClick handler");
-                      item.onClick(e);
-                    }
+                    if (item.onClick) item.onClick(e);
                   }}
                   className={cn(
-                    "flex-1 flex items-center gap-3 px-3 py-3 rounded-lg transition-colors",
+                    "flex-1 flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors text-sm",
                     isActiveItem(item)
-                      ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                      : "text-slate-700 hover:bg-slate-50",
+                      ? "bg-[#fa6793]/10 text-[#fa6793] font-medium"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
                   )}
                 >
-                  <item.icon className="h-5 w-5 flex-shrink-0" />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium">{item.label}</span>
-                      {item.badge && (
-                        <Badge variant="secondary" className="text-xs">
-                          {item.badge}
-                        </Badge>
-                      )}
-                    </div>
-                    {item.description && (
-                      <p className="text-xs text-slate-500 mt-1">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
+                  <item.icon className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                  {item.badge && (
+                    <Badge variant="secondary" className="text-xs ml-auto shrink-0">
+                      {item.badge}
+                    </Badge>
+                  )}
                 </Link>
                 {item.items && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => toggleExpanded(item.to)}
-                    className="ml-2 p-1 h-8 w-8"
+                    className="ml-1 p-0.5 h-6 w-6"
                   >
                     {expandedItems.includes(item.to) ? (
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDown className="h-3 w-3" />
                     ) : (
-                      <ChevronRight className="h-4 w-4" />
+                      <ChevronRight className="h-3 w-3" />
                     )}
                   </Button>
                 )}
@@ -428,21 +402,21 @@ const SecondaryNavigation = ({
 
               {/* Nested items */}
               {item.items && expandedItems.includes(item.to) && (
-                <div className="ml-6 mt-2 space-y-1">
+                <div className="ml-5 mt-0.5 space-y-0.5">
                   {item.items.map((subItem) => (
                     <Link
                       key={subItem.to}
                       to={subItem.to}
                       onClick={subItem.onClick}
                       className={cn(
-                        "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
+                        "flex items-center gap-2 px-2.5 py-1.5 rounded-md transition-colors text-xs",
                         isActiveItem(subItem)
-                          ? "bg-[#fa6793]/10 text-[#fa6793] border border-[#fa6793]/20"
-                          : "text-slate-600 hover:bg-slate-50",
+                          ? "bg-[#fa6793]/10 text-[#fa6793] font-medium"
+                          : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
                       )}
                     >
-                      <subItem.icon className="h-4 w-4 flex-shrink-0" />
-                      <span>{subItem.label}</span>
+                      <subItem.icon className="h-3.5 w-3.5 flex-shrink-0" />
+                      <span className="truncate">{subItem.label}</span>
                     </Link>
                   ))}
                 </div>
@@ -922,7 +896,7 @@ export default function ModernDashboardLayout({
   const navigate = useNavigate();
   const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(() => {
     const saved = localStorage.getItem("isPrimaryNavigationCollapsed");
-    return saved ? JSON.parse(saved) : false;
+    return saved ? JSON.parse(saved) : true;
   });
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
