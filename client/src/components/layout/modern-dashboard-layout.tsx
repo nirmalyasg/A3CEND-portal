@@ -99,6 +99,8 @@ interface NavSection {
   items: NavItem[];
   description?: string;
   badge?: string;
+  to?: string;
+  onClick?: () => void;
 }
 
 interface DashboardLayoutProps {
@@ -188,6 +190,10 @@ const PrimaryNavigation = ({
                     key={section.id}
                     onClick={() => {
                       onSectionChange(section.id);
+                      if (!section.items || section.items.length === 0) {
+                        if (section.onClick) section.onClick();
+                        if (section.to) navigate(section.to);
+                      }
                     }}
                     className={cn(
                       "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left",

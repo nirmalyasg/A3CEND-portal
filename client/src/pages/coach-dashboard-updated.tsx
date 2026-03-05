@@ -400,17 +400,11 @@ export const createCoachNavSections = (
     },
     {
       id: "learning",
-      label: "Learning",
-      icon: BookOpen,
-      items: [
-        {
-          to: "/coach-dashboard?tab=assessments",
-          onClick: () => setTabFn("assessments"),
-          label: "Assessments",
-          icon: Award,
-          active: activeTab === "assessments",
-        },
-      ],
+      label: "Assessments",
+      icon: Award,
+      to: "/coach-dashboard?tab=assessments",
+      onClick: () => setTabFn("assessments"),
+      items: [],
     },
     {
       id: "coaching",
