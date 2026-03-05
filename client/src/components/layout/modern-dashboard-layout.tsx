@@ -1257,44 +1257,14 @@ export default function ModernDashboardLayout({
                     <ChevronDown className="h-4 w-4 text-gray-500" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuItem 
                     onClick={() => navigate("/user-profile")}
                     className="cursor-pointer"
                   >
-                    <User className="h-4 w-4 mr-2" />
-                    My Profile
+                    <Settings className="h-4 w-4 mr-2" />
+                    Settings
                   </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => navigate("/learning-paths")}
-                    className="cursor-pointer"
-                  >
-                    <BookText className="h-4 w-4 mr-2" />
-                    Learning Paths
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => navigate("/development-plan")}
-                    className="cursor-pointer"
-                  >
-                    <Target className="h-4 w-4 mr-2" />
-                    Development Plan
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => navigate("/skills")}
-                    className="cursor-pointer"
-                  >
-                    <Award className="h-4 w-4 mr-2" />
-                    Skills
-                  </DropdownMenuItem>
-                  {user?.userType === "learner" && (
-                    <DropdownMenuItem 
-                      onClick={() => navigate("/activities")}
-                      className="cursor-pointer"
-                    >
-                      <BarChart2 className="h-4 w-4 mr-2" />
-                      My Activities
-                    </DropdownMenuItem>
-                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 
                     onClick={() => {
