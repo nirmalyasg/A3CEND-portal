@@ -193,6 +193,10 @@ const PrimaryNavigation = ({
                       if (!section.items || section.items.length === 0) {
                         if (section.onClick) section.onClick();
                         if (section.to) navigate(section.to);
+                      } else if (section.items.length > 0) {
+                        const first = section.items[0];
+                        if (first.onClick) first.onClick();
+                        if (first.to) navigate(first.to);
                       }
                     }}
                     className={cn(
