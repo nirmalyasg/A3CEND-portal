@@ -200,6 +200,7 @@ import {
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
 import CoachProductTour from "@/components/onboarding/coach-product-tour";
 import CoachPageTour from "@/components/onboarding/coach-page-tour";
+import CoachProfilePrompt from "@/components/onboarding/coach-profile-prompt";
 import { AssessmentsList } from "@/pages/assessments-page";
 import { CourseCards } from "@/pages/courses-page";
 import CoacheesTab from "@/components/coaching/coachees-tab";
@@ -5702,6 +5703,39 @@ export default function CoachDashboard() {
     ? coachNotesResponse.data
     : null;
 
+  // Profile completion prompt — state lives here so coachProfile is in scope
+  const [showProfilePrompt, setShowProfilePrompt] = useState(false);
+  const [profilePromptPending, setProfilePromptPending] = useState(false);
+
+  const profileMissingFields = (() => {
+    if (!coachProfile) return ["bio", "expertise"];
+    const missing: string[] = [];
+    if (!coachProfile.bio || coachProfile.bio.trim() === "") missing.push("bio");
+    if (!coachProfile.expertiseAreas || coachProfile.expertiseAreas.length === 0)
+      missing.push("expertise");
+    return missing;
+  })();
+
+  useEffect(() => {
+    if (!coachProfile) return;
+    if (localStorage.getItem("coachProfilePromptShown")) return;
+    const isMissingKey = profileMissingFields.length > 0;
+    if (isMissingKey) setProfilePromptPending(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coachProfile]);
+
+  useEffect(() => {
+    if (profilePromptPending && !showTour) {
+      setShowProfilePrompt(true);
+      setProfilePromptPending(false);
+    }
+  }, [profilePromptPending, showTour]);
+
+  const handleProfilePromptLater = () => {
+    localStorage.setItem("coachProfilePromptShown", "true");
+    setShowProfilePrompt(false);
+  };
+
   // Fetch assigned learners for the coach - use my-learners endpoint
   const {
     data: assignedLearnersResponse,
@@ -5930,6 +5964,12 @@ export default function CoachDashboard() {
       setActiveTab(tab);
     });
   }, [setSearchParams, startTransition]);
+
+  const handleProfilePromptComplete = () => {
+    localStorage.setItem("coachProfilePromptShown", "true");
+    setShowProfilePrompt(false);
+    handleTabChange("profile");
+  };
 
   // Create the coach navigation sections with activeTab and our tab change handler
   const section = searchParams.get("section");
@@ -6887,6 +6927,12 @@ export default function CoachDashboard() {
         </DialogContent>
       </Dialog>
       <CoachProductTour open={showTour} onClose={handleTourClose} onNavigate={handleTabChange} />
+      <CoachProfilePrompt
+        open={showProfilePrompt}
+        missingFields={profileMissingFields}
+        onComplete={handleProfilePromptComplete}
+        onLater={handleProfilePromptLater}
+      />
       <CoachPageTour
         open={showPageTour}
         onClose={() => setShowPageTour(false)}
