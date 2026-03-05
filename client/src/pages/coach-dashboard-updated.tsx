@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useRef, useMemo, useCallback, useTransition } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Collapsible,
@@ -5576,6 +5576,8 @@ export default function CoachDashboard() {
   
   const finalTab = tabFromUrl || defaultTab;
 
+  const [isPending, startTransition] = useTransition();
+
   // State for tabs and forms
   // Default to "dashboard" or detect from path
   const [activeTab, setActiveTab] = useState(finalTab);
@@ -5599,9 +5601,11 @@ export default function CoachDashboard() {
     }
     
     if (finalNewTab !== activeTab) {
-      setActiveTab(finalNewTab);
+      startTransition(() => {
+        setActiveTab(finalNewTab);
+      });
     }
-  }, [searchParams, location.pathname, activeTab]);
+  }, [searchParams, location.pathname, activeTab, startTransition]);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("17:00");
@@ -5907,16 +5911,11 @@ export default function CoachDashboard() {
 
   // Function to handle tab changes and update URL
   const handleTabChange = useCallback((tab: string) => {
-    // Update the active tab state
-    setActiveTab(tab);
-
-    // Update the URL with the new tab parameter
-    // const newSearchParams = new URLSearchParams(location.search);
-    // newSearchParams.set("tab", tab);
-    // newSearchParams.set("calendar", 'connected');
     setSearchParams({ tab });
-    // navigate({ search: newSearchParams.toString() });
-  }, [setSearchParams]);
+    startTransition(() => {
+      setActiveTab(tab);
+    });
+  }, [setSearchParams, startTransition]);
 
   // Create the coach navigation sections with activeTab and our tab change handler
   const section = searchParams.get("section");
@@ -6408,7 +6407,7 @@ export default function CoachDashboard() {
         ) : null
       }
     >
-      <div className="container mx-auto p-4 md:p-6">
+      <div className={`container mx-auto p-4 md:p-6 transition-opacity duration-150 ${isPending ? "opacity-60" : "opacity-100"}`}>
         {activeTab === "dashboard" && (
           <DashboardTab
             coachProfile={coachProfile}
