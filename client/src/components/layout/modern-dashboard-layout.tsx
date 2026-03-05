@@ -192,6 +192,7 @@ const PrimaryNavigation = ({
                 const btn = (
                   <button
                     key={section.id}
+                    data-nav-section={section.id}
                     onClick={() => {
                       onSectionChange(section.id);
                       if (!section.items || section.items.length === 0) {
@@ -1149,7 +1150,7 @@ export default function ModernDashboardLayout({
   }, [initialActiveSection]);
   const currentSection = navSections.find((s) => s.id === activeSection);
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="h-screen overflow-hidden bg-slate-50 flex">
       {/* Mobile Navigation */}
       <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
         <SheetTrigger asChild className="lg:hidden fixed top-4 left-4 z-50">
@@ -1168,7 +1169,7 @@ export default function ModernDashboardLayout({
       </Sheet>
 
       {/* Primary Navigation (Left Sidebar) */}
-      <div className="hidden lg:flex">
+      <div className="hidden lg:flex h-full flex-shrink-0">
         <PrimaryNavigation
           navSections={navSections}
           activeSection={activeSection}
@@ -1190,7 +1191,7 @@ export default function ModernDashboardLayout({
 
       {/* Secondary Navigation (Left Sidebar - Always visible when section has items) */}
       {currentSection?.items && currentSection?.items?.length > 0 && (
-        <div className="hidden lg:flex">
+        <div className="hidden lg:flex h-full flex-shrink-0">
           <SecondaryNavigation
             currentSection={currentSection}
             isCollapsed={false}
@@ -1200,7 +1201,7 @@ export default function ModernDashboardLayout({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
         <header className="bg-white border-b border-slate-200 px-6 py-4">
           <div className="flex items-center justify-between">
@@ -1312,9 +1313,9 @@ export default function ModernDashboardLayout({
         </header>
 
         {/* Content Area */}
-        <div className="flex-1">
+        <div className="flex-1 overflow-auto min-h-0">
           {/* Main Content */}
-          <main className="h-full p-6 overflow-auto">
+          <main className="p-6">
             <div className="max-w-7xl mx-auto">{children}</div>
           </main>
         </div>

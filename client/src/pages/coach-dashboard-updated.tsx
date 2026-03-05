@@ -6433,38 +6433,48 @@ export default function CoachDashboard() {
     >
       <div className={`container mx-auto p-4 md:p-6 transition-opacity duration-150 ${isPending ? "opacity-60" : "opacity-100"}`}>
         {activeTab === "dashboard" && (
-          <DashboardTab
-            coachProfile={coachProfile}
-            coachSessions={coachSessions}
-            activeTab={activeTab}
-            setActiveTab={handleTabChange}
-          />
+          <div data-tour="tab-dashboard">
+            <DashboardTab
+              coachProfile={coachProfile}
+              coachSessions={coachSessions}
+              activeTab={activeTab}
+              setActiveTab={handleTabChange}
+            />
+          </div>
         )}
 
         {activeTab === "profile" && (
-          <ProfileTab
-            coachProfile={coachProfile}
-            user={user}
-            showEditProfile={showEditProfile}
-            setShowEditProfile={setShowEditProfile}
-            handleUpdateCoachProfile={handleUpdateCoachProfile}
-          />
+          <div data-tour="tab-profile">
+            <ProfileTab
+              coachProfile={coachProfile}
+              user={user}
+              showEditProfile={showEditProfile}
+              setShowEditProfile={setShowEditProfile}
+              handleUpdateCoachProfile={handleUpdateCoachProfile}
+            />
+          </div>
         )}
 
         {activeTab === "sessions" && (
-          <SessionsTab
-            coachSessions={coachSessions}
-            formatDate={formatDate}
-            coachProfile={coachProfile}
-          />
+          <div data-tour="tab-sessions">
+            <SessionsTab
+              coachSessions={coachSessions}
+              formatDate={formatDate}
+              coachProfile={coachProfile}
+            />
+          </div>
         )}
 
         {activeTab === "assessments" && (
-          <AssessmentsTab coachProfile={coachProfile} />
+          <div data-tour="tab-assessments">
+            <AssessmentsTab coachProfile={coachProfile} />
+          </div>
         )}
 
         {activeTab === "content" && (
-          <ContentTab coachProfile={coachProfile} />
+          <div data-tour="tab-content">
+            <ContentTab coachProfile={coachProfile} />
+          </div>
         )}
 
         {activeTab === "notes" && (
@@ -6472,53 +6482,61 @@ export default function CoachDashboard() {
         )}
 
         {activeTab === "actions" && (
-          <ActionsPage />
+          <div data-tour="tab-actions">
+            <ActionsPage />
+          </div>
         )}
         {activeTab === "avatar" && (
-          <>
-            {transcriptId ? (
-              <SessionAnalysisResults />
-            ) : (
-              <PracticeTab assignedLearners={assignedLearners} />
-            )}
-          </>
+          <div data-tour="tab-avatar">
+            <>
+              {transcriptId ? (
+                <SessionAnalysisResults />
+              ) : (
+                <PracticeTab assignedLearners={assignedLearners} />
+              )}
+            </>
+          </div>
         )}
 
         {activeTab === "availability" && (
-          <AvailabilityTab
-            coachProfile={coachProfile}
-            selectedDate={selectedDate}
-            setSelectedDate={setSelectedDate}
-            startTime={startTime}
-            setStartTime={setStartTime}
-            endTime={endTime}
-            setEndTime={setEndTime}
-            generalAvailability={generalAvailability}
-            setGeneralAvailability={setGeneralAvailability}
-            timezone={timezone}
-            setTimezone={setTimezone}
-            handleAddAvailabilitySlot={handleAddAvailabilitySlot}
-            handleUpdateGeneralAvailability={handleUpdateGeneralAvailability}
-            handleRemoveAvailabilitySlot={handleRemoveAvailabilitySlot}
-            addAvailabilityMutation={addAvailabilityMutation}
-            showEditProfile={showEditProfile}
-            setShowEditProfile={setShowEditProfile}
-            showNewSlotDialog={showNewSlotDialog}
-            setShowNewSlotDialog={setShowNewSlotDialog}
-            showRecurringSlotDialog={showRecurringSlotDialog}
-            setShowRecurringSlotDialog={setShowRecurringSlotDialog}
-          />
+          <div data-tour="tab-availability">
+            <AvailabilityTab
+              coachProfile={coachProfile}
+              selectedDate={selectedDate}
+              setSelectedDate={setSelectedDate}
+              startTime={startTime}
+              setStartTime={setStartTime}
+              endTime={endTime}
+              setEndTime={setEndTime}
+              generalAvailability={generalAvailability}
+              setGeneralAvailability={setGeneralAvailability}
+              timezone={timezone}
+              setTimezone={setTimezone}
+              handleAddAvailabilitySlot={handleAddAvailabilitySlot}
+              handleUpdateGeneralAvailability={handleUpdateGeneralAvailability}
+              handleRemoveAvailabilitySlot={handleRemoveAvailabilitySlot}
+              addAvailabilityMutation={addAvailabilityMutation}
+              showEditProfile={showEditProfile}
+              setShowEditProfile={setShowEditProfile}
+              showNewSlotDialog={showNewSlotDialog}
+              setShowNewSlotDialog={setShowNewSlotDialog}
+              showRecurringSlotDialog={showRecurringSlotDialog}
+              setShowRecurringSlotDialog={setShowRecurringSlotDialog}
+            />
+          </div>
         )}
 
         {activeTab === "coachees" && (
-          <CoacheesTab
-            coachProfile={coachProfile}
-            coachSessions={coachSessions}
-          />
+          <div data-tour="tab-coachees">
+            <CoacheesTab
+              coachProfile={coachProfile}
+              coachSessions={coachSessions}
+            />
+          </div>
         )}
 
         {activeTab === "engagements" && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-tour="tab-engagements">
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-3xl font-bold">Business Center</h1>
