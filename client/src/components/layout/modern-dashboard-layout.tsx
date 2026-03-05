@@ -188,12 +188,6 @@ const PrimaryNavigation = ({
                     key={section.id}
                     onClick={() => {
                       onSectionChange(section.id);
-                      if (section.items?.[0]?.to) {
-                        navigate(section.items[0].to);
-                        if (section.items[0].onClick) section.items[0].onClick();
-                      } else if (section.to) {
-                        navigate(section.to);
-                      }
                     }}
                     className={cn(
                       "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left",
@@ -237,7 +231,7 @@ const PrimaryNavigation = ({
                     </Tooltip>
                   );
                 }
-                return btn;
+                return <div key={section.id}>{btn}</div>;
               })}
           </div>
         </ScrollArea>
