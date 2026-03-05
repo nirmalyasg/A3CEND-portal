@@ -281,49 +281,57 @@ export async function sendPasswordResetEmail(
       resetLink,
     );
 
-    // Set up timeout with Promise to prevent hanging
+    const fromAddress =
+      process.env.SMTP_USER ||
+      process.env.EMAIL_FROM ||
+      "noreply@a3cend.com";
+
+    // Use SendGrid API directly so we can disable click tracking per-message.
+    // The SMTP relay path cannot reliably disable tracking; the API can.
+    if (process.env.SENDGRID_API_KEY) {
+      const success = await sendEmail({
+        to: email,
+        from: fromAddress,
+        subject: template.subject,
+        html: template.html,
+        // Disable click tracking so the reset link is never wrapped in a
+        // SendGrid redirect URL (which can have SSL issues on the tracking subdomain)
+        trackingSettings: {
+          clickTracking: { enable: false, enableText: false },
+          openTracking: { enable: false },
+        },
+      } as any);
+
+      if (success) {
+        console.log(`[Email] Password reset email sent successfully via SendGrid API to ${email}`);
+        return true;
+      }
+      console.warn("[Email] SendGrid API send failed, falling back to SMTP");
+    }
+
+    // Fallback: SMTP transporter
     const sendEmailPromise = new Promise<boolean>((resolve, reject) => {
-      // Set a timeout to prevent hanging indefinitely
       const timeout = setTimeout(() => {
         reject(new Error("Email sending timed out after 30 seconds"));
       }, 30000);
 
-      // Attempt to send the email
       transporter
         .sendMail({
-          from:
-            process.env.SMTP_USER ||
-            process.env.EMAIL_FROM ||
-            "noreply@a3cend.com",
+          from: fromAddress,
           to: email,
           subject: template.subject,
           html: template.html,
-          // Disable SendGrid click tracking for password reset emails so the link
-          // is not wrapped in a tracking redirect that can break token delivery
-          headers: {
-            "X-SMTPAPI": JSON.stringify({
-              filters: { clicktrack: { settings: { enable: 0 } } },
-            }),
-          },
         })
-        .then((result) => {
-          clearTimeout(timeout);
-          resolve(true);
-        })
-        .catch((err) => {
-          clearTimeout(timeout);
-          reject(err);
-        });
+        .then(() => { clearTimeout(timeout); resolve(true); })
+        .catch((err) => { clearTimeout(timeout); reject(err); });
     });
 
-    // Wait for the email to be sent
     await sendEmailPromise;
 
-    console.log(`[Email] Password reset email sent successfully to ${email}`);
+    console.log(`[Email] Password reset email sent successfully via SMTP to ${email}`);
     return true;
   } catch (error) {
     console.error("[Email] Error sending password reset email:", error);
-    // Log specific error details for debugging
     if (error instanceof Error) {
       console.error(`[Email] Error details: ${error.message}`);
       console.error(`[Email] Error stack: ${error.stack}`);
