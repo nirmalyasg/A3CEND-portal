@@ -410,13 +410,6 @@ export const createCoachNavSections = (
           icon: Award,
           active: activeTab === "assessments",
         },
-        {
-          to: "/coach-dashboard?tab=content",
-          onClick: () => setTabFn("content"),
-          label: "Content",
-          icon: BookOpen,
-          active: activeTab === "content",
-        },
       ],
     },
     {
