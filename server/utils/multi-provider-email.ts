@@ -300,9 +300,13 @@ export class MultiProviderEmail {
         html: template.html,
         text: `Hello ${name},\n\nWe received a request to reset your password for your A3CEND Learning Portal account. To complete the reset process, please visit this link: ${resetLink}\n\nIf you did not request a password reset, you can safely ignore this email.\n\nRegards,\nA3CEND Learning Portal Team`,
       };
-      const result = await sendGridEmail(mailOptions);
-
-      // const result = await this.sendEmail(mailOptions);
+      const result = await sendGridEmail({
+        ...mailOptions,
+        trackingSettings: {
+          clickTracking: { enable: false, enableText: false },
+          openTracking: { enable: false },
+        },
+      } as any);
 
       if (result) {
         console.log(
