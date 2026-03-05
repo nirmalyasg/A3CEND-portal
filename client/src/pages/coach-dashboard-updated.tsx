@@ -6886,7 +6886,7 @@ export default function CoachDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <CoachProductTour open={showTour} onClose={handleTourClose} />
+      <CoachProductTour open={showTour} onClose={handleTourClose} onNavigate={handleTabChange} />
       <CoachPageTour
         open={showPageTour}
         onClose={() => setShowPageTour(false)}
