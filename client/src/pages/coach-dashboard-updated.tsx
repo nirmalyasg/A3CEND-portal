@@ -198,6 +198,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import ModernDashboardLayout from "@/components/layout/modern-dashboard-layout";
+import CoachProductTour from "@/components/onboarding/coach-product-tour";
 import { AssessmentsList } from "@/pages/assessments-page";
 import { CourseCards } from "@/pages/courses-page";
 import CoacheesTab from "@/components/coaching/coachees-tab";
@@ -5578,6 +5579,16 @@ export default function CoachDashboard() {
 
   const [isPending, startTransition] = useTransition();
 
+  // Product tour state — auto-shows once for new coaches
+  const [showTour, setShowTour] = useState(() => {
+    return !localStorage.getItem("coachTourCompleted");
+  });
+
+  const handleTourClose = () => {
+    localStorage.setItem("coachTourCompleted", "true");
+    setShowTour(false);
+  };
+
   // State for tabs and forms
   // Default to "dashboard" or detect from path
   const [activeTab, setActiveTab] = useState(finalTab);
@@ -6394,17 +6405,26 @@ export default function CoachDashboard() {
       navSections={coachNavSections}
       initialActiveSection={getInitialActiveSection(activeTab)}
       headerContent={
-        isCompanyCoach ? (
-          <div className="flex items-center gap-2 px-3 py-2">
-            <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-200">
-              <Building className="h-3 w-3 mr-1" />
-              Company Coach
-            </Badge>
-            <span className="text-sm text-muted-foreground">
-              Viewing assigned engagements only
-            </span>
-          </div>
-        ) : null
+        <div className="flex items-center gap-2 px-3 py-2">
+          {isCompanyCoach && (
+            <>
+              <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-200">
+                <Building className="h-3 w-3 mr-1" />
+                Company Coach
+              </Badge>
+              <span className="text-sm text-muted-foreground">
+                Viewing assigned engagements only
+              </span>
+            </>
+          )}
+          <button
+            onClick={() => setShowTour(true)}
+            title="Product tour"
+            className="ml-auto flex items-center justify-center h-7 w-7 rounded-full border border-slate-200 bg-white text-slate-500 hover:text-[#fa6793] hover:border-[#fa6793] transition-colors text-xs font-semibold shadow-sm"
+          >
+            ?
+          </button>
+        </div>
       }
     >
       <div className={`container mx-auto p-4 md:p-6 transition-opacity duration-150 ${isPending ? "opacity-60" : "opacity-100"}`}>
@@ -6844,6 +6864,7 @@ export default function CoachDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <CoachProductTour open={showTour} onClose={handleTourClose} />
     </ModernDashboardLayout>
   );
 }
