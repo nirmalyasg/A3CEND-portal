@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -14,14 +14,14 @@ import {
   X,
   CheckCircle,
   Award,
+  CalendarClock,
+  Check,
 } from "lucide-react";
 
 interface TourStep {
-  target?: string;
-  navigateTo?: string;
-  cardPosition?: "top" | "bottom" | "left" | "right" | "center";
   icon: React.ElementType;
-  color: string;
+  gradient: string;
+  iconBg: string;
   title: string;
   subtitle: string;
   description: string;
@@ -31,12 +31,12 @@ interface TourStep {
 const STEPS: TourStep[] = [
   {
     icon: Sparkles,
-    color: "from-[#fa6793] to-[#e55a87]",
-    cardPosition: "center",
+    gradient: "from-[#fa6793] via-[#d44e7a] to-[#c0396a]",
+    iconBg: "bg-white/20",
     title: "Welcome to A3cend",
     subtitle: "Your coaching practice, powered up",
     description:
-      "This quick tour walks you through every feature area. Each step highlights exactly where to find it. Let's start!",
+      "You're all set up. This quick tour walks you through every part of your dashboard so you can hit the ground running.",
     highlights: [
       "Manage coachees and sessions",
       "Track engagements and invoices",
@@ -45,117 +45,103 @@ const STEPS: TourStep[] = [
     ],
   },
   {
-    target: '[data-nav-section="dashboard"]',
-    navigateTo: "dashboard",
-    cardPosition: "right",
     icon: LayoutDashboard,
-    color: "from-violet-500 to-purple-600",
+    gradient: "from-violet-500 via-purple-600 to-indigo-600",
+    iconBg: "bg-white/20",
     title: "Dashboard",
     subtitle: "Everything at a glance",
     description:
-      "Your home base. See key metrics, upcoming sessions, and quick actions — all in one place.",
+      "Your home base. See key metrics, upcoming sessions, and quick-access shortcuts — all in one place the moment you log in.",
     highlights: [
       "Upcoming session reminders",
       "Active coachee count",
       "Session completion stats",
-      "Quick-access shortcuts",
+      "Quick-access shortcuts to any section",
     ],
   },
   {
-    target: '[data-nav-section="profile"]',
-    navigateTo: "profile",
-    cardPosition: "right",
     icon: User,
-    color: "from-sky-500 to-blue-600",
+    gradient: "from-sky-500 via-blue-500 to-blue-700",
+    iconBg: "bg-white/20",
     title: "Your Profile",
     subtitle: "Your professional coaching identity",
     description:
-      "Build a compelling profile that represents your expertise. Coaches with complete profiles attract more coachees.",
+      "Build a compelling profile that showcases your expertise. Coaches with complete profiles attract more coachees.",
     highlights: [
       "Add your bio and specialisations",
-      "List certifications and education",
-      "Set languages and time zone",
+      "List certifications and qualifications",
+      "Set your time zone and languages",
       "Share your public profile link",
     ],
   },
   {
-    target: '[data-nav-section="coaching"]',
-    navigateTo: "coachees",
-    cardPosition: "right",
     icon: Users,
-    color: "from-emerald-500 to-green-600",
+    gradient: "from-emerald-500 via-green-500 to-teal-600",
+    iconBg: "bg-white/20",
     title: "Coaching",
     subtitle: "Coachees, sessions and availability",
     description:
-      "Everything you need to run your practice. Manage coachees, schedule sessions, and set your availability.",
+      "Everything you need to run your practice. Manage coachees, schedule sessions, and open availability slots for bookings.",
     highlights: [
-      "View all assigned coachees",
-      "Schedule and manage sessions",
-      "Set recurring availability slots",
+      "View and manage all assigned coachees",
+      "Schedule and track coaching sessions",
+      "Set recurring availability windows",
       "Access session recordings and notes",
     ],
   },
   {
-    target: '[data-nav-section="engagements"]',
-    navigateTo: "engagements",
-    cardPosition: "right",
     icon: Briefcase,
-    color: "from-amber-500 to-orange-500",
+    gradient: "from-amber-500 via-orange-500 to-orange-600",
+    iconBg: "bg-white/20",
     title: "Business Center",
     subtitle: "Engagements, clients and payments",
     description:
-      "Run the business side of your coaching practice. Track engagements, manage clients, and handle finances.",
+      "Run the business side of your coaching practice. Track engagements, maintain a client directory, and manage finances.",
     highlights: [
-      "Create and manage engagements",
+      "Create and manage coaching engagements",
       "Maintain a client directory",
       "Generate and track invoices",
       "Connect payment gateways",
     ],
   },
   {
-    target: '[data-nav-section="learning"]',
-    navigateTo: "assessments",
-    cardPosition: "right",
     icon: Award,
-    color: "from-pink-500 to-rose-600",
+    gradient: "from-pink-500 via-rose-500 to-red-500",
+    iconBg: "bg-white/20",
     title: "Assessments",
     subtitle: "360°, External and Micro assessments",
     description:
-      "Access powerful assessment tools to measure and track coachee growth across different dimensions.",
+      "Access powerful assessment tools to measure and track coachee growth across multiple dimensions.",
     highlights: [
       "360-degree feedback assessments",
       "External assessment integrations",
       "Micro-assessments for quick insights",
-      "Assign assessments to coachees",
+      "Assign assessments to individual coachees",
     ],
   },
   {
-    target: '[data-nav-section="notes"]',
-    navigateTo: "notes",
-    cardPosition: "right",
     icon: StickyNote,
-    color: "from-teal-500 to-cyan-600",
+    gradient: "from-teal-500 via-cyan-500 to-cyan-700",
+    iconBg: "bg-white/20",
     title: "Notes & Actions",
     subtitle: "Capture insights, drive accountability",
     description:
-      "Keep structured records of every session. Assign action items to coachees and follow up on progress.",
+      "Keep structured records of every session. Assign action items and follow up on coachee progress over time.",
     highlights: [
       "Session-linked notes",
-      "Action item tracking",
+      "Action item creation and tracking",
       "Coachee progress follow-ups",
       "Searchable note history",
     ],
   },
   {
-    target: '[data-nav-section="analytics"]',
-    navigateTo: "analytics",
-    cardPosition: "right",
     icon: BarChart2,
-    color: "from-indigo-500 to-blue-700",
+    gradient: "from-indigo-500 via-indigo-600 to-blue-800",
+    iconBg: "bg-white/20",
     title: "Analytics & Reports",
     subtitle: "Measure what matters",
     description:
-      "Understand your coaching impact with clear data. Generate reports to share with clients or for your own review.",
+      "Understand your coaching impact with clear data. Generate reports to share with clients or review your own performance.",
     highlights: [
       "Session performance metrics",
       "Coachee engagement trends",
@@ -164,13 +150,13 @@ const STEPS: TourStep[] = [
     ],
   },
   {
-    cardPosition: "center",
     icon: CheckCircle,
-    color: "from-[#fa6793] to-[#e55a87]",
+    gradient: "from-[#fa6793] via-[#d44e7a] to-[#04aac4]",
+    iconBg: "bg-white/20",
     title: "You're all set!",
-    subtitle: "Let's start with your profile",
+    subtitle: "Let's get started",
     description:
-      "Your dashboard is ready. The best first step is completing your coaching profile so coachees can learn about you.",
+      "Your dashboard is ready to go. Complete your profile first so coachees can learn about you and book sessions.",
     highlights: [
       "Complete your profile to get discovered",
       "Set your availability to accept sessions",
@@ -180,259 +166,151 @@ const STEPS: TourStep[] = [
   },
 ];
 
-const PADDING = 10;
-const CARD_WIDTH = 380;
-const CARD_HEIGHT_ESTIMATE = 300;
-
-interface SpotlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
-function getCardStyle(
-  rect: SpotlightRect | null,
-  preferredPos: string | undefined
-): React.CSSProperties {
-  if (!rect || preferredPos === "center") {
-    return {
-      position: "fixed",
-      top: "50%",
-      left: "50%",
-      transform: "translate(-50%, -50%)",
-      width: CARD_WIDTH,
-      zIndex: 60,
-    };
-  }
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  const place =
-    preferredPos ||
-    (vw - (rect.left + rect.width + PADDING) >= CARD_WIDTH
-      ? "right"
-      : rect.top - PADDING >= CARD_HEIGHT_ESTIMATE
-      ? "top"
-      : vh - (rect.top + rect.height + PADDING) >= CARD_HEIGHT_ESTIMATE
-      ? "bottom"
-      : "center");
-
-  if (place === "right") {
-    const top = Math.max(
-      12,
-      Math.min(vh - CARD_HEIGHT_ESTIMATE - 12, rect.top + rect.height / 2 - CARD_HEIGHT_ESTIMATE / 2)
-    );
-    return { position: "fixed", top, left: rect.left + rect.width + PADDING + 8, width: CARD_WIDTH, zIndex: 60 };
-  }
-  if (place === "left") {
-    const top = Math.max(
-      12,
-      Math.min(vh - CARD_HEIGHT_ESTIMATE - 12, rect.top + rect.height / 2 - CARD_HEIGHT_ESTIMATE / 2)
-    );
-    return { position: "fixed", top, right: vw - rect.left + PADDING + 8, width: CARD_WIDTH, zIndex: 60 };
-  }
-  if (place === "bottom") {
-    const left = Math.max(12, Math.min(vw - CARD_WIDTH - 12, rect.left + rect.width / 2 - CARD_WIDTH / 2));
-    return { position: "fixed", top: rect.top + rect.height + PADDING + 8, left, width: CARD_WIDTH, zIndex: 60 };
-  }
-  if (place === "top") {
-    const left = Math.max(12, Math.min(vw - CARD_WIDTH - 12, rect.left + rect.width / 2 - CARD_WIDTH / 2));
-    return { position: "fixed", bottom: vh - rect.top + PADDING + 8, left, width: CARD_WIDTH, zIndex: 60 };
-  }
-
-  return { position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: CARD_WIDTH, zIndex: 60 };
-}
-
 interface CoachProductTourProps {
   open: boolean;
   onClose: () => void;
   onNavigate?: (tab: string) => void;
 }
 
-export default function CoachProductTour({ open, onClose, onNavigate }: CoachProductTourProps) {
+export default function CoachProductTour({ open, onClose }: CoachProductTourProps) {
   const [step, setStep] = useState(0);
-  const [spotlightRect, setSpotlightRect] = useState<SpotlightRect | null>(null);
-  const navigateCalledRef = useRef<number>(-1);
+  const [animating, setAnimating] = useState(false);
+  const [direction, setDirection] = useState<"next" | "prev">("next");
 
   const current = STEPS[step];
   const isFirst = step === 0;
   const isLast = step === STEPS.length - 1;
 
-  const measureTarget = useCallback((target?: string) => {
-    if (!target) {
-      setSpotlightRect(null);
-      return;
-    }
-    const el = document.querySelector(target);
-    if (!el) {
-      setSpotlightRect(null);
-      return;
-    }
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  useEffect(() => {
+    if (!open) setStep(0);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === "Enter") navigate("next");
+      if (e.key === "ArrowLeft") navigate("prev");
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [open, step]);
+
+  const navigate = (dir: "next" | "prev") => {
+    if (animating) return;
+    if (dir === "next" && isLast) { onClose(); return; }
+    if (dir === "prev" && isFirst) return;
+    setDirection(dir);
+    setAnimating(true);
     setTimeout(() => {
-      const r = el.getBoundingClientRect();
-      setSpotlightRect({ top: r.top, left: r.left, width: r.width, height: r.height });
-    }, 350);
-  }, []);
-
-  useEffect(() => {
-    if (!open) {
-      setStep(0);
-      setSpotlightRect(null);
-      navigateCalledRef.current = -1;
-      return;
-    }
-
-    if (current.navigateTo && onNavigate && navigateCalledRef.current !== step) {
-      navigateCalledRef.current = step;
-      onNavigate(current.navigateTo);
-      setTimeout(() => measureTarget(current.target), 200);
-    } else {
-      measureTarget(current.target);
-    }
-  }, [open, step, current, onNavigate, measureTarget]);
-
-  useEffect(() => {
-    const handleResize = () => measureTarget(current?.target);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [current?.target, measureTarget]);
-
-  const goTo = (nextStep: number) => {
-    navigateCalledRef.current = -1;
-    setStep(nextStep);
-  };
-
-  const handleNext = () => {
-    if (isLast) {
-      onClose();
-    } else {
-      goTo(step + 1);
-    }
-  };
-
-  const handlePrev = () => {
-    if (!isFirst) goTo(step - 1);
-  };
-
-  const handleClose = () => {
-    setStep(0);
-    setSpotlightRect(null);
-    navigateCalledRef.current = -1;
-    onClose();
+      setStep((s) => dir === "next" ? s + 1 : s - 1);
+      setAnimating(false);
+    }, 180);
   };
 
   if (!open) return null;
 
   const Icon = current.icon;
-  const cardStyle = getCardStyle(spotlightRect, current.cardPosition);
+  const progress = ((step + 1) / STEPS.length) * 100;
 
   return (
-    <>
-      {/* Dark overlay */}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: "rgba(0,0,0,0.65)", backdropFilter: "blur(4px)" }}
+      onClick={onClose}
+    >
+      {/* Modal card */}
       <div
-        className="fixed inset-0"
-        style={{ background: "rgba(0,0,0,0.7)", zIndex: 50, pointerEvents: "none" }}
-      />
-
-      {/* Spotlight cutout */}
-      {spotlightRect && (
-        <div
-          style={{
-            position: "fixed",
-            top: spotlightRect.top - PADDING,
-            left: spotlightRect.left - PADDING,
-            width: spotlightRect.width + PADDING * 2,
-            height: spotlightRect.height + PADDING * 2,
-            borderRadius: 12,
-            boxShadow: "0 0 0 9999px rgba(0,0,0,0.70)",
-            border: "2.5px solid rgba(250, 103, 147, 0.85)",
-            zIndex: 51,
-            transition: "all 0.35s cubic-bezier(0.4,0,0.2,1)",
-            pointerEvents: "none",
-          }}
-        />
-      )}
-
-      {/* Click-blocker (clicking outside card closes tour) */}
-      <div
-        className="fixed inset-0"
-        style={{ zIndex: 55 }}
-        onClick={handleClose}
-      />
-
-      {/* Tour Card */}
-      <div
-        style={{ ...cardStyle, zIndex: 60 }}
+        className="relative w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl overflow-hidden shadow-2xl border-0"
+        style={{
+          opacity: animating ? 0 : 1,
+          transform: animating
+            ? `translateX(${direction === "next" ? "24px" : "-24px"})`
+            : "translateX(0)",
+          transition: "opacity 0.18s ease, transform 0.18s ease",
+        }}
       >
+        {/* Progress bar at very top */}
+        <div className="h-1 bg-black/20 w-full absolute top-0 left-0 z-10">
+          <div
+            className="h-full bg-white/60 transition-all duration-400 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
         {/* Gradient header */}
-        <div className={`bg-gradient-to-br ${current.color} px-6 pt-6 pb-7 relative`}>
+        <div className={`bg-gradient-to-br ${current.gradient} px-8 pt-8 pb-10 relative`}>
+          {/* Close button */}
           <button
-            onClick={handleClose}
-            className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors"
+            onClick={onClose}
+            className="absolute top-4 right-4 text-white/60 hover:text-white transition-colors rounded-full h-7 w-7 flex items-center justify-center hover:bg-white/10"
             aria-label="Close tour"
           >
             <X className="h-4 w-4" />
           </button>
 
-          {/* Step counter badge */}
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-white/60 text-[10px] font-semibold uppercase tracking-widest">
+          {/* Step label */}
+          <div className="flex items-center justify-between mb-6">
+            <span className="text-white/50 text-[10px] font-bold uppercase tracking-[0.15em]">
               Product Tour
             </span>
-            <span className="bg-white/20 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">
+            <span className="bg-white/15 text-white/80 text-[10px] font-semibold px-2.5 py-1 rounded-full">
               {step + 1} / {STEPS.length}
             </span>
           </div>
 
-          <div className="flex items-center gap-3 mb-3">
-            <div className="bg-white/20 rounded-xl p-2.5 flex-shrink-0">
-              <Icon className="h-5 w-5 text-white" />
+          {/* Icon + heading */}
+          <div className="flex items-start gap-4">
+            <div className={`${current.iconBg} rounded-2xl p-3.5 flex-shrink-0 border border-white/20`}>
+              <Icon className="h-6 w-6 text-white" />
             </div>
-            <div>
-              <p className="text-white/65 text-[10px] font-semibold uppercase tracking-wider">
+            <div className="min-w-0">
+              <p className="text-white/60 text-xs font-semibold uppercase tracking-wider mb-1">
                 {current.subtitle}
               </p>
-              <h2 className="text-white text-lg font-bold leading-tight">
+              <h2 className="text-white text-xl font-bold leading-tight">
                 {current.title}
               </h2>
             </div>
           </div>
 
-          <p className="text-white/85 text-sm leading-relaxed">
+          {/* Description */}
+          <p className="text-white/80 text-sm leading-relaxed mt-4">
             {current.description}
           </p>
         </div>
 
-        {/* Body */}
-        <div className="px-6 py-5 bg-white">
-          <ul className="space-y-2 mb-5">
+        {/* White body */}
+        <div className="bg-white px-8 py-6">
+          {/* Feature highlights */}
+          <ul className="space-y-2.5 mb-6">
             {current.highlights.map((h, i) => (
-              <li key={i} className="flex items-center gap-2.5 text-sm text-slate-700">
-                <div
-                  className={`h-1.5 w-1.5 rounded-full flex-shrink-0`}
-                  style={{ background: "linear-gradient(135deg, #fa6793, #e55a87)" }}
-                />
+              <li key={i} className="flex items-center gap-3 text-sm text-slate-700">
+                <span className="flex-shrink-0 h-5 w-5 rounded-full bg-[#fa6793]/10 flex items-center justify-center">
+                  <Check className="h-3 w-3 text-[#fa6793]" />
+                </span>
                 {h}
               </li>
             ))}
           </ul>
 
           {/* Step dots */}
-          <div className="flex items-center justify-center gap-1.5 mb-5">
+          <div className="flex items-center justify-center gap-1.5 mb-6">
             {STEPS.map((_, i) => (
               <button
                 key={i}
-                onClick={() => goTo(i)}
+                onClick={() => {
+                  if (i === step) return;
+                  setDirection(i > step ? "next" : "prev");
+                  setStep(i);
+                }}
+                aria-label={`Go to step ${i + 1}`}
                 className={cn(
-                  "rounded-full transition-all duration-200",
+                  "rounded-full transition-all duration-250",
                   i === step
-                    ? "w-5 h-1.5 bg-[#fa6793]"
-                    : "w-1.5 h-1.5 bg-slate-200 hover:bg-slate-300"
+                    ? "w-6 h-2 bg-[#fa6793]"
+                    : "w-2 h-2 bg-slate-200 hover:bg-slate-300"
                 )}
               />
             ))}
@@ -440,20 +318,24 @@ export default function CoachProductTour({ open, onClose, onNavigate }: CoachPro
 
           {/* Navigation */}
           <div className="flex items-center justify-between">
-            <button
-              onClick={handleClose}
-              className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              {isLast ? "" : "Skip tour"}
-            </button>
+            {!isLast ? (
+              <button
+                onClick={onClose}
+                className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                Skip tour
+              </button>
+            ) : (
+              <span />
+            )}
 
             <div className="flex items-center gap-2">
               {!isFirst && (
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handlePrev}
-                  className="h-8 px-3 text-xs border-slate-200"
+                  onClick={() => navigate("prev")}
+                  className="h-9 px-4 text-xs border-slate-200 text-slate-600"
                 >
                   <ChevronLeft className="h-3.5 w-3.5 mr-1" />
                   Back
@@ -461,8 +343,11 @@ export default function CoachProductTour({ open, onClose, onNavigate }: CoachPro
               )}
               <Button
                 size="sm"
-                onClick={handleNext}
-                className={`h-8 px-4 text-xs text-white bg-gradient-to-r ${current.color} border-0 hover:opacity-90`}
+                onClick={() => navigate("next")}
+                className={cn(
+                  "h-9 px-5 text-xs text-white border-0 hover:opacity-90 bg-gradient-to-r",
+                  current.gradient
+                )}
               >
                 {isLast ? "Get Started" : "Next"}
                 {!isLast && <ChevronRight className="h-3.5 w-3.5 ml-1" />}
@@ -471,6 +356,6 @@ export default function CoachProductTour({ open, onClose, onNavigate }: CoachPro
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
