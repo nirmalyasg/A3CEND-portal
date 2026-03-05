@@ -139,7 +139,7 @@ export async function sendRegistrationEmail(
 
     // Generate reset link using the more robust base URL function
     const baseUrl = getBaseUrl(req);
-    const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+    const resetLink = `${baseUrl}/reset-password?username=${encodeURIComponent(username)}&token=${encodeURIComponent(token)}`;
 
     console.log(`[Email] Using base URL: ${baseUrl} for registration email`);
     console.log(`[Email] Generated registration reset link: ${resetLink}`);
@@ -270,7 +270,7 @@ export async function sendPasswordResetEmail(
 
     // Generate reset link using the more robust base URL function
     const baseUrl = getBaseUrl(req);
-    const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+    const resetLink = `${baseUrl}/reset-password?username=${encodeURIComponent(username)}&token=${encodeURIComponent(token)}`;
 
     console.log(`[Email] Using base URL: ${baseUrl} for password reset email`);
     console.log(`[Email] Generated reset link: ${resetLink}`);
@@ -298,6 +298,13 @@ export async function sendPasswordResetEmail(
           to: email,
           subject: template.subject,
           html: template.html,
+          // Disable SendGrid click tracking for password reset emails so the link
+          // is not wrapped in a tracking redirect that can break token delivery
+          headers: {
+            "X-SMTPAPI": JSON.stringify({
+              filters: { clicktrack: { settings: { enable: 0 } } },
+            }),
+          },
         })
         .then((result) => {
           clearTimeout(timeout);
