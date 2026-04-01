@@ -401,8 +401,10 @@ const SecondaryNavigation = ({
                 <Link
                   to={item.to}
                   onClick={(e) => {
-                    e.preventDefault();
-                    if (item.onClick) item.onClick(e);
+                    if (item.onClick) {
+                      e.preventDefault();
+                      item.onClick(e);
+                    }
                   }}
                   className={cn(
                     "flex-1 flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors text-sm",
@@ -442,7 +444,7 @@ const SecondaryNavigation = ({
                     <Link
                       key={subItem.to}
                       to={subItem.to}
-                      onClick={(e) => { e.preventDefault(); if (subItem.onClick) subItem.onClick(e); }}
+                      onClick={(e) => { if (subItem.onClick) { e.preventDefault(); subItem.onClick(e); } }}
                       className={cn(
                         "flex items-center gap-2 px-2.5 py-1.5 rounded-md transition-colors text-xs",
                         isActiveItem(subItem)
