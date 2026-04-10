@@ -33,6 +33,13 @@ const withRouteParams = (Component: React.ComponentType<any>) => {
     );
   };
 };
+
+// Wrapper for the public skill assessment take page (extracts :token param)
+const AssessmentTakeWrapper = () => {
+  const { token } = useParams();
+  return <SkillAssessmentTake token={token || ""} />;
+};
+
 import { ProtectedRoute } from "@/lib/protected-route";
 import { AdminProtectedRoute, CompanyAdminProtectedRoute } from "@/lib/admin-protected-route";
 import { CoachingCompanyProtectedRoute } from "@/lib/coaching-company-protected-route";
@@ -106,6 +113,14 @@ import AssignCoachesPage from "@/pages/coaching/assign-coaches";
 import SkillFrameworkPage from "@/pages/skill-framework-page";
 import SkillManagementPage from "@/pages/skill-management";
 import SkillAnalyticsPage from "@/pages/skill-analytics";
+import MySkillsUnified from "@/pages/my-skills-unified";
+import SkillCatalogBrowse from "@/pages/skill-catalog-browse";
+import SkillAssessmentCenter from "@/pages/skill-assessment-center";
+import SkillCatalogAdmin from "@/pages/admin/skill-catalog-admin";
+import RoleSkillMapping from "@/pages/admin/role-skill-mapping";
+import SkillGapAnalysisPage from "@/pages/admin/skill-gap-analysis";
+import TeamSkillsPage from "@/pages/manager/team-skills";
+import SkillAssessmentTake from "@/pages/public/skill-assessment-take";
 import RoleDetailsPage from "@/pages/role-details";
 import ElearningPage from "@/pages/elearning-page";
 import TeamsConfigPage from "@/pages/teams-config";
@@ -681,6 +696,69 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      {/* Skill Framework Core Routes */}
+      <Route
+        path="/skills-unified"
+        element={
+          <ProtectedRoute>
+            <MySkillsUnified />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/skill-catalog"
+        element={
+          <ProtectedRoute>
+            <SkillCatalogBrowse />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/skill-assessment-center"
+        element={
+          <ProtectedRoute>
+            <SkillAssessmentCenter />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/skill-catalog"
+        element={
+          <ProtectedRoute>
+            <SkillCatalogAdmin />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/role-skill-mapping"
+        element={
+          <ProtectedRoute>
+            <RoleSkillMapping />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/skill-gap-analysis"
+        element={
+          <ProtectedRoute>
+            <SkillGapAnalysisPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/manager/team-skills"
+        element={
+          <ProtectedRoute>
+            <TeamSkillsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessment/take/:token"
+        element={<AssessmentTakeWrapper />}
+      />
+
       <Route
         path="/user-profile"
         element={

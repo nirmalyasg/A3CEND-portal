@@ -11,6 +11,7 @@ import {
   on,
   json,
   uniqueIndex,
+  index,
   varchar,
   pgGenerated,
   real,
@@ -6999,6 +7000,231 @@ export type InsertCompanyInvitation = z.infer<typeof insertCompanyInvitationSche
 
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+// =====================
+// Skill Framework Core Tables
+// =====================
+
+// Unified skill catalog — merges data from Skill Framework, REHEARSE, Lominger, SELLIQ
+export const skillCatalog = pgTable("skill_catalog", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => coachingCompanies.id),
+  name: text("name").notNull(),
+  domain: text("domain").notNull(), // "Technical", "Sales", "Leadership", "Communication", "Domain", "Compliance", "General"
+  category: text("category").notNull(),
+  subcategory: text("subcategory"),
+  description: text("description"),
+  levelGuide: jsonb("level_guide").$type<Record<string, string>>(), // {"1": "Beginner — ...", "2": "Elementary — ...", ...}
+  suggestedForRoles: jsonb("suggested_for_roles").$type<string[]>(),
+  source: text("source").default("system"), // "system" | "org_custom"
+  isPopular: boolean("is_popular").default(false),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Learner skill profile — per-user per-skill ratings from multiple sources
+export const learnerSkillProfile = pgTable("learner_skill_profile", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  skillId: integer("skill_id").notNull().references(() => skillCatalog.id),
+  companyId: integer("company_id").references(() => coachingCompanies.id),
+  selfRating: real("self_rating"),
+  managerRating: real("manager_rating"),
+  peerRating: real("peer_rating"),
+  clientRating: real("client_rating"),
+  practiceRating: real("practice_rating"),
+  assessmentRating: real("assessment_rating"),
+  courseRating: real("course_rating"),
+  compositeScore: real("composite_score"),
+  totalDataPoints: integer("total_data_points").default(0),
+  lastUpdatedBy: text("last_updated_by"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  userSkillUnique: uniqueIndex("idx_lsp_user_skill").on(table.userId, table.skillId),
+  userIdx: index("idx_lsp_user").on(table.userId),
+}));
+
+// Skill events — append-only log of all skill score changes
+export const skillEvents = pgTable("skill_events", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  skillId: integer("skill_id").notNull().references(() => skillCatalog.id),
+  companyId: integer("company_id").references(() => coachingCompanies.id),
+  sourceProduct: text("source_product").notNull(), // "self" | "manager" | "peer" | "client" | "rehearse" | "selliq" | "leap_course" | "leap_360" | "leap_micro"
+  sourceId: text("source_id"),
+  score: real("score").notNull(),
+  evidence: jsonb("evidence"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  userSkillTimeIdx: index("idx_se_user_skill_time").on(table.userId, table.skillId, table.createdAt),
+}));
+
+// Skill requests — user requests for new skills
+export const skillRequests = pgTable("skill_requests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  requestedSkillName: text("requested_skill_name").notNull(),
+  suggestedCategory: text("suggested_category"),
+  justification: text("justification"),
+  status: text("status").default("pending"), // "pending" | "approved" | "rejected"
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
+// Skill assessment invitations — token-based assessment invitations
+export const skillAssessmentInvitations = pgTable("skill_assessment_invitations", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").notNull().references(() => users.id),
+  assessorName: text("assessor_name").notNull(),
+  assessorEmail: text("assessor_email").notNull(),
+  assessmentType: text("assessment_type").default("manager"), // "manager" | "peer" | "client"
+  assessmentToken: text("assessment_token").notNull().unique(),
+  skillsToAssess: jsonb("skills_to_assess").$type<number[]>().notNull(), // array of skill_catalog IDs
+  message: text("message"),
+  status: text("status").default("pending"), // "pending" | "completed" | "expired"
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+// Skill assessment invitation responses — ratings from assessors
+export const skillAssessmentInvitationResponses = pgTable("skill_assessment_invitation_responses", {
+  id: serial("id").primaryKey(),
+  assessmentId: integer("assessment_id").notNull().references(() => skillAssessmentInvitations.id),
+  skillId: integer("skill_id").notNull().references(() => skillCatalog.id),
+  rating: real("rating").notNull(),
+  comments: text("comments"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Role skill requirements — required skills per role with level and priority
+export const roleSkillRequirements = pgTable("role_skill_requirements", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => coachingCompanies.id),
+  roleName: text("role_name").notNull(),
+  skillId: integer("skill_id").notNull().references(() => skillCatalog.id),
+  requiredLevel: real("required_level").notNull(),
+  priority: text("priority").default("important"), // "critical" | "important" | "nice_to_have"
+}, (table) => ({
+  orgRoleSkillUnique: uniqueIndex("idx_rsr_org_role_skill").on(table.companyId, table.roleName, table.skillId),
+}));
+
+// Content skill tags — tag courses/content to skills
+export const contentSkillTags = pgTable("content_skill_tags", {
+  id: serial("id").primaryKey(),
+  contentType: text("content_type").notNull(), // "course" | "webinar" | "learning_path" | "micro_cards" | "scenario"
+  contentId: integer("content_id").notNull(),
+  skillId: integer("skill_id").notNull().references(() => skillCatalog.id),
+  relevance: real("relevance"),
+  autoTagged: boolean("auto_tagged").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  contentSkillUnique: uniqueIndex("idx_cst_content_skill").on(table.contentType, table.contentId, table.skillId),
+}));
+
+// Product connections — API key auth for external products (REHEARSE, SELLIQ, etc.)
+export const productConnections = pgTable("product_connections", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").references(() => coachingCompanies.id),
+  product: text("product").notNull(), // "rehearse" | "selliq" | "content_orchestrator"
+  apiKey: text("api_key").notNull().unique(),
+  endpoint: text("endpoint"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// =====================
+// Skill Framework Core Relations
+// =====================
+
+export const skillCatalogRelations = relations(skillCatalog, ({ one, many }) => ({
+  company: one(coachingCompanies, { fields: [skillCatalog.companyId], references: [coachingCompanies.id] }),
+  learnerProfiles: many(learnerSkillProfile),
+  events: many(skillEvents),
+  assessmentResponses: many(skillAssessmentInvitationResponses),
+  roleRequirements: many(roleSkillRequirements),
+  contentTags: many(contentSkillTags),
+}));
+
+export const learnerSkillProfileRelations = relations(learnerSkillProfile, ({ one }) => ({
+  user: one(users, { fields: [learnerSkillProfile.userId], references: [users.id] }),
+  skill: one(skillCatalog, { fields: [learnerSkillProfile.skillId], references: [skillCatalog.id] }),
+  company: one(coachingCompanies, { fields: [learnerSkillProfile.companyId], references: [coachingCompanies.id] }),
+}));
+
+export const skillEventsRelations = relations(skillEvents, ({ one }) => ({
+  user: one(users, { fields: [skillEvents.userId], references: [users.id] }),
+  skill: one(skillCatalog, { fields: [skillEvents.skillId], references: [skillCatalog.id] }),
+}));
+
+export const skillRequestsRelations = relations(skillRequests, ({ one }) => ({
+  user: one(users, { fields: [skillRequests.userId], references: [users.id] }),
+}));
+
+export const skillAssessmentInvitationsRelations = relations(skillAssessmentInvitations, ({ one, many }) => ({
+  employee: one(users, { fields: [skillAssessmentInvitations.employeeId], references: [users.id] }),
+  responses: many(skillAssessmentInvitationResponses),
+}));
+
+export const skillAssessmentInvitationResponsesRelations = relations(skillAssessmentInvitationResponses, ({ one }) => ({
+  assessment: one(skillAssessmentInvitations, { fields: [skillAssessmentInvitationResponses.assessmentId], references: [skillAssessmentInvitations.id] }),
+  skill: one(skillCatalog, { fields: [skillAssessmentInvitationResponses.skillId], references: [skillCatalog.id] }),
+}));
+
+export const roleSkillRequirementsRelations = relations(roleSkillRequirements, ({ one }) => ({
+  skill: one(skillCatalog, { fields: [roleSkillRequirements.skillId], references: [skillCatalog.id] }),
+  company: one(coachingCompanies, { fields: [roleSkillRequirements.companyId], references: [coachingCompanies.id] }),
+}));
+
+export const contentSkillTagsRelations = relations(contentSkillTags, ({ one }) => ({
+  skill: one(skillCatalog, { fields: [contentSkillTags.skillId], references: [skillCatalog.id] }),
+}));
+
+export const productConnectionsRelations = relations(productConnections, ({ one }) => ({
+  company: one(coachingCompanies, { fields: [productConnections.companyId], references: [coachingCompanies.id] }),
+}));
+
+// =====================
+// Skill Framework Core Insert Schemas & Types
+// =====================
+
+export const insertSkillCatalogSchema = createInsertSchema(skillCatalog);
+export const insertLearnerSkillProfileSchema = createInsertSchema(learnerSkillProfile);
+export const insertSkillEventSchema = createInsertSchema(skillEvents);
+export const insertSkillRequestSchema = createInsertSchema(skillRequests);
+export const insertSkillAssessmentInvitationSchema = createInsertSchema(skillAssessmentInvitations);
+export const insertSkillAssessmentInvitationResponseSchema = createInsertSchema(skillAssessmentInvitationResponses);
+export const insertRoleSkillRequirementSchema = createInsertSchema(roleSkillRequirements);
+export const insertContentSkillTagSchema = createInsertSchema(contentSkillTags);
+export const insertProductConnectionSchema = createInsertSchema(productConnections);
+
+export type SkillCatalogEntry = typeof skillCatalog.$inferSelect;
+export type InsertSkillCatalogEntry = z.infer<typeof insertSkillCatalogSchema>;
+
+export type LearnerSkillProfileEntry = typeof learnerSkillProfile.$inferSelect;
+export type InsertLearnerSkillProfile = z.infer<typeof insertLearnerSkillProfileSchema>;
+
+export type SkillEvent = typeof skillEvents.$inferSelect;
+export type InsertSkillEvent = z.infer<typeof insertSkillEventSchema>;
+
+export type SkillRequest = typeof skillRequests.$inferSelect;
+export type InsertSkillRequest = z.infer<typeof insertSkillRequestSchema>;
+
+export type SkillAssessmentInvitation = typeof skillAssessmentInvitations.$inferSelect;
+export type InsertSkillAssessmentInvitation = z.infer<typeof insertSkillAssessmentInvitationSchema>;
+
+export type SkillAssessmentInvitationResponse = typeof skillAssessmentInvitationResponses.$inferSelect;
+export type InsertSkillAssessmentInvitationResponse = z.infer<typeof insertSkillAssessmentInvitationResponseSchema>;
+
+export type RoleSkillRequirement = typeof roleSkillRequirements.$inferSelect;
+export type InsertRoleSkillRequirement = z.infer<typeof insertRoleSkillRequirementSchema>;
+
+export type ContentSkillTag = typeof contentSkillTags.$inferSelect;
+export type InsertContentSkillTag = z.infer<typeof insertContentSkillTagSchema>;
+
+export type ProductConnection = typeof productConnections.$inferSelect;
+export type InsertProductConnection = z.infer<typeof insertProductConnectionSchema>;
 
 //auto update updated_at column
 // CREATE TRIGGER set_"table_name"_updated_at

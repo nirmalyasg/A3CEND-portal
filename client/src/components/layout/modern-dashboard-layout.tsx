@@ -907,6 +907,24 @@ const getEnhancedNavigationConfig = (user: any) => {
           description: "View your skill assessments",
         },
         {
+          to: "/skills-unified",
+          label: "My Skills (Unified)",
+          icon: ClipboardCheck,
+          description: "Unified multi-source skill profile",
+        },
+        {
+          to: "/skill-catalog",
+          label: "Skill Catalog",
+          icon: Library,
+          description: "Browse and add skills",
+        },
+        {
+          to: "/skill-assessment-center",
+          label: "Assessment Center",
+          icon: Medal,
+          description: "Manage skill assessments",
+        },
+        {
           to: "/activities",
           label: "My Activities",
           icon: BarChart2,
