@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
+import { skillFrameworkCoreRouter } from "./routes/skill-framework-core";
 import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
 import roleRouter from "./routes/role-routes";
@@ -95,6 +96,7 @@ setupAuth(app);
 
 // Register routes after auth setup
 app.use("/api/skill-framework", skillFrameworkRouter);
+app.use("/api/skills-core", skillFrameworkCoreRouter);
 app.use("/api/analytics", skillAnalyticsRouter);
 app.use("/api/documents", documentsRouter);
 app.use("/api/roles", roleRouter);
